@@ -172,7 +172,7 @@ static int play_edge_token(int slot, const char *tok) {
                 play_22k_pcm_stream(tmp, ns);
                 rem -= (unsigned int)r;
             }
-            for (int p = 0; p < 480; p++) push_pcm(0);
+            for (int p = 0; p < 45; p++) push_pcm(0);
             return 1;
         }
         if (cmp < 0) hi = mid - 1;
@@ -227,12 +227,12 @@ static int speak_number_de(int vidx, int n, int is_ein_uhr, int after_uhr) {
     }
     snprintf(b, sizeof(b), "%d", n);
     if (play_edge_token(vidx, b)) return 1;
-    if (n >= 1000 && n <= 9999) {
+    if (n >= 1000 && n <= 99999) {
         int th = n / 1000;
         int rest = n % 1000;
         int hits = 0;
         if (th == 1) hits += (play_edge_token(vidx, "ein") || play_edge_token(vidx, "1"));
-        else { snprintf(b, sizeof(b), "%d", th); hits += play_edge_token(vidx, b); }
+        else if (th >= 20) { hits += speak_number_de(vidx, th, 0, 0); } else { snprintf(b, sizeof(b), "%d", th); hits += play_edge_token(vidx, b); }
         if (play_edge_token(vidx, "tausend")) {
             return hits + 1 + (rest > 0 ? speak_number_de(vidx, rest, 0, 0) : 0);
         }
@@ -286,6 +286,9 @@ void psp_tts_speak(const char *raw_text) {
     static char clean_norm[1200];
     size_t co = 0;
     for (size_t k = 0; norm[k] && co + 4 < sizeof(clean_norm); ++k) {
+        if (norm[k] == '.' && k >= 1 && isdigit((unsigned char)norm[k-1]) && isdigit((unsigned char)norm[k+1])) {
+            continue; /* Tausenderpunkt in 12.742 ueberspringen */
+        }
         if (norm[k] == ':' && k >= 1 && isdigit((unsigned char)norm[k-1]) && isdigit((unsigned char)norm[k+1])) {
             memcpy(clean_norm + co, " uhr ", 5); co += 5; continue;
         }
@@ -322,18 +325,18 @@ void psp_tts_speak(const char *raw_text) {
                 tok[ti] = '\0';
                 int all_dig = 1;
                 for (size_t d = 0; tok[d]; ++d) if (!isdigit((unsigned char)tok[d])) all_dig = 0;
-                if (all_dig && ti <= 4) {
+                if (all_dig && ti <= 5) {
                     int val = atoi(tok);
                     int is_ein = (val == 1 && strncmp(clean_norm + i, " uhr", 4) == 0);
                     int after_uhr = (i >= ti + 5 && strncmp(clean_norm + i - ti - 5, " uhr ", 5) == 0);
                     last_spoken_hits += speak_number_de(voice_idx, val, is_ein, after_uhr);
                 } else {
-                    if (strcmp(tok, "v") == 0) { if (play_edge_token(voice_idx, "volt")) last_spoken_hits++; } else if (strcmp(tok, "kb") == 0) { if (play_edge_token(voice_idx, "kilobyte") || play_edge_token(voice_idx, "kb")) last_spoken_hits++; } else if (strcmp(tok, "mb") == 0) { if (play_edge_token(voice_idx, "megabyte") || play_edge_token(voice_idx, "mb")) last_spoken_hits++; } else if (play_edge_token(voice_idx, tok)) last_spoken_hits++;
+                    if (strcmp(tok, "v") == 0) { if (play_edge_token(voice_idx, "volt")) last_spoken_hits++; } else if (strcmp(tok, "km") == 0) { if (play_edge_token(voice_idx, "kilometer") || play_edge_token(voice_idx, "km")) last_spoken_hits++; } else if (strcmp(tok, "kb") == 0) { if (play_edge_token(voice_idx, "kilobyte") || play_edge_token(voice_idx, "kb")) last_spoken_hits++; } else if (strcmp(tok, "mb") == 0) { if (play_edge_token(voice_idx, "megabyte") || play_edge_token(voice_idx, "mb")) last_spoken_hits++; } else if (play_edge_token(voice_idx, tok)) last_spoken_hits++;
                 }
                 ti = 0;
             }
-            if (c == '.' || c == '!' || c == '?') { for (int p = 0; p < 3200; p++) push_pcm(0); }
-            else if (c == ',') { for (int p = 0; p < 1500; p++) push_pcm(0); }
+            if (c == '.' || c == '!' || c == '?') { for (int p = 0; p < 1800; p++) push_pcm(0); }
+            else if (c == ',') { for (int p = 0; p < 800; p++) push_pcm(0); }
             if (c == '\0') break;
         }
     }
