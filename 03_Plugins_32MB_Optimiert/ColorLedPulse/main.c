@@ -7,7 +7,7 @@
 #include <systemctrl.h>
 #include <string.h>
 
-PSP_MODULE_INFO("ColorLedPulse_2026", 0x1000, 1, 4);
+PSP_MODULE_INFO("ColorLedPulse_2026", 0x1000, 1, 5);
 PSP_MAIN_THREAD_ATTR(0);
 
 typedef struct {
