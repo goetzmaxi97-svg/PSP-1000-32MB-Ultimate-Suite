@@ -1,14 +1,9 @@
 TARGET = SuiteManager
 OBJS = main.o
-
-CFLAGS = -Os -G0 -Wall
-CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti
-ASFLAGS = $(CFLAGS)
-
-LIBS = -lpsppower -lpsprtc -lpspnet -lpspnet_inet -lpspnet_apctl -lpspnet_resolver -lpspwlan -lpsputility
-
+CFLAGS = -std=c99 -Os -G0 -Wall
+PSP_FW_VERSION = 660
+LIBS = -lpsppower -lpspumd -lpsprtc -lpspnet -lpspnet_inet -lpspnet_apctl -lpspnet_resolver -lpspwlan -lpsputility
 EXTRA_TARGETS = EBOOT.PBP
-PSP_EBOOT_TITLE = PSP Suite-Manager 2026
-
+PSP_EBOOT_TITLE = PSP Suite-Manager 2026 v2.0
 PSPSDK = $(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build.mak

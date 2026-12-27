@@ -16,6 +16,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 #include <stdio.h>
+#include "hw_lab.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -319,7 +320,8 @@ static void switch_llm_model(void) {
         if (pr & PSP_CTRL_UP)     idx = (idx + count - 1) % count;
         if (pr & PSP_CTRL_DOWN)   idx = (idx + 1) % count;
         if (pr & PSP_CTRL_CIRCLE) return;
-        if (pr & PSP_CTRL_CROSS) {
+        if (pr & PSP_CTRL_SELECT) { pspDebugScreenClear(); open_hardware_lab(); }
+            if (pr & PSP_CTRL_CROSS) {
             update_cfg_model_only(models[idx]);
             printf("\nGespeichert (alle uebrigen Einstellungen erhalten): %s\nDruecke [O] fuer Zurueck...", models[idx]);
             return;
@@ -360,7 +362,7 @@ int main(void) {
                 printf("  %s %s\n\n", (i == sel) ? ">>" : "  ", items[i]);
             }
             printf("----------------------------------------------------\n");
-            printf("  [Oben/Unten] Waehlen   |   [X] Ausfuehren\n");
+            printf("  [Oben/Unten] Waehlen | [X] Start | [SELECT] Hardware-Labor\n");
 
             if (pr & PSP_CTRL_UP)   sel = (sel + 4) % 5;
             if (pr & PSP_CTRL_DOWN) sel = (sel + 1) % 5;

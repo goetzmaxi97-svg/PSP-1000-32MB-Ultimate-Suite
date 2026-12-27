@@ -6,6 +6,7 @@
 #include <pspmp3.h>
 #include <pspatrac3.h>
 #include <psphprm.h>
+#include <pspjpeg.h>
 #include <psputility.h>
 #include <psppower.h>
 #include <pspiofilemgr.h>
@@ -158,6 +159,60 @@ static void read_tags(Track *t) {
         }
     }
     sceIoClose(fd);
+}
+
+static u32 g_cover_rgba[128 * 128] __attribute__((aligned(64)));
+static int g_has_cover = 0;
+
+static void load_cover_art(const char *audio_path) {
+    g_has_cover = 0;
+    char cand[3][256];
+    strncpy(cand[0], audio_path, 255); cand[0][255] = 0;
+    char *dot = strrchr(cand[0], '.');
+    if (dot) strcpy(dot, ".jpg");
+
+    strncpy(cand[1], audio_path, 255); cand[1][255] = 0;
+    char *sl = strrchr(cand[1], '/');
+    if (sl) strcpy(sl + 1, "cover.jpg");
+
+    strncpy(cand[2], audio_path, 255); cand[2][255] = 0;
+    sl = strrchr(cand[2], '/');
+    if (sl) strcpy(sl + 1, "folder.jpg");
+
+    for (int c = 0; c < 3; ++c) {
+        SceUID fd = sceIoOpen(cand[c], PSP_O_RDONLY, 0777);
+        if (fd < 0) continue;
+        SceOff sz = sceIoLseek(fd, 0, PSP_SEEK_END);
+        sceIoLseek(fd, 0, PSP_SEEK_SET);
+        if (sz > 64 && sz <= 256 * 1024) {
+            unsigned char *jbuf = (unsigned char *)malloc((size_t)sz);
+            if (jbuf) {
+                int rd = sceIoRead(fd, jbuf, (SceSize)sz);
+                if (rd > 64 && sceJpegInitMJpeg() >= 0) {
+                    if (sceJpegCreateMJpeg(128, 128) >= 0) {
+                        if (sceJpegDecodeMJpeg(jbuf, rd, (u8 *)g_cover_rgba, 0) >= 0) {
+                            g_has_cover = 1;
+                        }
+                        sceJpegDeleteMJpeg();
+                    }
+                    sceJpegFinishMJpeg();
+                }
+                free(jbuf);
+            }
+        }
+        sceIoClose(fd);
+        if (g_has_cover) break;
+    }
+}
+
+static void draw_cover_vram(int ox, int oy) {
+    if (!g_has_cover) return;
+    u32 *vram = (u32 *)0x44000000;
+    for (int y = 0; y < 128; ++y) {
+        u32 *dst = vram + (oy + y) * 512 + ox;
+        u32 *src = g_cover_rgba + y * 128;
+        for (int x = 0; x < 128; ++x) dst[x] = src[x] | 0xFF000000;
+    }
 }
 
 static void load_lrc_for_track(const char *audio_path) {
@@ -508,6 +563,7 @@ static int audio_thread(SceSize args, void *argp) {
     sceUtilityLoadModule(PSP_MODULE_AV_AVCODEC);
     sceUtilityLoadModule(PSP_MODULE_AV_MP3);
     sceUtilityLoadModule(PSP_MODULE_AV_ATRAC3PLUS);
+    sceUtilityLoadModule(PSP_MODULE_AV_AVCODEC);
     sceMp3InitResource();
 
     static unsigned char mp3_buf[16 * 1024] __attribute__((aligned(64)));
@@ -521,6 +577,7 @@ static int audio_thread(SceSize args, void *argp) {
         }
         Track *t = &g_tracks[g_cur];
         load_lrc_for_track(t->path);
+        load_cover_art(t->path);
         g_track_done = 0;
         g_elapsed_sec = 0; g_total_sec = 0;
         g_fade_vol = 32768; g_fade_dir = 0;
@@ -789,8 +846,10 @@ int main(void) {
                 if (lrc_idx >= 0) {
                     printf("  >> %-62.62s\n", g_lrc[lrc_idx].text);
                     printf("     %-62.62s\n", (lrc_idx + 1 < g_lrc_count) ? g_lrc[lrc_idx + 1].text : "");
+                    if (g_has_cover) draw_cover_vram(336, 56);
                 } else {
-                    printf("  [Keine .lrc-Lyrics gefunden - lege <Songname>.lrc in ms0:/MUSIC]\n");
+                    printf("  [Keine .lrc-Lyrics - lege <Song>.lrc / cover.jpg in ms0:/MUSIC]\n");
+                if (g_has_cover) draw_cover_vram(336, 56);
                     printf("  %s\n", toast);
                 }
             } else {
