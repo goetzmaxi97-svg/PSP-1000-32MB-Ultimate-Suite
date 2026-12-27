@@ -4,28 +4,34 @@
 #include <psppower.h>
 #include <pspusb.h>
 #include <pspusbstor.h>
+#include <pspiofilemgr.h>
 #include <psploadexec.h>
 #include <systemctrl.h>
 #include <systemctrl_se.h>
 #include <stdio.h>
 #include <string.h>
 
-PSP_MODULE_INFO("ARK_VshMenu_2026", 0, 2, 0);
+PSP_MODULE_INFO("ARK_VshMenu_2026", 0, 2, 3);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
 
 int vctrlVSHRegisterVshMenu(int (*ctrl)(SceCtrlData *, int));
 int vctrlVSHExitVSHMenu(SEConfig *conf, char *videoiso, int disctype);
-int sceKernelExitVSHVSH(void *param);
 
-static SEConfigARK g_se;
+static SEConfig g_se;
 static int g_sel = 0;
 static int g_running = 1;
 static int g_usb_on = 0;
 static int g_launch_idx = -1;
 static u32 g_cur_btn = 0, g_btn_on = 0;
 
-static const int k_clocks[] = { 133, 222, 333, 383, 403 };
-#define NUM_CLOCKS 5
+static const int k_clocks[] = { 133, 222, 333, 383, 403, 423, 443 };
+#define NUM_CLOCKS 7
+
+static int prev_clock(int cur) {
+    for (int i = NUM_CLOCKS - 1; i >= 0; --i)
+        if (k_clocks[i] < cur) return k_clocks[i];
+    return k_clocks[NUM_CLOCKS - 1];
+}
 
 static int next_clock(int cur) {
     for (int i = 0; i < NUM_CLOCKS; ++i)
@@ -40,7 +46,6 @@ static int eat_key(SceCtrlData *pad, int count) {
     return 0;
 }
 
-/* Minimaler 5x7 Pixel-Renderer direkt in den VSH-Framebuffer (0 KB Extra-Heap) */
 static const unsigned char font5x7[96][5] = {
     {0,0,0,0,0},{0,0,95,0,0},{0,7,0,7,0},{20,127,20,127,20},{36,42,127,42,18},
     {35,19,8,100,98},{54,73,85,34,80},{0,5,3,0,0},{0,28,34,65,0},{0,65,34,28,0},
@@ -63,13 +68,25 @@ static const unsigned char font5x7[96][5] = {
     {68,100,84,76,68},{0,8,54,65,0},{0,0,127,0,0},{0,65,54,8,0},{8,4,8,16,8},{0,0,0,0,0}
 };
 
-static void draw_rect(u32 *vram, int bw, int x, int y, int w, int h, u32 col) {
-    for (int yy = y; yy < y + h; ++yy)
-        for (int xx = x; xx < x + w; ++xx)
-            vram[yy * bw + xx] = col;
+static inline void put_px(void *vram, int bw, int pfmt, int x, int y, u32 col) {
+    if (pfmt == PSP_DISPLAY_PIXEL_FORMAT_8888) {
+        ((u32 *)vram)[y * bw + x] = col;
+    } else {
+        u8 r = col & 0xFF, g = (col >> 8) & 0xFF, b = (col >> 16) & 0xFF;
+        u16 c16 = (pfmt == PSP_DISPLAY_PIXEL_FORMAT_565)
+            ? (((b >> 3) << 11) | ((g >> 2) << 5) | (r >> 3))
+            : (0x8000 | ((b >> 3) << 10) | ((g >> 3) << 5) | (r >> 3));
+        ((u16 *)vram)[y * bw + x] = c16;
+    }
 }
 
-static void draw_str(u32 *vram, int bw, int x, int y, const char *s, u32 col) {
+static void draw_rect(void *vram, int bw, int pfmt, int x, int y, int w, int h, u32 col) {
+    for (int yy = y; yy < y + h; ++yy)
+        for (int xx = x; xx < x + w; ++xx)
+            put_px(vram, bw, pfmt, xx, yy, col);
+}
+
+static void draw_str(void *vram, int bw, int pfmt, int x, int y, const char *s, u32 col) {
     while (*s) {
         unsigned char c = (unsigned char)*s++;
         if (c < 32 || c > 127) c = '?';
@@ -77,7 +94,7 @@ static void draw_str(u32 *vram, int bw, int x, int y, const char *s, u32 col) {
         for (int col_i = 0; col_i < 5; ++col_i) {
             unsigned char bits = g[col_i];
             for (int row_i = 0; row_i < 7; ++row_i)
-                if (bits & (1 << row_i)) vram[(y + row_i) * bw + (x + col_i)] = col;
+                if (bits & (1 << row_i)) put_px(vram, bw, pfmt, x + col_i, y + row_i, col);
         }
         x += 6;
     }
@@ -85,9 +102,9 @@ static void draw_str(u32 *vram, int bw, int x, int y, const char *s, u32 col) {
 
 static int vshmenu_thread(SceSize args, void *argp) {
     (void)args; (void)argp;
-    sctrlSEGetConfigEx(&g_se, sizeof(g_se));
-    if (g_se.cpuclockxmb <= 0) g_se.cpuclockxmb = 222;
-    if (g_se.cpuclockgame <= 0) g_se.cpuclockgame = 333;
+    sctrlSEGetConfig(&g_se);
+    if (g_se.vshcpuspeed <= 0)    g_se.vshcpuspeed = 222;
+    if (g_se.umdisocpuspeed <= 0) g_se.umdisocpuspeed = 333;
 
     vctrlVSHRegisterVshMenu(eat_key);
 
@@ -95,25 +112,28 @@ static int vshmenu_thread(SceSize args, void *argp) {
         sceDisplayWaitVblankStart();
         void *topaddr = NULL; int bw = 512, pfmt = 3;
         sceDisplayGetFrameBuf(&topaddr, &bw, &pfmt, 0);
-        if (topaddr && pfmt == PSP_DISPLAY_PIXEL_FORMAT_8888) {
-            u32 *vram = (u32 *)topaddr;
+        if (topaddr) {
             int px = 110, py = 36, pw = 260, ph = 200;
-            draw_rect(vram, bw, px, py, pw, ph, 0xE6141822);
-            draw_rect(vram, bw, px, py, pw, 2, 0xFFF8BD38);
-            draw_rect(vram, bw, px, py + ph - 2, pw, 2, 0xFFF8BD38);
+            draw_rect(topaddr, bw, pfmt, px, py, pw, ph, 0xE6141822);
+            draw_rect(topaddr, bw, pfmt, px, py, pw, 2, 0xFFF8BD38);
+            draw_rect(topaddr, bw, pfmt, px, py + ph - 2, pw, 2, 0xFFF8BD38);
 
-            char hdr[48], tele[48], l0[44], l1[44];
+            char hdr[48], tele[56], l0[44], l1[44];
             int real_mhz = (int)sctrlHENGetSpeed();
             int bat = scePowerGetBatteryLifePercent();
             int tmp = scePowerGetBatteryTemp();
-            int vlt = scePowerGetBatteryVolt();
-            snprintf(hdr, sizeof(hdr), "ARK-5 2026 VSH-MENU (%d MHz)", real_mhz);
-            snprintf(tele, sizeof(tele), "Akku:%d%% %dmV %dC", bat, vlt, tmp);
-            snprintf(l0, sizeof(l0), "XMB Takt        : %d MHz", g_se.cpuclockxmb);
-            snprintf(l1, sizeof(l1), "Game PLL-Takt   : %d MHz", g_se.cpuclockgame);
+            unsigned int buf_ms[5] = {0}; void *p_ms = buf_ms;
+            long free_mb = 0;
+            if (sceIoDevctl("ms0:", 0x02425818, &p_ms, sizeof(p_ms), NULL, 0) >= 0)
+                free_mb = (long)(((u64)buf_ms[1] * buf_ms[3] * buf_ms[4]) / (1024ULL * 1024ULL));
 
-            draw_str(vram, bw, px + 12, py + 10, hdr, 0xFFF8BD38);
-            draw_str(vram, bw, px + 12, py + 22, tele, 0xFF94A3B8);
+            snprintf(hdr, sizeof(hdr), "ARK-5 2026 VSH-MENU (%d MHz)", real_mhz);
+            snprintf(tele, sizeof(tele), "Akku:%d%% %dC | SD:%ldMB frei", bat, tmp, free_mb);
+            snprintf(l0, sizeof(l0), "XMB Takt        : %d MHz", g_se.vshcpuspeed);
+            snprintf(l1, sizeof(l1), "Game PLL-Takt   : %d MHz", g_se.umdisocpuspeed);
+
+            draw_str(topaddr, bw, pfmt, px + 12, py + 10, hdr, 0xFFF8BD38);
+            draw_str(topaddr, bw, pfmt, px + 12, py + 22, tele, 0xFF94A3B8);
 
             const char *items[9] = {
                 l0, l1,
@@ -123,12 +143,12 @@ static int vshmenu_thread(SceSize args, void *argp) {
                 "Start: Suite-Manager 2026",
                 "VSH Neustart (Restart VSH)",
                 "Standby (Suspend)",
-                "Schliessen"
+                "Ausschalten (Shutdown)"
             };
             for (int i = 0; i < 9; ++i) {
                 int iy = py + 42 + i * 16;
-                if (i == g_sel) draw_rect(vram, bw, px + 8, iy - 2, pw - 16, 12, 0xFF283548);
-                draw_str(vram, bw, px + 14, iy, items[i], (i == g_sel) ? 0xFFFFFFFF : 0xFFCBD5E1);
+                if (i == g_sel) draw_rect(topaddr, bw, pfmt, px + 8, iy - 2, pw - 16, 12, 0xFF283548);
+                draw_str(topaddr, bw, pfmt, px + 14, iy, items[i], (i == g_sel) ? 0xFFFFFFFF : 0xFFCBD5E1);
             }
         }
 
@@ -136,12 +156,24 @@ static int vshmenu_thread(SceSize args, void *argp) {
         if (pr & PSP_CTRL_UP)   g_sel = (g_sel + 8) % 9;
         if (pr & PSP_CTRL_DOWN) g_sel = (g_sel + 1) % 9;
         if (pr & (PSP_CTRL_SELECT | PSP_CTRL_CIRCLE)) g_running = 0;
+        if (pr & PSP_CTRL_LEFT) {
+            if (g_sel == 0) {
+                g_se.vshcpuspeed = prev_clock(g_se.vshcpuspeed);
+                g_se.vshbusspeed = g_se.vshcpuspeed / 2;
+                sctrlHENSetSpeed(g_se.vshcpuspeed, g_se.vshbusspeed);
+            } else if (g_sel == 1) {
+                g_se.umdisocpuspeed = prev_clock(g_se.umdisocpuspeed);
+                g_se.umdisobusspeed = g_se.umdisocpuspeed / 2;
+            }
+        }
         if (pr & (PSP_CTRL_CROSS | PSP_CTRL_RIGHT)) {
             if (g_sel == 0) {
-                g_se.cpuclockxmb = next_clock(g_se.cpuclockxmb);
-                sctrlHENSetSpeed(g_se.cpuclockxmb, g_se.cpuclockxmb / 2);
+                g_se.vshcpuspeed = next_clock(g_se.vshcpuspeed);
+                g_se.vshbusspeed = g_se.vshcpuspeed / 2;
+                sctrlHENSetSpeed(g_se.vshcpuspeed, g_se.vshbusspeed);
             } else if (g_sel == 1) {
-                g_se.cpuclockgame = next_clock(g_se.cpuclockgame);
+                g_se.umdisocpuspeed = next_clock(g_se.umdisocpuspeed);
+                g_se.umdisobusspeed = g_se.umdisocpuspeed / 2;
             } else if (g_sel == 2) {
                 g_usb_on = !g_usb_on;
                 if (g_usb_on) { sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0); sceUsbStart(PSP_USBSTOR_DRIVERNAME, 0, 0); sceUsbActivate(0x1c8); }
@@ -149,18 +181,23 @@ static int vshmenu_thread(SceSize args, void *argp) {
             } else if (g_sel >= 3 && g_sel <= 5) {
                 g_launch_idx = g_sel; g_running = 0;
             } else if (g_sel == 6) {
-                sctrlSESetConfigEx(&g_se, sizeof(g_se));
+                sctrlSESetConfig(&g_se);
                 sceKernelExitVSHVSH(NULL);
             } else if (g_sel == 7) {
                 scePowerRequestSuspend(); g_running = 0;
             } else if (g_sel == 8) {
-                g_running = 0;
+                scePowerRequestStandby(); g_running = 0;
             }
         }
     }
 
-    sctrlSESetConfigEx(&g_se, sizeof(g_se));
-    vctrlVSHExitVSHMenu((SEConfig *)&g_se, NULL, 0);
+    if (g_usb_on) {
+        sceUsbDeactivate(0x1c8);
+        sceUsbStop(PSP_USBSTOR_DRIVERNAME, 0, 0);
+        sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0);
+    }
+    sctrlSESetConfig(&g_se);
+    vctrlVSHExitVSHMenu(&g_se, NULL, 0);
 
     if (g_launch_idx >= 3 && g_launch_idx <= 5) {
         const char *paths[3] = {
