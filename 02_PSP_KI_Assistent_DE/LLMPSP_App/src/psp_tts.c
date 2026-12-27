@@ -1,0 +1,283 @@
+#include "psp_settings.h"
+#include "psp_tts.h"
+#include <pspaudio.h>
+#include <psppower.h>
+#include <pspthreadman.h>
+#include <pspiofilemgr.h>
+#include <ctype.h>
+#include <math.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+
+#define CHUNK_SAMPLES 1024
+
+typedef struct __attribute__((packed)) {
+    char word[24];
+    unsigned int offset;
+    unsigned int length;
+} EdgeEntry;
+
+static int audio_ch = -1;
+static short pcm_buf[CHUNK_SAMPLES * 2];
+static int buf_pos = 0;
+
+static SceUID edge_fd[2] = { -1, -1 };
+static unsigned int edge_count[2] = { 0, 0 };
+static int voice_idx = 0;
+static int last_spoken_hits = 0;
+static int tts_rate = 165;
+
+static void ensure_audio_ch(void) {
+    if (audio_ch < 0) {
+        audio_ch = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, CHUNK_SAMPLES, PSP_AUDIO_FORMAT_STEREO);
+    }
+    if (audio_ch < 0) {
+        for (int c = 0; c < 8; ++c) {
+            audio_ch = sceAudioChReserve(c, CHUNK_SAMPLES, PSP_AUDIO_FORMAT_STEREO);
+            if (audio_ch >= 0) break;
+        }
+    }
+}
+
+static void push_pcm(short s) {
+    if (audio_ch < 0) return;
+    pcm_buf[buf_pos * 2]     = s;
+    pcm_buf[buf_pos * 2 + 1] = s;
+    buf_pos++;
+    if (buf_pos >= CHUNK_SAMPLES) {
+        scePowerTick(PSP_POWER_TICK_ALL);
+        sceAudioOutputBlocking(audio_ch, PSP_AUDIO_VOLUME_MAX, pcm_buf);
+        buf_pos = 0;
+    }
+}
+
+static void flush_audio(void) {
+    if (audio_ch < 0 || buf_pos == 0) return;
+    while (buf_pos < CHUNK_SAMPLES) {
+        pcm_buf[buf_pos * 2]     = 0;
+        pcm_buf[buf_pos * 2 + 1] = 0;
+        buf_pos++;
+    }
+    scePowerTick(PSP_POWER_TICK_ALL);
+    sceAudioOutputBlocking(audio_ch, PSP_AUDIO_VOLUME_MAX, pcm_buf);
+    buf_pos = 0;
+}
+
+static short soft_limit_sample(int x) {
+    if (x > 26000) {
+        int over = x - 26000;
+        x = 26000 + (over >> 2);
+        if (x > 32700) x = 32700;
+    } else if (x < -26000) {
+        int over = -26000 - x;
+        x = -26000 - (over >> 2);
+        if (x < -32700) x = -32700;
+    }
+    return (short)x;
+}
+
+static void play_22k_pcm_stream(const short *samples, int count) {
+    static int prev = 0;
+    int gain_q8 = (cfg_audio_boost == 0) ? 256 : ((cfg_audio_boost == 1) ? 372 : 512); /* 1.0x | 1.45x (+3dB) | 2.0x (+6dB) */
+    for (int i = 0; i < count; i++) {
+        int cur = ((int)samples[i] * gain_q8) >> 8;
+        int mid = (prev + cur) >> 1;
+        prev = cur;
+        push_pcm(soft_limit_sample(mid));
+        push_pcm(soft_limit_sample(cur));
+    }
+}
+
+void psp_tts_beep(int freq_hz, int duration_ms) {
+    ensure_audio_ch();
+    if (audio_ch < 0) return;
+    int total = (44100 * duration_ms) / 1000;
+    float ph = 0.0f;
+    for (int i = 0; i < total; i++) {
+        ph += (6.283185f * (float)freq_hz) / 44100.0f;
+        if (ph > 6.283185f) ph -= 6.283185f;
+        push_pcm((short)(sinf(ph) * 16000.0f));
+    }
+    flush_audio();
+}
+
+static void load_one_bank(int slot, const char *filename) {
+    if (edge_fd[slot] >= 0) return;
+    const char *dirs[3] = {
+        ".",
+        "ms0:/PSP/GAME/PSP-KI-Assistent-DE",
+        "ms0:/PSP/GAME/LLMPSP"
+    };
+    char path[160];
+    for (int i = 0; i < 3; ++i) {
+        if (i == 0) snprintf(path, sizeof(path), "%s", filename);
+        else snprintf(path, sizeof(path), "%s/%s", dirs[i], filename);
+
+        SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0777);
+        if (fd >= 0) {
+            char magic[4];
+            unsigned int cnt = 0;
+            if (sceIoRead(fd, magic, 4) == 4 && memcmp(magic, "EDG1", 4) == 0 &&
+                sceIoRead(fd, &cnt, 4) == 4 && cnt > 0 && cnt <= 10000) {
+                edge_fd[slot] = fd;
+                edge_count[slot] = cnt;
+                return;
+            }
+            sceIoClose(fd);
+        }
+    }
+}
+
+static void init_edge_banks(void) {
+    int inactive = 1 - voice_idx;
+    if (edge_fd[inactive] >= 0) { sceIoClose(edge_fd[inactive]); edge_fd[inactive] = -1; edge_count[inactive] = 0; }
+    load_one_bank(voice_idx, voice_idx == 0 ? "voice_edge.bin" : "voice_edge_m.bin");
+}
+
+static int play_edge_token(int slot, const char *tok) {
+    if (edge_fd[slot] < 0 || edge_count[slot] == 0) return 0;
+    int lo = 0, hi = (int)edge_count[slot] - 1;
+    EdgeEntry ent;
+    while (lo <= hi) {
+        int mid = (lo + hi) >> 1;
+        sceIoLseek(edge_fd[slot], 8 + (SceOff)mid * sizeof(EdgeEntry), PSP_SEEK_SET);
+        if (sceIoRead(edge_fd[slot], &ent, sizeof(EdgeEntry)) != sizeof(EdgeEntry)) break;
+        ent.word[23] = '\0';
+        int cmp = strcmp(tok, ent.word);
+        if (cmp == 0) {
+            unsigned int rem = ent.length;
+            if (rem < 64 || rem > 400000) return 1;
+            if (sceIoLseek(edge_fd[slot], ent.offset, PSP_SEEK_SET) < 0) return 0;
+            static short tmp[512];
+            unsigned int total_bytes = rem;
+            while (rem > 0) {
+                unsigned int to_read = rem > sizeof(tmp) ? sizeof(tmp) : rem;
+                int r = sceIoRead(edge_fd[slot], tmp, to_read);
+                if (r <= 1) break;
+                int ns = r / 2;
+                /* Sanftes 4ms Fade-In am Wortanfang gegen Knacken */
+                if (rem == total_bytes) {
+                    int fade = ns < 90 ? ns : 90;
+                    for (int k = 0; k < fade; ++k) tmp[k] = (short)((tmp[k] * k) / fade);
+                }
+                /* Sanftes 4ms Fade-Out am Wortende fuer weiche Uebergaenge */
+                if (rem <= (unsigned int)r) {
+                    int fade = ns < 90 ? ns : 90;
+                    for (int k = 0; k < fade; ++k) {
+                        int idx = ns - 1 - k;
+                        tmp[idx] = (short)((tmp[idx] * k) / fade);
+                    }
+                }
+                play_22k_pcm_stream(tmp, ns);
+                rem -= (unsigned int)r;
+            }
+            for (int p = 0; p < 120; p++) push_pcm(0);
+            return 1;
+        }
+        if (cmp < 0) hi = mid - 1;
+        else lo = mid + 1;
+    }
+    return 0;
+}
+
+static void normalize_de_ascii(const char *in, char *out, size_t max_len) {
+    size_t o = 0;
+    for (size_t i = 0; in[i] && o + 4 < max_len; ++i) {
+        unsigned char c = (unsigned char)in[i];
+        unsigned char n = (unsigned char)in[i + 1];
+        if (c == 0xC3 && n) {
+            if (n == 0xA4 || n == 0x84) { out[o++] = 'a'; out[o++] = 'e'; i++; continue; }
+            if (n == 0xB6 || n == 0x96) { out[o++] = 'o'; out[o++] = 'e'; i++; continue; }
+            if (n == 0xBC || n == 0x9C) { out[o++] = 'u'; out[o++] = 'e'; i++; continue; }
+            if (n == 0x9F)              { out[o++] = 's'; out[o++] = 's'; i++; continue; }
+        }
+        out[o++] = (char)c;
+    }
+    out[o] = '\0';
+}
+
+void psp_tts_init(void) {
+    ensure_audio_ch();
+    init_edge_banks();
+    psp_tts_beep(520, 80);
+    psp_tts_beep(780, 100);
+}
+
+void psp_tts_speak(const char *raw_text) {
+    last_spoken_hits = 0;
+    if (!raw_text || !raw_text[0]) return;
+    ensure_audio_ch();
+    if (audio_ch < 0) return;
+    init_edge_banks();
+
+    static char norm[1024];
+    normalize_de_ascii(raw_text, norm, sizeof(norm));
+
+    static char clean_norm[1200];
+    size_t co = 0;
+    for (size_t k = 0; norm[k] && co + 4 < sizeof(clean_norm); ++k) {
+        if (norm[k] == ':' && k >= 1 && isdigit((unsigned char)norm[k-1]) && isdigit((unsigned char)norm[k+1])) {
+            memcpy(clean_norm + co, " uhr ", 5); co += 5; continue;
+        }
+        if (norm[k] == '0' && isdigit((unsigned char)norm[k+1]) && (k == 0 || !isdigit((unsigned char)norm[k-1]))) {
+            continue;
+        }
+        clean_norm[co++] = norm[k];
+    }
+    clean_norm[co] = '\0';
+
+    /* Falls es eine Uhrzeit-Ansage ist ("Es ist 6 Uhr 38 am ..."), alles ab " am " abschneiden! */
+    char low_chk[64];
+    for (int i = 0; i < 63 && clean_norm[i]; ++i) { low_chk[i] = (char)tolower((unsigned char)clean_norm[i]); low_chk[i+1] = '\0'; }
+    if (strstr(low_chk, "es ist ") && strstr(low_chk, " uhr")) {
+        char *am_pos = strstr(clean_norm, " am ");
+        if (!am_pos) am_pos = strstr(clean_norm, " AM ");
+        if (am_pos) *am_pos = '\0';
+    }
+
+    char tok[24];
+    size_t ti = 0;
+    for (size_t i = 0; ; i++) {
+        unsigned char c = (unsigned char)clean_norm[i];
+        if (isalnum(c)) {
+            if (ti + 1 < sizeof(tok)) tok[ti++] = (char)tolower(c);
+        } else {
+            if (ti > 0) {
+                tok[ti] = '\0';
+                if (play_edge_token(voice_idx, tok)) last_spoken_hits++;
+                ti = 0;
+            }
+            if (c == '.' || c == '!' || c == '?') { for (int p = 0; p < 3200; p++) push_pcm(0); }
+            else if (c == ',') { for (int p = 0; p < 1500; p++) push_pcm(0); }
+            if (c == '\0') break;
+        }
+    }
+    flush_audio();
+}
+
+int psp_tts_get_last_hits(void) { return last_spoken_hits; }
+
+void psp_tts_get_diag(int *ch_out, int *words_out) {
+    if (ch_out) *ch_out = audio_ch;
+    if (words_out) *words_out = (int)edge_count[voice_idx];
+}
+
+float psp_tts_change_speed(float delta) {
+    tts_rate += (int)(delta * 100.0f);
+    if (tts_rate < 100) tts_rate = 100;
+    if (tts_rate > 280) tts_rate = 280;
+    return (float)tts_rate / 160.0f;
+}
+
+int psp_tts_toggle_voice(void) {
+    voice_idx = (voice_idx + 1) % 2;
+    return voice_idx;
+}
+
+void psp_tts_shutdown(void) {
+    for (int s = 0; s < 2; s++) {
+        if (edge_fd[s] >= 0) { sceIoClose(edge_fd[s]); edge_fd[s] = -1; edge_count[s] = 0; }
+    }
+    if (audio_ch >= 0) { sceAudioChRelease(audio_ch); audio_ch = -1; }
+}

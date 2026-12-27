@@ -1,0 +1,4 @@
+*.fhq4
+voice_edge*.bin
+*.o
+*.elf

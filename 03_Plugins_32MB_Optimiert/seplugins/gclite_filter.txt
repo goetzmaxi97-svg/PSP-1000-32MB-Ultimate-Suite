@@ -1,0 +1,5 @@
+# Game Categories Lite - Filterliste (Ordnernamen, die immer oben im Hauptmenue bleiben)
+ARK_Loader
+ARK_cIPL
+ARK_Full_Installer
+CMFileManager

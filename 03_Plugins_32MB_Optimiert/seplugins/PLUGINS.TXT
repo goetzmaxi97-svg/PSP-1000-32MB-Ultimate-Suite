@@ -1,0 +1,23 @@
+# --- XMB (VSH) ---
+vsh, ms0:/seplugins/category_lite.prx, on
+vsh, ms0:/seplugins/xmb_gamecache.prx, on
+vsh, ms0:/seplugins/cxmb.prx, on
+vsh, ms0:/seplugins/xmbih.prx, on
+vsh, ms0:/seplugins/prxshot++.prx, on
+
+# --- PS1 (POPS) ---
+pops, ms0:/seplugins/popsloader.prx, on
+pops, ms0:/seplugins/popscore.prx, on
+pops, ms0:/seplugins/cdda_enabler.prx, on
+
+# --- PSP Spiele & KI-Assistent ---
+game, ms0:/seplugins/pspfatsave.prx, on
+game, ms0:/seplugins/prxshot++.prx, on
+
+# --- Behaltene Plugins (bei Bedarf im ARK-Menue einschalten) ---
+vsh, ms0:/seplugins/psp_ki_vsh.prx, off
+game, ms0:/seplugins/usbnet.prx, off
+game, ms0:/seplugins/tempar_lite.prx, off
+game, ms0:/seplugins/gta_remastered_v2.prx, off
+game, ms0:/seplugins/hud.prx, off
+game, ms0:/seplugins/RemoteJoyLite.prx, off
