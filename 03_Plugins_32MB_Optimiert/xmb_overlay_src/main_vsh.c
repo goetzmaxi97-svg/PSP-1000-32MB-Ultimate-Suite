@@ -393,9 +393,9 @@ static int xmb_overlay_thread(SceSize args, void *argp) {
             if (has_fb && overlay_active) {
                 u32 *vram = (u32 *)fb_addr;
                 char hdr_txt[68];
-                snprintf(hdr_txt, sizeof(hdr_txt), "PSP COPILOT 2026 | %d/%dMHz | AKKU %d%% | RAM %uKB",
+                snprintf(hdr_txt, sizeof(hdr_txt), "PSP COPILOT 2026 | %d/%dMHz | AKKU %d%% | TEMP %dC",
                          scePowerGetCpuClockFrequency(), scePowerGetBusClockFrequency(),
-                         scePowerGetBatteryLifePercent(), (unsigned)(sceKernelTotalFreeMemSize() / 1024));
+                         scePowerGetBatteryLifePercent(), scePowerGetBatteryTemp());
 
                 fb_fill_rect(vram, buf_w, 22, 16, 436, 240, 0xFFF48542u);
                 fb_fill_rect(vram, buf_w, 24, 18, 432, 236, 0xFF1A1816u);
