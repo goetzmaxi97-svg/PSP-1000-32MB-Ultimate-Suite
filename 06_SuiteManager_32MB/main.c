@@ -19,7 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-PSP_MODULE_INFO("PSP_Suite_Manager_2026", 0, 1, 0);
+PSP_MODULE_INFO("PSP_Suite_Manager_2026", 0, 1, 1);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #define printf pspDebugScreenPrintf
@@ -100,12 +100,17 @@ static void clean_temp_caches(void) {
     printf("\nDruecke [O] fuer Zurueck...");
 }
 
+static int parse_month(const char *m) {
+    const char *names[12] = {"Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"};
+    for (int i = 0; i < 12; ++i) if (strncmp(m, names[i], 3) == 0) return i + 1;
+    return 1;
+}
+
 static void sync_ntp_time(void) {
     pspDebugScreenClear();
-    printf("=== 2026 NTP ZEIT-SYNCHRONISATION ===\n\n");
+    printf("=== 2026 ZEIT-SYNCHRONISATION (NTP + HTTP) ===\n\n");
     if (!sceWlanGetSwitchState()) {
-        printf("WLAN-Schalter ist AUS! Bitte links einschalten.\n");
-        printf("\nDruecke [O] fuer Zurueck...");
+        printf("WLAN-Schalter ist AUS! Bitte links einschalten.\n\nDruecke [O] fuer Zurueck...");
         return;
     }
 
@@ -127,22 +132,20 @@ static void sync_ntp_time(void) {
         }
 
         if (state == PSP_NET_APCTL_STATE_GOT_IP) {
-            printf("Verbunden! Frage Zeitserver (pool.ntp.org / 129.6.15.28)...\n");
+            int synced = 0;
+            struct timeval tv = { .tv_sec = 3, .tv_usec = 0 };
+            struct linger lg = { .l_onoff = 1, .l_linger = 0 };
+
+            printf("1. Versuche UDP NTP (129.6.15.28)...\n");
             int sock = sceNetInetSocket(AF_INET, SOCK_DGRAM, 0);
             if (sock >= 0) {
-                struct timeval tv = { .tv_sec = 4, .tv_usec = 0 };
                 sceNetInetSetsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-
                 struct sockaddr_in sa;
                 memset(&sa, 0, sizeof(sa));
                 sa.sin_family = AF_INET;
                 sa.sin_port = htons(123);
                 sa.sin_addr.s_addr = inet_addr("129.6.15.28");
-
-                unsigned char pkt[48];
-                memset(pkt, 0, sizeof(pkt));
-                pkt[0] = 0x1B;
-
+                unsigned char pkt[48] = {0x1B};
                 sceNetInetSendto(sock, pkt, sizeof(pkt), 0, (struct sockaddr *)&sa, sizeof(sa));
                 socklen_t slen = sizeof(sa);
                 if (sceNetInetRecvfrom(sock, pkt, sizeof(pkt), 0, (struct sockaddr *)&sa, &slen) == 48) {
@@ -153,15 +156,51 @@ static void sync_ntp_time(void) {
                         pspTime pt;
                         sceRtcSetTime64_t(&pt, unix_t);
                         sceRtcSetCurrentClockLocalTime(&pt);
-                        printf("Uhrzeit erfolgreich auf 2026 synchronisiert!\n");
-                        printf("Neues Datum: %02d.%02d.%04d %02d:%02d:%02d\n",
-                               pt.day, pt.month, pt.year, pt.hour, pt.minutes, pt.seconds);
+                        printf("NTP OK: %02d.%02d.%04d %02d:%02d:%02d\n", pt.day, pt.month, pt.year, pt.hour, pt.minutes, pt.seconds);
+                        synced = 1;
                     }
-                } else {
-                    printf("Zeitserver-Timeout (UDP 123 blockiert).\n");
                 }
                 sceNetInetClose(sock);
             }
+
+            if (!synced) {
+                printf("2. NTP blockiert -> Nutze HTTP-Date-Header (93.184.216.34)...\n");
+                int tsock = sceNetInetSocket(AF_INET, SOCK_STREAM, 0);
+                if (tsock >= 0) {
+                    sceNetInetSetsockopt(tsock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+                    sceNetInetSetsockopt(tsock, SOL_SOCKET, SO_LINGER, &lg, sizeof(lg));
+                    struct sockaddr_in hsa;
+                    memset(&hsa, 0, sizeof(hsa));
+                    hsa.sin_family = AF_INET;
+                    hsa.sin_port = htons(80);
+                    hsa.sin_addr.s_addr = inet_addr("93.184.216.34");
+                    if (sceNetInetConnect(tsock, (struct sockaddr *)&hsa, sizeof(hsa)) >= 0) {
+                        const char *req = "HEAD / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n";
+                        sceNetInetSend(tsock, req, strlen(req), 0);
+                        char hbuf[512];
+                        int r = sceNetInetRecv(tsock, hbuf, sizeof(hbuf) - 1, 0);
+                        if (r > 0) {
+                            hbuf[r] = '\0';
+                            char *dp = strstr(hbuf, "Date: ");
+                            if (dp && strlen(dp) >= 31) {
+                                int d = atoi(dp + 11), y = atoi(dp + 18), hh = atoi(dp + 23), mm = atoi(dp + 26), ss = atoi(dp + 29);
+                                int mo = parse_month(dp + 14);
+                                if (y >= 2026) {
+                                    pspTime pt;
+                                    memset(&pt, 0, sizeof(pt));
+                                    pt.year = y; pt.month = mo; pt.day = d;
+                                    pt.hour = (hh + 1) % 24; pt.minutes = mm; pt.seconds = ss;
+                                    sceRtcSetCurrentClockLocalTime(&pt);
+                                    printf("HTTP-Sync OK: %02d.%02d.%04d %02d:%02d:%02d\n", pt.day, pt.month, pt.year, pt.hour, pt.minutes, pt.seconds);
+                                    synced = 1;
+                                }
+                            }
+                        }
+                    }
+                    sceNetInetClose(tsock);
+                }
+            }
+            if (!synced) printf("Zeit-Sync fehlgeschlagen (keine Serverantwort).\n");
             sceNetApctlDisconnect();
         } else {
             printf("WLAN-Verbindung fehlgeschlagen (Status %d).\n", state);
@@ -175,6 +214,42 @@ static void sync_ntp_time(void) {
     sceUtilityUnloadNetModule(PSP_NET_MODULE_INET);
     sceUtilityUnloadNetModule(PSP_NET_MODULE_COMMON);
     printf("\nDruecke [O] fuer Zurueck...");
+}
+
+static void update_cfg_model_only(const char *new_model) {
+    char cfg_buf[1024];
+    int len = 0;
+    SceUID fd = sceIoOpen(KI_DIR "/llmpsp_config.cfg", PSP_O_RDONLY, 0777);
+    if (fd >= 0) {
+        len = sceIoRead(fd, cfg_buf, sizeof(cfg_buf) - 1);
+        sceIoClose(fd);
+    }
+    cfg_buf[len > 0 ? len : 0] = '\0';
+
+    SceUID out = sceIoOpen(KI_DIR "/llmpsp_config.cfg", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (out >= 0) {
+        int replaced = 0;
+        char *line = strtok(cfg_buf, "\r\n");
+        while (line) {
+            char out_line[128];
+            if (strncmp(line, "model", 5) == 0 && (line[5] == ' ' || line[5] == '=')) {
+                int n = snprintf(out_line, sizeof(out_line), "model = %s\r\n", new_model);
+                sceIoWrite(out, out_line, n);
+                replaced = 1;
+            } else {
+                int n = snprintf(out_line, sizeof(out_line), "%s\r\n", line);
+                sceIoWrite(out, out_line, n);
+            }
+            line = strtok(NULL, "\r\n");
+        }
+        if (!replaced) {
+            char out_line[128];
+            int n = snprintf(out_line, sizeof(out_line), "model = %s\r\n", new_model);
+            sceIoWrite(out, out_line, n);
+        }
+        sceIoClose(out);
+        sceIoSync("ms0:", 0);
+    }
 }
 
 static void switch_llm_model(void) {
@@ -219,16 +294,9 @@ static void switch_llm_model(void) {
         if (pr & PSP_CTRL_DOWN)   idx = (idx + 1) % count;
         if (pr & PSP_CTRL_CIRCLE) return;
         if (pr & PSP_CTRL_CROSS) {
-            SceUID fd = sceIoOpen(KI_DIR "/llmpsp_config.cfg", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
-            if (fd >= 0) {
-                char line[96];
-                int n = snprintf(line, sizeof(line), "model = %s\r\n", models[idx]);
-                sceIoWrite(fd, line, n);
-                sceIoClose(fd);
-                sceIoSync("ms0:", 0);
-                printf("\nGespeichert: %s\nDruecke [O] fuer Zurueck...", models[idx]);
-                return;
-            }
+            update_cfg_model_only(models[idx]);
+            printf("\nGespeichert (alle uebrigen Einstellungen erhalten): %s\nDruecke [O] fuer Zurueck...", models[idx]);
+            return;
         }
         sceDisplayWaitVblankStart();
     }
@@ -243,8 +311,8 @@ int main(void) {
     int sel = 0, in_sub = 0;
     const char *items[5] = {
         "1. Komplett-Diagnose (RAM, Akku, ARK-5, KI, Browser)",
-        "2. 2026 NTP Zeit-Synchronisation (fuer TLS 1.3)",
-        "3. KI-Sprachmodell wechseln (.fhq4)",
+        "2. 2026 Zeit-Sync (UDP NTP + HTTP-Date-Fallback)",
+        "3. KI-Sprachmodell wechseln (erhaelt Config)",
         "4. Temporaere Caches & Logs bereinigen",
         "5. Beenden (Zurueck ins XMB)"
     };
