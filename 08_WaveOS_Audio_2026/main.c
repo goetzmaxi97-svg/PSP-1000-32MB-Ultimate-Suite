@@ -4,6 +4,8 @@
 #include <pspdisplay.h>
 #include <pspaudio.h>
 #include <pspmp3.h>
+#include <pspatrac3.h>
+#include <psphprm.h>
 #include <psputility.h>
 #include <psppower.h>
 #include <pspiofilemgr.h>
@@ -29,7 +31,7 @@ typedef struct {
     char artist[36];
     char album[36];
     u32 audio_offset;
-    int is_wav;
+    int fmt_type; /* 0=MP3, 1=WAV, 2=AT3 */
     int is_ki;
     int fav;
     int plays;
@@ -209,16 +211,16 @@ static void scan_dir(const char *base, int depth, int is_ki_dir) {
                         strncpy(g_m3u_files[g_m3u_count], full, 255);
                         strncpy(g_m3u_names[g_m3u_count], dir.d_name, 39);
                         g_m3u_count++;
-                    } else if (ext && (!strcasecmp(ext, ".mp3") || !strcasecmp(ext, ".wav"))) {
+                    } else if (ext && (!strcasecmp(ext, ".mp3") || !strcasecmp(ext, ".wav") || !strcasecmp(ext, ".at3"))) {
                         Track *t = &g_tracks[g_count++];
                         memset(t, 0, sizeof(Track));
                         strncpy(t->path, full, 255);
                         strncpy(t->title, dir.d_name, 47);
                         strcpy(t->artist, is_ki_dir ? "PSP KI-Assistent (TTS)" : "Unbekannt");
                         strcpy(t->album, is_ki_dir ? "KI-Podcasts 2026" : "Musik-Bibliothek");
-                        t->is_wav = (!strcasecmp(ext, ".wav")) ? 1 : 0;
+                        t->fmt_type = (!strcasecmp(ext, ".wav")) ? 1 : (!strcasecmp(ext, ".at3")) ? 2 : 0;
                         t->is_ki = is_ki_dir;
-                        if (!t->is_wav && !is_ki_dir) read_tags(t);
+                        if (t->fmt_type == 0 && !is_ki_dir) read_tags(t);
                     }
                 }
             }
@@ -505,6 +507,7 @@ static int audio_thread(SceSize args, void *argp) {
     (void)args; (void)argp;
     sceUtilityLoadModule(PSP_MODULE_AV_AVCODEC);
     sceUtilityLoadModule(PSP_MODULE_AV_MP3);
+    sceUtilityLoadModule(PSP_MODULE_AV_ATRAC3);
     sceMp3InitResource();
 
     static unsigned char mp3_buf[16 * 1024] __attribute__((aligned(64)));
@@ -525,7 +528,7 @@ static int audio_thread(SceSize args, void *argp) {
         SceUID fd = sceIoOpen(t->path, PSP_O_RDONLY, 0777);
         if (fd < 0) { g_playing = 0; continue; }
 
-        if (t->is_wav) {
+        if (t->fmt_type == 1) {
             unsigned char hdr[44];
             sceIoRead(fd, hdr, 44);
             int fmt  = hdr[20] | (hdr[21] << 8);
@@ -712,7 +715,11 @@ int main(void) {
     if (th >= 0) sceKernelStartThread(th, 0, 0);
     pspDebugScreenInit();
     sceCtrlSetSamplingCycle(0);
-    sceCtrlSetSamplingMode(PSP_CTRL_MODE_DIGITAL);
+    sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
+    int last_hp = sceHprmIsHeadphoneExist();
+    g_fx_mode = last_hp ? 1 : 3;
+    u32 prev_rmt = 0;
+    int jog_cd = 0;
 
     sceIoMkdir("ms0:/MUSIC", 0777);
     scan_dir("ms0:/MUSIC", 0, 0);
@@ -817,8 +824,49 @@ int main(void) {
             printf(" [X]Play [O]Queue [[]Fav [/\\]EQ [L+R]View [SEL+ST]Sleep [SEL+/\\]KI\n");
         }
 
-        sceCtrlReadBufferPositive(&pad, 1);
+        int cur_hp = sceHprmIsHeadphoneExist();
+        if (cur_hp != last_hp) {
+            last_hp = cur_hp;
+            g_bitperfect = 0;
+            if (!cur_hp) {
+                g_fx_mode = 3; /* Atmos 3D (PSP-Speaker) */
+                if (g_playing && !g_paused) { g_paused = 1; write_now_playing("PAUSE"); }
+                snprintf(toast, sizeof(toast), "Kopfhoerer abgezogen -> Auto-Pause & Atmos PSP-Speaker");
+            } else {
+                g_fx_mode = 1; /* Atmos HRTF (Kopfhoerer) */
+                snprintf(toast, sizeof(toast), "Kopfhoerer erkannt -> Atmos HRTF (Kopfhoerer) aktiv");
+            }
+        }
+
+        u32 rmt_cur = 0;
+        if (sceHprmIsRemoteExist()) sceHprmPeekCurrentKey(&rmt_cur);
+        u32 rmt_pr = rmt_cur & ~prev_rmt; prev_rmt = rmt_cur;
+        if (rmt_pr & PSP_HPRM_PLAYPAUSE && g_vcount > 0) {
+            if (g_playing) { g_paused = !g_paused; write_now_playing(g_paused ? "PAUSE" : "PLAY"); }
+            else { g_cur = g_view_idx[g_sel]; g_playing = 1; g_paused = 0; write_now_playing("PLAY"); }
+            snprintf(toast, sizeof(toast), "HP-Remote: %s", g_paused ? "Pause" : "Wiedergabe");
+        }
+        if ((rmt_pr & PSP_HPRM_FORWARD) && g_playing)  { g_seek_delta =  15; snprintf(toast, sizeof(toast), "HP-Remote: +15 Sek."); }
+        if ((rmt_pr & PSP_HPRM_BACK) && g_playing)     { g_seek_delta = -15; snprintf(toast, sizeof(toast), "HP-Remote: -15 Sek."); }
+
+        sceCtrlPeekBufferPositive(&pad, 1);
         u32 pr = pad.Buttons & ~prev; prev = pad.Buttons;
+
+        if (pr & PSP_CTRL_NOTE) {
+            g_bitperfect = 0;
+            g_fx_mode = (g_fx_mode + 1) % 5;
+            snprintf(toast, sizeof(toast), "[NOTE] 3D Spatial: %s", k_fx_names[g_fx_mode]);
+        }
+        if (jog_cd > 0) jog_cd--;
+        if (!g_hold && g_playing && jog_cd == 0) {
+            int dx = (int)pad.Lx - 128;
+            if (dx > 45 || dx < -45) {
+                int step = (abs(dx) > 105) ? 45 : (abs(dx) > 75) ? 20 : 5;
+                g_seek_delta = (dx > 0) ? step : -step;
+                jog_cd = 14;
+                snprintf(toast, sizeof(toast), "Jog-Wheel: %+d Sek.", g_seek_delta);
+            }
+        }
 
         if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_RTRIGGER)) {
             g_view_mode = (g_view_mode + 1) % 7;
