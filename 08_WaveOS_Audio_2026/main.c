@@ -189,12 +189,12 @@ static int audio_thread(SceSize args, void *argp) {
             init.mp3StreamEnd = (u32)fsize;
             init.mp3Buf = mp3_buf;
             init.mp3BufSize = sizeof(mp3_buf);
-            init.pcmBuf = pcm_buf;
+            init.pcmBuf = (SceUChar8 *)pcm_buf;
             init.pcmBufSize = sizeof(pcm_buf);
 
             int handle = sceMp3ReserveMp3Handle(&init);
             if (handle >= 0) {
-                int to_read = 0, src_pos = 0;
+                SceInt32 to_read = 0, src_pos = 0;
                 unsigned char *dst = NULL;
                 if (sceMp3GetInfoToAddStreamData(handle, &dst, &to_read, &src_pos) >= 0 && to_read > 0) {
                     sceIoLseek(fd, src_pos, PSP_SEEK_SET);
@@ -318,8 +318,8 @@ int main(void) {
         if (!g_hold) {
             if (pr & PSP_CTRL_RTRIGGER) {
                 g_lcd_off = !g_lcd_off;
-                if (g_lcd_off) sceDisplaySetBrightness(0);
-                else { sceDisplaySetBrightness(68); pspDebugScreenClear(); }
+                if (g_lcd_off) sceDisplayDisable();
+                else { sceDisplayEnable(); pspDebugScreenClear(); }
             }
             if (pr & PSP_CTRL_UP && g_count > 0)   g_sel = (g_sel + g_count - 1) % g_count;
             if (pr & PSP_CTRL_DOWN && g_count > 0) g_sel = (g_sel + 1) % g_count;
@@ -351,7 +351,7 @@ int main(void) {
     }
 
     g_playing = 0;
-    if (g_lcd_off) sceDisplaySetBrightness(68);
+    if (g_lcd_off) sceDisplayEnable();
     sceKernelDelayThread(60000);
     sceKernelExitGame();
     return 0;
