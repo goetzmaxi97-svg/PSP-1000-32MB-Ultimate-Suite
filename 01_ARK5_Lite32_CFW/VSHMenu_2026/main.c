@@ -268,3 +268,5 @@ int module_start(SceSize args, void *argp) {
     if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
     return 0;
 }
+
+void _exit(int s) { (void)s; sceKernelExitDeleteThread(0); }
