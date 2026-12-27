@@ -1901,6 +1901,14 @@ int main(int argc, char **argv) {
             gboard_update_suggestions(prompt);
             draft_changed = 1;
         }
+        if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pressed & PSP_CTRL_SELECT)) {
+            if (gboard_open_sony_osk(prompt, sizeof(prompt))) {
+                draft_changed = 1;
+                set_status("Text aus Sony-Tastatur uebernommen!");
+            }
+            ui_shadow_valid = 0;
+            pressed &= ~PSP_CTRL_SELECT;
+        }
         if (pressed & PSP_CTRL_SELECT) {
             prompt[0] = '\0';
             gboard_update_suggestions(prompt);

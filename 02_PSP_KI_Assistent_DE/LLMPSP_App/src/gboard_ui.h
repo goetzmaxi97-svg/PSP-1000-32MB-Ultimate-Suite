@@ -27,4 +27,5 @@ void gboard_render(const char *current_prompt);
 void gboard_render_emojis_in_text(int x, int y, const char *line, u32 fg, u32 bg);
 
 void gboard_set_hidden(int hidden);
+int gboard_open_sony_osk(char *prompt_buf, size_t max_len);
 #endif

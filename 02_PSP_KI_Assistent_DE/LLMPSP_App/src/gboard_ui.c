@@ -1,3 +1,4 @@
+#include <psputility.h>
 #include "gboard_ui.h"
 #include "psp_ge_ui.h"
 #include "psp_explorer.h"
@@ -544,4 +545,63 @@ void gboard_render_emojis_in_text(int x, int y, const char *line, u32 fg, u32 bg
         }
         if (!matched) { pspDebugScreenPutChar(cx, y, fg, (unsigned char)line[i]); cx += 7; }
     }
+}
+
+
+int gboard_open_sony_osk(char *prompt_buf, size_t max_len) {
+    if (!prompt_buf || max_len < 8) return 0;
+    unsigned short intext[256] = {0}, outtext[256] = {0}, desc[32] = {0};
+    const char *d = "Frage eingeben:";
+    for (int i = 0; d[i] && i < 31; ++i) desc[i] = (unsigned char)d[i];
+    for (size_t i = 0; prompt_buf[i] && i < 255; ++i) intext[i] = (unsigned char)prompt_buf[i];
+
+    SceUtilityOskData data;
+    memset(&data, 0, sizeof(data));
+    data.language = PSP_UTILITY_OSK_LANGUAGE_DEFAULT;
+    data.lines = 1;
+    data.unk_24 = 1;
+    data.inputtype = PSP_UTILITY_OSK_INPUTTYPE_ALL;
+    data.desc = desc;
+    data.intext = intext;
+    data.outtextlength = 256;
+    data.outtextlimit = (int)(max_len < 255 ? max_len - 1 : 255);
+    data.outtext = outtext;
+
+    SceUtilityOskParams params;
+    memset(&params, 0, sizeof(params));
+    params.base.size = sizeof(params);
+    params.base.language = PSP_SYSTEMPARAM_LANGUAGE_GERMAN;
+    params.base.buttonSwap = PSP_UTILITY_ACCEPT_CROSS;
+    params.base.graphicsThread = 17;
+    params.base.accessThread = 19;
+    params.base.fontThread = 18;
+    params.base.soundThread = 16;
+    params.datacount = 1;
+    params.data = &data;
+
+    if (sceUtilityOskInitStart(&params) < 0) return 0;
+    while (1) {
+        int st = sceUtilityOskGetStatus();
+        if (st == PSP_UTILITY_DIALOG_VISIBLE) sceUtilityOskUpdate(1);
+        else if (st == PSP_UTILITY_DIALOG_QUIT) sceUtilityOskShutdownStart();
+        else if (st == PSP_UTILITY_DIALOG_NONE) break;
+        sceDisplayWaitVblankStart();
+    }
+    if (data.result == PSP_UTILITY_OSK_RESULT_CHANGED) {
+        size_t o = 0;
+        for (size_t i = 0; outtext[i] && o + 2 < max_len; ++i) {
+            unsigned short ch = outtext[i];
+            if (ch == 0x00E4 || ch == 0x00C4) { prompt_buf[o++] = 'a'; prompt_buf[o++] = 'e'; }
+            else if (ch == 0x00F6 || ch == 0x00D6) { prompt_buf[o++] = 'o'; prompt_buf[o++] = 'e'; }
+            else if (ch == 0x00FC || ch == 0x00DC) { prompt_buf[o++] = 'u'; prompt_buf[o++] = 'e'; }
+            else if (ch == 0x00DF) { prompt_buf[o++] = 's'; prompt_buf[o++] = 's'; }
+            else if (ch < 128) { prompt_buf[o++] = (char)ch; }
+        }
+        prompt_buf[o] = '\0';
+        gboard_update_suggestions(prompt_buf);
+        gb_dirty = 1;
+        return 1;
+    }
+    gb_dirty = 1;
+    return 0;
 }
