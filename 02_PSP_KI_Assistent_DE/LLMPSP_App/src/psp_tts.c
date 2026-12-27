@@ -106,8 +106,8 @@ static void load_one_bank(int slot, const char *filename) {
     if (edge_fd[slot] >= 0) return;
     const char *dirs[3] = {
         ".",
-        "ms0:/PSP/GAME/PSP-KI-Assistent-DE",
-        "ms0:/PSP/GAME/LLMPSP"
+        "ms0:/PSP/GAME/CAT_01_KI-Assistent",
+        "ms0:/PSP/GAME/CAT_01_KI-Assistent"
     };
     char path[160];
     for (int i = 0; i < 3; ++i) {

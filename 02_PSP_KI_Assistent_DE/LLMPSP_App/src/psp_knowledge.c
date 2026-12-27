@@ -22,8 +22,8 @@ static void ensure_wdb_index(void) {
 
     const char *paths[3] = {
         "wissen.bin",
-        "ms0:/PSP/GAME/PSP-KI-Assistent-DE/wissen.bin",
-        "ms0:/PSP/GAME/LLMPSP/wissen.bin"
+        "ms0:/PSP/GAME/CAT_01_KI-Assistent/wissen.bin",
+        "ms0:/PSP/GAME/CAT_01_KI-Assistent/wissen.bin"
     };
     for (int i = 0; i < 3; ++i) {
         wdb_fd = sceIoOpen(paths[i], PSP_O_RDONLY, 0777);
@@ -131,7 +131,7 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
 }
 
 int psp_knowledge_lookup(const char *query, char *fact_out, size_t max_len) {
-    return search_wissen_bin(query, fact_out, max_len, 6);
+    return search_wissen_bin(query, fact_out, max_len, 3);
 }
 
 int psp_knowledge_get_context(const char *query, char *ctx_out, size_t max_len) {
