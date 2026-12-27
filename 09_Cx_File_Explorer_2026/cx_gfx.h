@@ -21,11 +21,12 @@ static inline void cx_flip(void) {
 #define CX_TEAL   0xFFE8B81E  /* ABGR: #1EB8E8 Cx File Explorer Tuerkis */
 #define CX_TEAL_D 0xFFC29010
 #define CX_WHITE  0xFFFFFFFF
-#define CX_BG     0xFFF5F5F5
-#define CX_CARD   0xFFFFFFFF
-#define CX_LINE   0xFFE0E0E0
-#define CX_TEXT   0xFF282828
-#define CX_MUTED  0xFF787878
+static int g_cx_dark = 0;
+#define CX_BG     (g_cx_dark ? 0xFF181412 : 0xFFF5F5F5)
+#define CX_CARD   (g_cx_dark ? 0xFF2A221E : 0xFFFFFFFF)
+#define CX_LINE   (g_cx_dark ? 0xFF3E342E : 0xFFE0E0E0)
+#define CX_TEXT   (g_cx_dark ? 0xFFF2F2F2 : 0xFF282828)
+#define CX_MUTED  (g_cx_dark ? 0xFFA8A09A : 0xFF787878)
 #define CX_BLUE   0xFFE5881E
 #define CX_ORANGE 0xFF0098FF
 #define CX_GREEN  0xFF4CAF50
@@ -246,6 +247,43 @@ static void gfx_tile_icon(int cx, int cy, int tab, int idx) {
         gfx_rect(cx - 6, cy + 4, 2, 2, 0xFFE5881E);
     } else { /* Analyse / Tortendiagramm */
         gfx_ring_aa(cx, cy, 10, 4, 72, w, 0x88FFFFFF);
+    }
+}
+
+
+static void gfx_round_card(int x, int y, int w, int h, int r, u32 col, int shadow) {
+    if (shadow) {
+        u32 sh = g_cx_dark ? 0xFF0C0A09 : 0xFFD8DCE0;
+        gfx_rect(x + r, y + 2, w - 2 * r, h, sh);
+        gfx_rect(x, y + r + 2, w, h - 2 * r, sh);
+        gfx_circle_aa(x + r, y + r + 2, r, sh);
+        gfx_circle_aa(x + w - r - 1, y + r + 2, r, sh);
+        gfx_circle_aa(x + r, y + h - r + 1, r, sh);
+        gfx_circle_aa(x + w - r - 1, y + h - r + 1, r, sh);
+    }
+    gfx_rect(x + r, y, w - 2 * r, h, col);
+    gfx_rect(x, y + r, w, h - 2 * r, col);
+    gfx_circle_aa(x + r, y + r, r, col);
+    gfx_circle_aa(x + w - r - 1, y + r, r, col);
+    gfx_circle_aa(x + r, y + h - r - 1, r, col);
+    gfx_circle_aa(x + w - r - 1, y + h - r - 1, r, col);
+}
+
+static void gfx_doc_icon(int x, int y, int is_dir, u32 col) {
+    if (is_dir) {
+        gfx_rect(x, y + 1, 8, 3, col);
+        gfx_round_card(x, y + 3, 18, 13, 2, col, 0);
+        gfx_rect(x + 2, y + 6, 14, 1, 0x66FFFFFF);
+    } else {
+        gfx_round_card(x + 2, y, 14, 17, 2, col, 0);
+        /* Eselsohr oben rechts */
+        gfx_rect(x + 11, y, 5, 5, CX_CARD);
+        gfx_rect(x + 11, y + 4, 5, 1, 0x55000000);
+        gfx_rect(x + 11, y, 1, 5, 0x55000000);
+        /* Textlinien */
+        gfx_rect(x + 4, y + 7, 9, 1, 0xDDFFFFFF);
+        gfx_rect(x + 4, y + 10, 9, 1, 0xDDFFFFFF);
+        gfx_rect(x + 4, y + 13, 6, 1, 0xDDFFFFFF);
     }
 }
 

@@ -319,7 +319,7 @@ static void browse_folder_screen(const char *start_dir, int filter_cat, const ch
             for (int i = 0; i < vis && scr + i < g_ecount; ++i) {
                 int idx = scr + i, y = 58 + i * 27;
                 FileEntry *fe = &g_entries[idx];
-                gfx_rect(6, y, 468, 25, (idx == sel) ? 0xFFFCE8D5 : CX_WHITE);
+                gfx_round_card(8, y, 464, 24, 5, (idx == sel) ? (g_cx_dark ? 0xFF4A3424 : 0xFFFCE8D5) : CX_CARD, idx == sel);
                 u32 ic_col = fe->is_dir ? CX_ORANGE : CX_BLUE;
                 const char *ext = strrchr(fe->name, '.');
                 if (!fe->is_dir && ext) {
@@ -327,7 +327,7 @@ static void browse_folder_screen(const char *start_dir, int filter_cat, const ch
                     else if (!strcasecmp(ext, ".mp3") || !strcasecmp(ext, ".wav")) ic_col = CX_TEAL_D;
                     else if (!strcasecmp(ext, ".iso") || !strcasecmp(ext, ".pbp")) ic_col = CX_GREEN;
                 }
-                gfx_rect(14, y + 4, 18, 17, ic_col);
+                gfx_doc_icon(14, y + 4, fe->is_dir, ic_col);
                 gfx_text(40, y + 4, fe->name, CX_TEXT);
                 char sub[32];
                 if (fe->is_dir) strcpy(sub, "Ordner");
@@ -343,7 +343,7 @@ static void browse_folder_screen(const char *start_dir, int filter_cat, const ch
                 int idx = page + i, r = i / cols, c = i % cols;
                 int x = 14 + c * 114, y = 62 + r * 62;
                 FileEntry *fe = &g_entries[idx];
-                gfx_rect(x, y, 106, 56, (idx == sel) ? 0xFFFCE8D5 : CX_WHITE);
+                gfx_round_card(x, y, 106, 56, 8, (idx == sel) ? (g_cx_dark ? 0xFF4A3424 : 0xFFFCE8D5) : CX_CARD, 1);
                 gfx_rect(x + 36, y + 6, 34, 26, fe->is_dir ? CX_ORANGE : CX_TEAL);
                 char short_n[15]; strncpy(short_n, fe->name, 14); short_n[14] = 0;
                 gfx_text(x + 6, y + 38, short_n, CX_TEXT);
@@ -589,8 +589,8 @@ int main(void) {
         gfx_text(218, 60, r3, CX_WHITE);
 
         /* ANALYZE-Button im Header */
-        gfx_rect(218, 76, 168, 22, CX_WHITE);
-        gfx_rect(220, 78, 164, 18, CX_TEAL);
+        gfx_round_card(218, 76, 168, 22, 10, CX_WHITE, 0);
+        gfx_round_card(220, 78, 164, 18, 9, CX_TEAL, 0);
         gfx_text(258, 83, "ANALYSIEREN [/\\]", CX_WHITE);
 
         /* 2. Drei Cx-Tabs: LOKAL | BIBLIOTHEK | NETZWERK (y = 112..140) */
@@ -616,7 +616,7 @@ int main(void) {
 
         for (int i = 0; i < 4; ++i) {
             int cx = 64 + i * 116, cy = 186;
-            if (i == tile) gfx_circle_aa(cx, cy, 30, 0xFFD2DCE2);
+            if (i == tile) gfx_circle_aa(cx, cy, 31, g_cx_dark ? 0xFF4A3E36 : 0xFFD2DCE2);
             gfx_circle_aa(cx, cy, 24, cols[tab][i]);
             gfx_tile_icon(cx, cy, tab, i);
 
@@ -625,7 +625,7 @@ int main(void) {
         }
 
         gfx_rect(0, 250, 480, 22, CX_BG);
-        gfx_text(14, 257, "[L/R] Tab wechseln  [Links/Rechts] Waehlen  [X] Oeffnen  [/\\] Analyse", CX_MUTED);
+        gfx_text(10, 257, "[L/R]Tab [Links/Rechts]Wahl [X]Start [/\\]Analyse [SEL]DarkMode", CX_MUTED);
 
         sceCtrlPeekBufferPositive(&pad, 1);
         u32 pr = pad.Buttons & ~prev; prev = pad.Buttons;
@@ -634,6 +634,7 @@ int main(void) {
         if (pr & PSP_CTRL_RTRIGGER) { tab = (tab + 1) % 3; tile = 0; }
         if (pr & PSP_CTRL_LEFT)     { tile = (tile + 3) % 4; }
         if (pr & PSP_CTRL_RIGHT)    { tile = (tile + 1) % 4; }
+        if (pr & PSP_CTRL_SELECT)   { g_cx_dark = !g_cx_dark; }
         if (pr & PSP_CTRL_TRIANGLE) { show_storage_analysis(); }
 
         if (pr & PSP_CTRL_CROSS) {
