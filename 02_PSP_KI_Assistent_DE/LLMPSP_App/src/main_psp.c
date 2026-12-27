@@ -968,7 +968,8 @@ static int try_instant_hardware_tool(const char *prompt, char *out_buf, size_t m
     if (psp_knowledge_lookup(prompt, out_buf, max_len)) {
         return 1;
     }
-    return 0;
+    snprintf(out_buf, max_len, "Dazu liegt noch kein Eintrag in wissen.bin vor. Frag nach einem Thema (z.B. Vulkan, Licht, PSP, CPU) oder nutze 'Hilfe'.");
+    return 1;
 }
 
 
