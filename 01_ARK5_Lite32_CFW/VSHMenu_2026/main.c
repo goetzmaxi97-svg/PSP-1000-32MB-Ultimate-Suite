@@ -8,6 +8,8 @@
 #include <psploadexec.h>
 #include <systemctrl.h>
 #include <systemctrl_se.h>
+#include <vshctrl.h>
+#include <kubridge.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,8 +17,6 @@
 PSP_MODULE_INFO("ARK_VshMenu_2026", 0, 2, 3);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
 
-int vctrlVSHRegisterVshMenu(int (*ctrl)(SceCtrlData *, int));
-int vctrlVSHExitVSHMenu(SEConfig *conf, char *videoiso, int disctype);
 
 #define SETTINGS_PATH "ms0:/PSP/SAVEDATA/ARK_01234/SETTINGS.TXT"
 
@@ -226,7 +226,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
                 g_launch_idx = g_sel; g_running = 0;
             } else if (g_sel == 6) {
                 save_ark_clocks();
-                sceKernelExitVSHVSH(NULL);
+                sctrlKernelExitVSH(NULL);
             } else if (g_sel == 7) {
                 scePowerRequestSuspend(); g_running = 0;
             } else if (g_sel == 8) {
@@ -241,7 +241,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
         sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0);
     }
     save_ark_clocks();
-    vctrlVSHExitVSHMenu(&g_se, NULL, 0);
+    vctrlVSHExitVSHMenu(&g_se);
 
     if (g_launch_idx >= 3 && g_launch_idx <= 5) {
         const char *paths[3] = {
