@@ -1,11 +1,11 @@
 #ifndef CX_GFX_H
 #define CX_GFX_H
-static int g_buf_idx = 0;
+static int g_buf_idx = 1;
 static u32 *g_draw_buf = (u32 *)0x44088000;
 static inline void cx_flip(void) {
     sceKernelDcacheWritebackInvalidateAll();
     sceDisplayWaitVblankStart();
-    sceDisplaySetFrameBuf((void *)g_draw_buf, 512, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_NEXTFRAME);
+    sceDisplaySetFrameBuf((void *)g_draw_buf, 512, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
     g_buf_idx ^= 1;
     g_draw_buf = (u32 *)(g_buf_idx ? 0x44088000 : 0x44000000);
 }

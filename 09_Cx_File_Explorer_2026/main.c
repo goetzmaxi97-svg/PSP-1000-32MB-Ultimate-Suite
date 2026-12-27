@@ -161,7 +161,7 @@ static void view_image_fullscreen(const char *path, const char *title) {
             gfx_text(120, 130, "JPEG-Vorschau nicht verfuegbar", CX_WHITE);
         }
         gfx_text(160, 250, "[O] Schliessen", CX_WHITE);
-        sceCtrlReadBufferPositive(&pad, 1);
+        sceCtrlPeekBufferPositive(&pad, 1);
         u32 pr = pad.Buttons & ~prev; prev = pad.Buttons;
         if (pr & PSP_CTRL_CIRCLE) break;
         cx_flip();
@@ -194,7 +194,7 @@ static void view_text_file(const char *path, const char *title) {
             line++;
         }
         gfx_text(12, 254, "[Oben/Unten] Scrollen   |   [O] Zurueck", CX_MUTED);
-        sceCtrlReadBufferPositive(&pad, 1);
+        sceCtrlPeekBufferPositive(&pad, 1);
         u32 pr = pad.Buttons & ~prev; prev = pad.Buttons;
         if (pr & PSP_CTRL_CIRCLE) break;
         if (pr & PSP_CTRL_UP && top_line > 0) top_line--;
@@ -305,7 +305,7 @@ static void browse_folder_screen(const char *start_dir, int filter_cat, const ch
         if (toast[0]) gfx_text(10, 257, toast, CX_BLUE);
         else gfx_text(10, 257, "[X]Oeffnen [[]Markieren [/\\]Kopieren [SEL]Einfuegen [L]Papierkorb [O]Zurueck", CX_MUTED);
 
-        sceCtrlReadBufferPositive(&pad, 1);
+        sceCtrlPeekBufferPositive(&pad, 1);
         u32 pr = pad.Buttons & ~prev; prev = pad.Buttons;
 
         if (pr & PSP_CTRL_START) grid_mode = !grid_mode;
@@ -403,7 +403,7 @@ static void show_storage_analysis(void) {
 
         gfx_text(14, 254, "[[] Papierkorb leeren   |   [O] Zurueck", CX_MUTED);
 
-        sceCtrlReadBufferPositive(&pad, 1);
+        sceCtrlPeekBufferPositive(&pad, 1);
         u32 pr = pad.Buttons & ~prev; prev = pad.Buttons;
         if (pr & PSP_CTRL_CIRCLE) break;
         if (pr & PSP_CTRL_SQUARE) {
@@ -511,7 +511,7 @@ int main(void) {
         gfx_rect(0, 250, 480, 22, CX_BG);
         gfx_text(14, 257, "[L/R] Tab wechseln  [Links/Rechts] Waehlen  [X] Oeffnen  [/\\] Analyse", CX_MUTED);
 
-        sceCtrlReadBufferPositive(&pad, 1);
+        sceCtrlPeekBufferPositive(&pad, 1);
         u32 pr = pad.Buttons & ~prev; prev = pad.Buttons;
 
         if (pr & PSP_CTRL_LTRIGGER) { tab = (tab + 2) % 3; tile = 0; }
