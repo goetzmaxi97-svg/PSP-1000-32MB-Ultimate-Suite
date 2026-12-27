@@ -1,7 +1,7 @@
 vsh, ms0:/seplugins/cxmb.prx, 1
 vsh, ms0:/seplugins/category_lite.prx, 1
-vsh, ms0:/seplugins/xmb_gamecache.prx, 1
+vsh, ms0:/seplugins/xmb_gamecache.prx, 0
 game, flash0:/kd/pspfatsave.prx, 0
 pops, flash0:/kd/pspfatsave.prx, 0
-always, flash0:/kd/color_led_pulse.prx, 1
-always, ms0:/seplugins/psp_ki_vsh.prx, 1
+always, flash0:/kd/color_led_pulse.prx, 0
+always, ms0:/seplugins/psp_ki_vsh.prx, 0
