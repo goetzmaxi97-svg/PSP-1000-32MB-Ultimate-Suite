@@ -171,15 +171,22 @@ void ir_module_run(void) {
 
         if ((pressed & PSP_CTRL_CROSS) || ((pad.Buttons & PSP_CTRL_RTRIGGER) && ir_selected >= 3)) {
             if (ir_selected == 0) {
-                int ok = 1;
+                int ok = 1, sent_cnt = 0;
                 for (int i = 0; i < ir_profile_count; i++) {
-                    if (send_ir_signal(&ir_profiles[i]) < 0) {
-                        ok = 0;
-                        break;
-                    }
+                    SceCtrlData cp; sceCtrlPeekBufferPositive(&cp, 1);
+                    if (cp.Buttons & PSP_CTRL_CIRCLE) break;
+                    gfx_rect_outline(12, 224, 456, 20, COL_DARK_ORG);
+                    gfx_rect(14, 226, 452, 16, COL_BLACK);
+                    char prog[64];
+                    snprintf(prog, sizeof(prog), "TV-B-Gone [%d/%d]: %s", i + 1, ir_profile_count, ir_profiles[i].name);
+                    gfx_text(18, 230, prog, COL_ORANGE, 0, 1);
+                    gfx_swap_buffers();
+                    if (send_ir_signal(&ir_profiles[i]) < 0) { ok = 0; break; }
+                    sent_cnt++;
+                    sceKernelDelayThread(120000);
                 }
-                if (ok) strcpy(status_msg, "TV-B-Gone Sequenz abgeschlossen!");
-                else    strcpy(status_msg, "FEHLER: irda0: nicht gefunden (Emulator?)");
+                if (ok) snprintf(status_msg, 64, "TV-B-Gone fertig: %d Signale gesendet!", sent_cnt);
+                else    strcpy(status_msg, "FEHLER: irda0: nicht gefunden (IR-Treiber?)");
             } else if (ir_selected == 1) {
                 learn_ir_signal(status_msg);
             } else if (ir_selected == 2) {

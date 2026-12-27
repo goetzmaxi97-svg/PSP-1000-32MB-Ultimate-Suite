@@ -33,6 +33,21 @@ static ScannedAP ap_list[MAX_APS];
 static int ap_count = 0;
 static int net_initialized = 0;
 
+static const char* lookup_vendor_oui(const unsigned char b[6]) {
+    unsigned int oui = ((unsigned int)b[0] << 16) | ((unsigned int)b[1] << 8) | b[2];
+    if (oui == 0x00040E || oui == 0x00150C || oui == 0x001C4A || oui == 0x001F3F ||
+        oui == 0x0024FE || oui == 0x246511 || oui == 0x3431C4 || oui == 0x3810D5 ||
+        oui == 0x444E6D || oui == 0x5C4979 || oui == 0x7CFF4D || oui == 0x9CC7A6 ||
+        oui == 0xBC0543 || oui == 0xC80E14 || oui == 0xDC396F || oui == 0xE0286D) return "AVM FRITZ!Box";
+    if (oui == 0x001D19 || oui == 0x00264D || oui == 0x1883BF || oui == 0x743170 || oui == 0x880355) return "Telekom Speedport";
+    if (oui == 0x002719 || oui == 0x14CC20 || oui == 0x50C7BF || oui == 0x60E327 || oui == 0x98DAC4 || oui == 0xB0BE76) return "TP-Link";
+    if (oui == 0x001FC6 || oui == 0x049226 || oui == 0x10BF48 || oui == 0x2C56DC || oui == 0xAC9E17) return "ASUS";
+    if (oui == 0x001E2A || oui == 0x204E7F || oui == 0x4494FC || oui == 0xA021B7 || oui == 0xC03F0E) return "Netgear";
+    if (oui == 0x000393 || oui == 0x0017F2 || oui == 0x28CFE9 || oui == 0xA45E60 || oui == 0xF0DCE2) return "Apple";
+    if (oui == 0x001632 || oui == 0x002119 || oui == 0x3423BA || oui == 0x8C7712 || oui == 0xCC07AB) return "Samsung";
+    return "Unbekannt";
+}
+
 static void draw_signal_bars(int x, int y, int rssi, unsigned int fg_col, unsigned int dim_col) {
     int bars = (rssi + 15) / 20;
     if (bars < 1 && rssi > 0) bars = 1;
@@ -213,7 +228,7 @@ void wifi_module_run(void) {
         if ((pressed & PSP_CTRL_TRIANGLE) && ap_count > 0) {
             int sig = ap_list[selected].rssi;
             sound_play(sig >= 60 ? SFX_LEVELUP : (sig >= 30 ? SFX_IR_CHIRP : SFX_CLICK));
-            snprintf(status_msg, 64, "Radar [%s]: %d%% Signal (CH %d)", ap_list[selected].ssid, sig, ap_list[selected].channel);
+            snprintf(status_msg, 64, "%s | %d%% (CH %d) | %s", ap_list[selected].ssid, sig, ap_list[selected].channel, lookup_vendor_oui(ap_list[selected].bssid));
         }
 
         gfx_round_rect_outline(12, 50, 456, 168, COL_ORANGE);
