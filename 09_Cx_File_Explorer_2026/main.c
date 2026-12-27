@@ -4,6 +4,8 @@
 #include <pspgu.h>
 #include <pspjpeg.h>
 #include <psputility.h>
+#include <systemctrl.h>
+#include <systemctrl_se.h>
 #include <pspiofilemgr.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -238,6 +240,54 @@ static void load_dir(const char *path, int filter_cat) {
     }
 }
 
+static int prompt_osk_rename(const char *cur_name, char *new_name_out, int max_len) {
+    unsigned short intext[64] = {0}, outtext[64] = {0}, desc[32] = {0};
+    const char *d = "Neuer Dateiname:";
+    for (int i = 0; d[i] && i < 31; ++i) desc[i] = (unsigned char)d[i];
+    for (int i = 0; cur_name[i] && i < 63; ++i) intext[i] = (unsigned char)cur_name[i];
+
+    SceUtilityOskData data;
+    memset(&data, 0, sizeof(data));
+    data.language = PSP_UTILITY_OSK_LANGUAGE_DEFAULT;
+    data.lines = 1;
+    data.unk_24 = 1;
+    data.inputtype = PSP_UTILITY_OSK_INPUTTYPE_ALL;
+    data.desc = desc;
+    data.intext = intext;
+    data.outtextlength = 64;
+    data.outtextlimit = 63;
+    data.outtext = outtext;
+
+    SceUtilityOskParams params;
+    memset(&params, 0, sizeof(params));
+    params.base.size = sizeof(params);
+    params.base.language = PSP_SYSTEMPARAM_LANGUAGE_GERMAN;
+    params.base.buttonSwap = PSP_UTILITY_ACCEPT_CROSS;
+    params.base.graphicsThread = 17;
+    params.base.accessThread = 19;
+    params.base.fontThread = 18;
+    params.base.soundThread = 16;
+    params.datacount = 1;
+    params.data = &data;
+
+    if (sceUtilityOskInitStart(&params) < 0) return 0;
+    while (1) {
+        int st = sceUtilityOskGetStatus();
+        if (st == PSP_UTILITY_DIALOG_VISIBLE) sceUtilityOskUpdate(1);
+        else if (st == PSP_UTILITY_DIALOG_QUIT) sceUtilityOskShutdownStart();
+        else if (st == PSP_UTILITY_DIALOG_NONE) break;
+        cx_flip();
+    }
+    if (data.result == PSP_UTILITY_OSK_RESULT_CHANGED) {
+        int o = 0;
+        for (int i = 0; outtext[i] && o + 1 < max_len; ++i)
+            new_name_out[o++] = (outtext[i] < 128) ? (char)outtext[i] : '_';
+        new_name_out[o] = 0;
+        return o > 0;
+    }
+    return 0;
+}
+
 static void browse_folder_screen(const char *start_dir, int filter_cat, const char *header_title) {
     char cur_dir[256];
     strncpy(cur_dir, start_dir, 255); cur_dir[255] = 0;
@@ -321,18 +371,66 @@ static void browse_folder_screen(const char *start_dir, int filter_cat, const ch
             g_clip_cut = 0;
             snprintf(toast, sizeof(toast), "Kopiert: %s", g_clip_name);
         }
-        if (pr & PSP_CTRL_SELECT && g_clip_path[0]) {
-            char dst[256];
-            snprintf(dst, sizeof(dst), "%s/%s", cur_dir, g_clip_name);
-            copy_file_data(g_clip_path, dst);
-            load_dir(cur_dir, filter_cat);
-            snprintf(toast, sizeof(toast), "Eingefuegt: %s", g_clip_name);
+        if ((pad.Buttons & PSP_CTRL_RTRIGGER) && (pr & PSP_CTRL_SELECT)) {
+            char ndir[256];
+            for (int n = 1; n <= 99; ++n) {
+                snprintf(ndir, sizeof(ndir), "%s/Neuer_Ordner_%d", cur_dir, n);
+                if (sceIoMkdir(ndir, 0777) >= 0) {
+                    load_dir(cur_dir, filter_cat);
+                    snprintf(toast, sizeof(toast), "Ordner erstellt: Neuer_Ordner_%d", n);
+                    break;
+                }
+            }
+        } else if (pr & PSP_CTRL_SELECT) {
+            int copied_any = 0;
+            for (int i = 0; i < g_ecount; ++i) {
+                if (g_entries[i].checked && !g_entries[i].is_dir) {
+                    char s_p[256], d_p[256];
+                    snprintf(s_p, sizeof(s_p), "%s/%s", cur_dir, g_entries[i].name);
+                    snprintf(d_p, sizeof(d_p), "%s/Kopie_%s", cur_dir, g_entries[i].name);
+                    copy_file_data(s_p, d_p);
+                    g_entries[i].checked = 0;
+                    copied_any++;
+                }
+            }
+            if (copied_any > 0) {
+                load_dir(cur_dir, filter_cat);
+                snprintf(toast, sizeof(toast), "%d markierte Datei(en) dupliziert", copied_any);
+            } else if (g_clip_path[0]) {
+                char dst[256];
+                snprintf(dst, sizeof(dst), "%s/%s", cur_dir, g_clip_name);
+                copy_file_data(g_clip_path, dst);
+                load_dir(cur_dir, filter_cat);
+                snprintf(toast, sizeof(toast), "Eingefuegt: %s", g_clip_name);
+            }
+        }
+        if ((pad.Buttons & PSP_CTRL_RTRIGGER) && (pr & PSP_CTRL_SQUARE) && g_ecount > 0) {
+            char new_n[64];
+            if (prompt_osk_rename(g_entries[sel].name, new_n, sizeof(new_n))) {
+                char old_p[256], new_p[256];
+                snprintf(old_p, sizeof(old_p), "%s/%s", cur_dir, g_entries[sel].name);
+                snprintf(new_p, sizeof(new_p), "%s/%s", cur_dir, new_n);
+                if (sceIoRename(old_p, new_p) >= 0) {
+                    load_dir(cur_dir, filter_cat);
+                    snprintf(toast, sizeof(toast), "Umbenannt in: %s", new_n);
+                }
+            }
         }
         if (pr & PSP_CTRL_LTRIGGER && g_ecount > 0) {
-            move_to_trash(cur_dir, g_entries[sel].name);
-            load_dir(cur_dir, filter_cat);
-            if (sel >= g_ecount && sel > 0) sel--;
-            snprintf(toast, sizeof(toast), "In Papierkorb verschoben");
+            if (strstr(cur_dir, ".Trash") != NULL) {
+                char del_p[256];
+                snprintf(del_p, sizeof(del_p), "%s/%s", cur_dir, g_entries[sel].name);
+                sceIoRemove(del_p);
+                sceIoRmdir(del_p);
+                load_dir(cur_dir, filter_cat);
+                if (sel >= g_ecount && sel > 0) sel--;
+                snprintf(toast, sizeof(toast), "Endgueltig geloescht!");
+            } else {
+                move_to_trash(cur_dir, g_entries[sel].name);
+                load_dir(cur_dir, filter_cat);
+                if (sel >= g_ecount && sel > 0) sel--;
+                snprintf(toast, sizeof(toast), "In Papierkorb verschoben");
+            }
         }
         if (pr & PSP_CTRL_CIRCLE) {
             char *sl = strrchr(cur_dir, '/');
@@ -349,8 +447,27 @@ static void browse_folder_screen(const char *start_dir, int filter_cat, const ch
                 sel = 0;
             } else {
                 const char *ext = strrchr(fe->name, '.');
-                if (ext && (!strcasecmp(ext, ".jpg") || !strcasecmp(ext, ".jpeg"))) view_image_fullscreen(full, fe->name);
-                else view_text_file(full, fe->name);
+                if (ext && (!strcasecmp(ext, ".jpg") || !strcasecmp(ext, ".jpeg"))) {
+                    view_image_fullscreen(full, fe->name);
+                } else if (ext && !strcasecmp(ext, ".pbp")) {
+                    struct SceKernelLoadExecVSHParam param;
+                    memset(&param, 0, sizeof(param));
+                    param.size = sizeof(param);
+                    param.args = strlen(full) + 1;
+                    param.argp = full;
+                    param.key = "game";
+                    sctrlKernelLoadExecVSHMs2(full, &param);
+                } else if (ext && (!strcasecmp(ext, ".iso") || !strcasecmp(ext, ".cso"))) {
+                    struct SceKernelLoadExecVSHParam param;
+                    memset(&param, 0, sizeof(param));
+                    param.size = sizeof(param);
+                    param.args = strlen(full) + 1;
+                    param.argp = full;
+                    param.key = "umdemu";
+                    sctrlKernelLoadExecVSHWithApitype(0x120, full, &param);
+                } else {
+                    view_text_file(full, fe->name);
+                }
             }
         }
         cx_flip();
