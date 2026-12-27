@@ -283,9 +283,14 @@ void psp_tts_speak(const char *raw_text) {
     static char norm[1024];
     normalize_de_ascii(raw_text, norm, sizeof(norm));
 
-    static char clean_norm[1200];
+    static char clean_norm[1400];
     size_t co = 0;
-    for (size_t k = 0; norm[k] && co + 4 < sizeof(clean_norm); ++k) {
+    for (size_t k = 0; norm[k] && co + 12 < sizeof(clean_norm); ++k) {
+        if (norm[k] == '%') { memcpy(clean_norm + co, " prozent ", 9); co += 9; continue; }
+        if (norm[k] == '=') { memcpy(clean_norm + co, " gleich ", 8); co += 8; continue; }
+        if (norm[k] == '+') { memcpy(clean_norm + co, " und ", 5); co += 5; continue; }
+        if (norm[k] == '*' && k >= 1 && isdigit((unsigned char)norm[k-1])) { memcpy(clean_norm + co, " mal ", 5); co += 5; continue; }
+        if (norm[k] == '(' || norm[k] == ')') { clean_norm[co++] = ','; clean_norm[co++] = ' '; continue; }
         if (norm[k] == '.' && k >= 1 && isdigit((unsigned char)norm[k-1]) && isdigit((unsigned char)norm[k+1])) {
             continue; /* Tausenderpunkt in 12.742 ueberspringen */
         }
