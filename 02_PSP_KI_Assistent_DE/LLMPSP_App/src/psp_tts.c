@@ -220,13 +220,38 @@ static const char *tens_word_de(int tens) {
 
 static int speak_number_de(int vidx, int n, int is_ein_uhr, int after_uhr) {
     char b[16];
-    if (n == 0 && after_uhr) return 0; /* Bei :00 nur "Es ist zwei Uhr" sagen */
+    if (n == 0 && after_uhr) return 0;
     if (n == 1 && is_ein_uhr) {
         if (play_edge_token(vidx, "ein")) return 1;
         return play_edge_token(vidx, "1");
     }
     snprintf(b, sizeof(b), "%d", n);
     if (play_edge_token(vidx, b)) return 1;
+    if (n >= 1000 && n <= 9999) {
+        int th = n / 1000;
+        int rest = n % 1000;
+        int hits = 0;
+        if (th == 1) hits += (play_edge_token(vidx, "ein") || play_edge_token(vidx, "1"));
+        else { snprintf(b, sizeof(b), "%d", th); hits += play_edge_token(vidx, b); }
+        if (play_edge_token(vidx, "tausend")) {
+            return hits + 1 + (rest > 0 ? speak_number_de(vidx, rest, 0, 0) : 0);
+        }
+        for (int p = 0; b[p]; ++p) { char d[2] = {b[p], 0}; play_edge_token(vidx, d); }
+        return 1;
+    }
+    if (n >= 100 && n <= 999) {
+        int h = n / 100;
+        int rest = n % 100;
+        int hits = 0;
+        if (h == 1) hits += (play_edge_token(vidx, "ein") || play_edge_token(vidx, "1"));
+        else { snprintf(b, sizeof(b), "%d", h); hits += play_edge_token(vidx, b); }
+        if (play_edge_token(vidx, "hundert")) {
+            return hits + 1 + (rest > 0 ? speak_number_de(vidx, rest, 0, 0) : 0);
+        }
+        snprintf(b, sizeof(b), "%d", n);
+        for (int p = 0; b[p]; ++p) { char d[2] = {b[p], 0}; play_edge_token(vidx, d); }
+        return 1;
+    }
     if (n >= 20 && n <= 99) {
         int ones = n % 10;
         int tens = (n / 10) * 10;
@@ -291,13 +316,13 @@ void psp_tts_speak(const char *raw_text) {
                 tok[ti] = '\0';
                 int all_dig = 1;
                 for (size_t d = 0; tok[d]; ++d) if (!isdigit((unsigned char)tok[d])) all_dig = 0;
-                if (all_dig && ti <= 2) {
+                if (all_dig && ti <= 4) {
                     int val = atoi(tok);
                     int is_ein = (val == 1 && strncmp(clean_norm + i, " uhr", 4) == 0);
                     int after_uhr = (i >= ti + 5 && strncmp(clean_norm + i - ti - 5, " uhr ", 5) == 0);
                     last_spoken_hits += speak_number_de(voice_idx, val, is_ein, after_uhr);
                 } else {
-                    if (play_edge_token(voice_idx, tok)) last_spoken_hits++;
+                    if (strcmp(tok, "kb") == 0) { if (play_edge_token(voice_idx, "kilobyte") || play_edge_token(voice_idx, "kb")) last_spoken_hits++; } else if (strcmp(tok, "mb") == 0) { if (play_edge_token(voice_idx, "megabyte") || play_edge_token(voice_idx, "mb")) last_spoken_hits++; } else if (play_edge_token(voice_idx, tok)) last_spoken_hits++;
                 }
                 ti = 0;
             }
