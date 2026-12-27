@@ -672,7 +672,7 @@ int install_cxmb( void )
   {
     log("open ef0:/seplugins/cxmb\n");
     strcpy( cxmb_conf_file, "ef0:/seplugins/cxmb/conf.txt" );
-    strcpy( cxmb_drive, "ef0" );
+    strcpy( cxmb_drive, "ms0" );
   }
   
   log("cxmb_conf_file:%s.\n", cxmb_conf_file);
