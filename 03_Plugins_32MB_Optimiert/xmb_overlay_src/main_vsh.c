@@ -14,7 +14,6 @@ PSP_MAIN_THREAD_ATTR(0);
 
 extern int sceDisplaySetBrightness(int level, int unk);
 extern int sceCtrlSetButtonMasks(int mask, int type);
-extern int sceKernelExitVSHVSH(void *arg);
 __asm__(".set push\n.set noreorder\n.section .rodata.sceResident,\"a\"\n.section .lib.stub,\"wa\",@progbits\n.set pop\n");
 
 #define KI_DIR "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE"
