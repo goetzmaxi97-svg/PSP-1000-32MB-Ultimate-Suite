@@ -1,4 +1,4 @@
-#include <ctype.h>
+static inline int tolower(int c) { return (c >= 'A' && c <= 'Z') ? (c + 32) : c; }
 /*
  *	utils.c is part of cxmb
  *	Copyright (C) 2008  Poison
