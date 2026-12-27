@@ -53,8 +53,8 @@ static const char *app_names[3] = {
 
 static const char *app_paths[3] = {
     "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE/EBOOT.PBP",
-    "ms0:/PSP/GAME/CAT_01_KI-Assistent/TILEFINCH/EBOOT.PBP",
-    "ms0:/PSP/GAME/CAT_Tools & CFW/PSPFlipper/EBOOT.PBP"
+    "ms0:/PSP/GAME/CAT_02_Internet & Browser/TILEFINCH/EBOOT.PBP",
+    "ms0:/PSP/GAME/CAT_06_Tools & CFW/PSPFlipper/EBOOT.PBP"
 };
 
 static const char *menu_items[8] = {
