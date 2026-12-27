@@ -91,7 +91,11 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
                     strcmp(q_words[q_count], "ist") != 0 &&
                     strcmp(q_words[q_count], "und") != 0 &&
                     strcmp(q_words[q_count], "ein") != 0 &&
-                    strcmp(q_words[q_count], "eine") != 0) {
+                    strcmp(q_words[q_count], "eine") != 0 &&
+                    strcmp(q_words[q_count], "schnell") != 0 &&
+                    strcmp(q_words[q_count], "wichtig") != 0 &&
+                    strcmp(q_words[q_count], "warum") != 0 &&
+                    strcmp(q_words[q_count], "wofuer") != 0) {
                     q_count++;
                 }
             }
