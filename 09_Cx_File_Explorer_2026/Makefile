@@ -1,0 +1,9 @@
+TARGET = CX_Explorer
+OBJS = main.o
+CFLAGS = -std=c99 -Os -G0 -Wall
+PSP_FW_VERSION = 660
+LIBS = -lpspgu -lpspjpeg -lpsputility -lpsppower -lpspnet -lpspnet_inet -lpspnet_apctl -lpspnet_resolver -lpspwlan -lm
+EXTRA_TARGETS = EBOOT.PBP
+PSP_EBOOT_TITLE = Cx File Explorer 2026
+PSPSDK = $(shell psp-config --pspsdk-path)
+include $(PSPSDK)/lib/build.mak
