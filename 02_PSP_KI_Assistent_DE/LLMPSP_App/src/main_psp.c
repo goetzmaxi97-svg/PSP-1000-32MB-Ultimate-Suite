@@ -931,6 +931,9 @@ static int try_instant_hardware_tool(const char *prompt, char *out_buf, size_t m
         snprintf(out_buf, max_len, "Die Muenze zeigt: %s!", (rand() % 2) ? "Kopf" : "Zahl");
         return 1;
     }
+    if (psp_knowledge_lookup(prompt, out_buf, max_len)) {
+        return 1;
+    }
     return 0;
 }
 
@@ -1002,6 +1005,10 @@ static int output_token(int token, const uint8_t *piece,
     ui_refresh();
     sceCtrlPeekBufferPositive(&pad, 1);
     if (pad.Buttons & PSP_CTRL_CIRCLE) stop_requested = 1;
+    if (reply_tokens >= 6 && reply_speech_len > 0) {
+        char last_c = reply_speech_buf[reply_speech_len - 1];
+        if (last_c == '.' || last_c == '!' || last_c == '?' || last_c == '\n') stop_requested = 1;
+    }
     return !stop_requested && !exiting;
 }
 
