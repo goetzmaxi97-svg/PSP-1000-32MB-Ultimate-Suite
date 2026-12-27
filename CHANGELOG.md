@@ -6,7 +6,7 @@ Alle wichtigen Änderungen und Optimierungen speziell für die **PSP-1000 / 1001
 ### Hinzugefügt & Optimiert
 - **ARK-5 PSP-1000 32MB Lite (`FLASH0.ARK`):**
   - Alle 6 PSP-1000-Kernel-Module (`SystemControl`, `VSHControl`, `XMBControl`, `Inferno`, `PopCorn`, `Stargate`) mit `-Os` für minimalen Kernel-RAM-Bedarf kompiliert.
-  - `HIGHMEM_FORCE_OFF` fest aktiviert (kein 64-MB-Overhead auf 32-MB-Hardware) und PS-Vita-Module entfernt.
+  - `HIGHMEM_FORCE_OFF` fest aktiviert (kein 64-MB-Overhead auf 32-MB-Hardware) und PS-Vita-Module entfernt, Inferno-ISO-Cache auf 256 KB (32MB Guard) begrenzt & vorkonfigurierte SETTINGS.TXT (WPA2 an, HighMem aus, 333/222 MHz) integriert.
 - **PSP System-Copilot Overlay (`psp_ki_vsh.prx` v2.0 – XMB & In-Game):**
   - Aufrufbar über `[L + R + NOTE]` im XMB und mitten in Spielen (`vsh, game`).
   - Zwei-Wege-Kontext-Handoff (`copilot_ctx.txt` ↔ `last_reply.txt`) mit dem 90M-KI-Assistenten.
