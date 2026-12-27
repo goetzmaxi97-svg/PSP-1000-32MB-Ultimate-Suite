@@ -108,8 +108,14 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
     for (unsigned int idx = 0; idx < wdb_count; ++idx) {
         int score = 0;
         for (int w = 0; w < q_count; ++w) {
-            if (strstr(wdb_cache[idx].keys, q_words[w]) != NULL) {
-                score += (int)strlen(q_words[w]);
+            if (strcmp(q_words[w], "rechne") == 0 || strcmp(q_words[w], "berechne") == 0) continue;
+            const char *hit = strstr(wdb_cache[idx].keys, q_words[w]);
+            if (hit != NULL) {
+                size_t wl = strlen(q_words[w]);
+                int left_ok = (hit == wdb_cache[idx].keys) || !isalnum((unsigned char)hit[-1]);
+                int right_ok = !isalnum((unsigned char)hit[wl]);
+                if (left_ok && right_ok) score += (int)wl + 2;
+                else if (wl >= 5) score += (int)wl;
             }
         }
         if (score > best_score) {
@@ -131,7 +137,7 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
 }
 
 int psp_knowledge_lookup(const char *query, char *fact_out, size_t max_len) {
-    return search_wissen_bin(query, fact_out, max_len, 3);
+    return search_wissen_bin(query, fact_out, max_len, 5);
 }
 
 int psp_knowledge_get_context(const char *query, char *ctx_out, size_t max_len) {

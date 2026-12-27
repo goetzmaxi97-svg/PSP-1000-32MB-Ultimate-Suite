@@ -909,6 +909,40 @@ static int try_instant_hardware_tool(const char *prompt, char *out_buf, size_t m
             }
         }
     }
+    /* Zuverlaessiger Rechner fuer "Rechne 256 * 4" oder "256 * 4" */
+    {
+        const char *expr = low;
+        if (strncmp(expr, "rechne ", 7) == 0) expr += 7;
+        else if (strncmp(expr, "berechne ", 9) == 0) expr += 9;
+        while (*expr == ' ') expr++;
+        char *end1 = NULL;
+        double a = strtod(expr, &end1);
+        if (end1 && end1 > expr) {
+            while (*end1 == ' ') end1++;
+            char op = *end1;
+            if (op == '+' || op == '-' || op == '*' || op == 'x' || op == '/' || op == ':') {
+                const char *p2 = end1 + 1;
+                while (*p2 == ' ') p2++;
+                char *end2 = NULL;
+                double b = strtod(p2, &end2);
+                if (end2 && end2 > p2) {
+                    double res = 0.0;
+                    if (op == '+') res = a + b;
+                    else if (op == '-') res = a - b;
+                    else if (op == '*' || op == 'x') res = a * b;
+                    else if (op == '/' || op == ':') {
+                        if (b == 0.0) { snprintf(out_buf, max_len, "Teilen durch null ist nicht moeglich."); return 1; }
+                        res = a / b;
+                    }
+                    char res_str[64];
+                    format_float_de(res, res_str, sizeof(res_str));
+                    snprintf(out_buf, max_len, "Das Ergebnis ist %s.", res_str);
+                    return 1;
+                }
+            }
+        }
+    }
+
     if (strstr(low, "zeit") || strstr(low, "uhr") || strstr(low, "datum")) {
         ScePspDateTime t;
         sceRtcGetCurrentClockLocalTime(&t);
