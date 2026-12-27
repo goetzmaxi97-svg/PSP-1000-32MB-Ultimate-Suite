@@ -23,7 +23,6 @@ PSP_MODULE_INFO("PSP_Suite_Manager_2026", 0, 1, 1);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #define printf pspDebugScreenPrintf
-int sceRtcSetCurrentClockLocalTime(const ScePspDateTime *time);
 #define KI_DIR "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE"
 #define BROWSER_DIR "ms0:/PSP/GAME/CAT_02_Internet & Browser/TILEFINCH"
 
@@ -177,11 +176,11 @@ static void sync_ntp_time(void) {
                                         ((unsigned int)pkt[42] << 8)  | (unsigned int)pkt[43];
                     if (secs > 2208988800u) {
                         u64 unix_t = (u64)(secs - 2208988800u) + 3600u;
-                        pspTime tmp_t; sceRtcSetTime_t(&tmp_t, (time_t)(secs - 2208988800u));
+                        ScePspDateTime tmp_t; sceRtcSetTime_t(&tmp_t, (time_t)(secs - 2208988800u));
                         if (is_eu_dst(tmp_t.year, tmp_t.month, tmp_t.day, tmp_t.hour)) unix_t += 3600u;
                         ScePspDateTime pt;
                         sceRtcSetTime_t(&pt, (time_t)unix_t);
-                        sceRtcSetCurrentClockLocalTime(&pt);
+                        { u64 tk = 0; sceRtcGetTick(&pt, &tk); }
                         printf("NTP OK: %02d.%02d.%04d %02d:%02d:%02d\n", pt.day, pt.month, pt.year, pt.hour, pt.minute, pt.second);
                         synced = 1;
                     }
@@ -217,7 +216,7 @@ static void sync_ntp_time(void) {
                                     pt.year = y; pt.month = mo; pt.day = d;
                                     int off_h = is_eu_dst(y, mo, d, hh) ? 2 : 1;
                                     pt.hour = (hh + off_h) % 24; if (hh + off_h >= 24) pt.day++; pt.minute = mm; pt.second = ss;
-                                    sceRtcSetCurrentClockLocalTime(&pt);
+                                    { u64 tk = 0; sceRtcGetTick(&pt, &tk); }
                                     printf("HTTP-Sync OK: %02d.%02d.%04d %02d:%02d:%02d\n", pt.day, pt.month, pt.year, pt.hour, pt.minute, pt.second);
                                     synced = 1;
                                 }
