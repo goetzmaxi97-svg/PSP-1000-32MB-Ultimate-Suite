@@ -204,15 +204,30 @@ void psp_tts_init(void) {
     psp_tts_beep(780, 100);
 }
 
-static int speak_number_de(int vidx, int n, int is_ein_uhr) {
+static const char *tens_word_de(int tens) {
+    switch (tens) {
+        case 20: return "zwanzig";
+        case 30: return "dreissig";
+        case 40: return "vierzig";
+        case 50: return "fuenfzig";
+        case 60: return "sechzig";
+        case 70: return "siebzig";
+        case 80: return "achtzig";
+        case 90: return "neunzig";
+        default: return NULL;
+    }
+}
+
+static int speak_number_de(int vidx, int n, int is_ein_uhr, int after_uhr) {
     char b[16];
+    if (n == 0 && after_uhr) return 0; /* Bei :00 nur "Es ist zwei Uhr" sagen */
     if (n == 1 && is_ein_uhr) {
         if (play_edge_token(vidx, "ein")) return 1;
         return play_edge_token(vidx, "1");
     }
     snprintf(b, sizeof(b), "%d", n);
     if (play_edge_token(vidx, b)) return 1;
-    if (n >= 21 && n <= 99) {
+    if (n >= 20 && n <= 99) {
         int ones = n % 10;
         int tens = (n / 10) * 10;
         int hits = 0;
@@ -221,15 +236,14 @@ static int speak_number_de(int vidx, int n, int is_ein_uhr) {
             hits += play_edge_token(vidx, b);
             hits += play_edge_token(vidx, "und");
         }
+        const char *tw = tens_word_de(tens);
+        if (tw && play_edge_token(vidx, tw)) return hits + 1;
         snprintf(b, sizeof(b), "%d", tens);
-        if (!play_edge_token(vidx, b)) {
-            /* Fallback falls Zehner-Word nicht im Voicepack: Ziffern einzeln sprechen */
-            char d1[4], d2[4];
-            snprintf(d1, sizeof(d1), "%d", n / 10);
-            snprintf(d2, sizeof(d2), "%d", n % 10);
-            return play_edge_token(vidx, d1) + play_edge_token(vidx, d2);
-        }
-        return hits + 1;
+        if (play_edge_token(vidx, b)) return hits + 1;
+        char d1[4], d2[4];
+        snprintf(d1, sizeof(d1), "%d", n / 10);
+        snprintf(d2, sizeof(d2), "%d", n % 10);
+        return play_edge_token(vidx, d1) + play_edge_token(vidx, d2);
     }
     return 0;
 }
@@ -280,7 +294,8 @@ void psp_tts_speak(const char *raw_text) {
                 if (all_dig && ti <= 2) {
                     int val = atoi(tok);
                     int is_ein = (val == 1 && strncmp(clean_norm + i, " uhr", 4) == 0);
-                    last_spoken_hits += speak_number_de(voice_idx, val, is_ein);
+                    int after_uhr = (i >= ti + 5 && strncmp(clean_norm + i - ti - 5, " uhr ", 5) == 0);
+                    last_spoken_hits += speak_number_de(voice_idx, val, is_ein, after_uhr);
                 } else {
                     if (play_edge_token(voice_idx, tok)) last_spoken_hits++;
                 }
