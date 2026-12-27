@@ -205,7 +205,9 @@ int module_start(SceSize args, void *argp)
 	// clean soft reset. Installed right after uart_init() so it can log
 	// immediately if it ever fires. Does NOT catch a pure hardware bus stall
 	// with no CPU exception - see crash_handler.h.
-	crash_handler_install();
+	#if DEBUG_BUILD
+        crash_handler_install();
+#endif
 
 	// Intercept controller reads via SYSCALL table patching (firmware-independent).
 	g_real_ctrl_peek = (int(*)(SceCtrlData*,int))sctrlHENFindFunction("sceController_Service", "sceCtrl", 0x3A622550);
@@ -237,7 +239,7 @@ int module_start(SceSize args, void *argp)
 	WriteDebugLogHex("sceImposeSetHomePopup=", (u32)g_set_home_popup);
 
 	// Menu thread owns save browser + save/load ops (20KB stack: fastlz htab is static).
-	thid = sceKernelCreateThread("pspstates_menu", menu_thread, 16, 0x5000, 0, NULL);
+	thid = sceKernelCreateThread("pspstates_menu", menu_thread, 16, 0x3000, 0, NULL);
 	if(thid >= 0) {
 		g_menu_thid = thid;
 		sceKernelStartThread(thid, 0, NULL);
