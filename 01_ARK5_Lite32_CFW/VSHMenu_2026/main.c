@@ -9,6 +9,7 @@
 #include <systemctrl.h>
 #include <systemctrl_se.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 PSP_MODULE_INFO("ARK_VshMenu_2026", 0, 2, 3);
@@ -17,11 +18,15 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
 int vctrlVSHRegisterVshMenu(int (*ctrl)(SceCtrlData *, int));
 int vctrlVSHExitVSHMenu(SEConfig *conf, char *videoiso, int disctype);
 
+#define SETTINGS_PATH "ms0:/PSP/SAVEDATA/ARK_01234/SETTINGS.TXT"
+
 static SEConfig g_se;
 static int g_sel = 0;
 static int g_running = 1;
 static int g_usb_on = 0;
 static int g_launch_idx = -1;
+static int g_clk_vsh = 222;
+static int g_clk_game = 333;
 static u32 g_cur_btn = 0, g_btn_on = 0;
 
 static const int k_clocks[] = { 133, 222, 333, 383, 403, 423, 443 };
@@ -37,6 +42,58 @@ static int next_clock(int cur) {
     for (int i = 0; i < NUM_CLOCKS; ++i)
         if (k_clocks[i] > cur) return k_clocks[i];
     return k_clocks[0];
+}
+
+static void load_ark_clocks(void) {
+    SceUID fd = sceIoOpen(SETTINGS_PATH, PSP_O_RDONLY, 0777);
+    if (fd < 0) return;
+    char buf[1024];
+    int r = sceIoRead(fd, buf, sizeof(buf) - 1);
+    sceIoClose(fd);
+    if (r <= 0) return;
+    buf[r] = 0;
+    char *line = strtok(buf, "\r\n");
+    while (line) {
+        char *oc = strstr(line, "overclock:");
+        if (oc) {
+            int val = atoi(oc + 10);
+            if (val > 0) {
+                if (strstr(line, "vsh"))  g_clk_vsh = val;
+                if (strstr(line, "game")) g_clk_game = val;
+                if (strstr(line, "always")) { g_clk_vsh = val; g_clk_game = val; }
+            }
+        }
+        line = strtok(NULL, "\r\n");
+    }
+}
+
+static void save_ark_clocks(void) {
+    char kept[1024] = {0};
+    SceUID fd = sceIoOpen(SETTINGS_PATH, PSP_O_RDONLY, 0777);
+    if (fd >= 0) {
+        char buf[1024];
+        int r = sceIoRead(fd, buf, sizeof(buf) - 1);
+        sceIoClose(fd);
+        if (r > 0) {
+            buf[r] = 0;
+            char *line = strtok(buf, "\r\n");
+            while (line) {
+                if (!strstr(line, "overclock:") && !strstr(line, "cpuclock:")) {
+                    strncat(kept, line, sizeof(kept) - strlen(kept) - 2);
+                    strcat(kept, "\n");
+                }
+                line = strtok(NULL, "\r\n");
+            }
+        }
+    }
+    char out[1280];
+    snprintf(out, sizeof(out), "%sgame, overclock:%d, on\nvsh, overclock:%d, on\n", kept, g_clk_game, g_clk_vsh);
+    fd = sceIoOpen(SETTINGS_PATH, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (fd >= 0) {
+        sceIoWrite(fd, out, strlen(out));
+        sceIoClose(fd);
+        sceIoSync("ms0:", 0);
+    }
 }
 
 static int eat_key(SceCtrlData *pad, int count) {
@@ -103,9 +160,7 @@ static void draw_str(void *vram, int bw, int pfmt, int x, int y, const char *s, 
 static int vshmenu_thread(SceSize args, void *argp) {
     (void)args; (void)argp;
     sctrlSEGetConfig(&g_se);
-    if (g_se.vshcpuspeed <= 0)    g_se.vshcpuspeed = 222;
-    if (g_se.umdisocpuspeed <= 0) g_se.umdisocpuspeed = 333;
-
+    load_ark_clocks();
     vctrlVSHRegisterVshMenu(eat_key);
 
     while (g_running) {
@@ -129,8 +184,8 @@ static int vshmenu_thread(SceSize args, void *argp) {
 
             snprintf(hdr, sizeof(hdr), "ARK-5 2026 VSH-MENU (%d MHz)", real_mhz);
             snprintf(tele, sizeof(tele), "Akku:%d%% %dC | SD:%ldMB frei", bat, tmp, free_mb);
-            snprintf(l0, sizeof(l0), "XMB Takt        : %d MHz", g_se.vshcpuspeed);
-            snprintf(l1, sizeof(l1), "Game PLL-Takt   : %d MHz", g_se.umdisocpuspeed);
+            snprintf(l0, sizeof(l0), "XMB Takt        : %d MHz", g_clk_vsh);
+            snprintf(l1, sizeof(l1), "Game PLL-Takt   : %d MHz", g_clk_game);
 
             draw_str(topaddr, bw, pfmt, px + 12, py + 10, hdr, 0xFFF8BD38);
             draw_str(topaddr, bw, pfmt, px + 12, py + 22, tele, 0xFF94A3B8);
@@ -157,31 +212,20 @@ static int vshmenu_thread(SceSize args, void *argp) {
         if (pr & PSP_CTRL_DOWN) g_sel = (g_sel + 1) % 9;
         if (pr & (PSP_CTRL_SELECT | PSP_CTRL_CIRCLE)) g_running = 0;
         if (pr & PSP_CTRL_LEFT) {
-            if (g_sel == 0) {
-                g_se.vshcpuspeed = prev_clock(g_se.vshcpuspeed);
-                g_se.vshbusspeed = g_se.vshcpuspeed / 2;
-                sctrlHENSetSpeed(g_se.vshcpuspeed, g_se.vshbusspeed);
-            } else if (g_sel == 1) {
-                g_se.umdisocpuspeed = prev_clock(g_se.umdisocpuspeed);
-                g_se.umdisobusspeed = g_se.umdisocpuspeed / 2;
-            }
+            if (g_sel == 0) { g_clk_vsh = prev_clock(g_clk_vsh); sctrlHENSetSpeed(g_clk_vsh, g_clk_vsh / 2); }
+            else if (g_sel == 1) { g_clk_game = prev_clock(g_clk_game); }
         }
         if (pr & (PSP_CTRL_CROSS | PSP_CTRL_RIGHT)) {
-            if (g_sel == 0) {
-                g_se.vshcpuspeed = next_clock(g_se.vshcpuspeed);
-                g_se.vshbusspeed = g_se.vshcpuspeed / 2;
-                sctrlHENSetSpeed(g_se.vshcpuspeed, g_se.vshbusspeed);
-            } else if (g_sel == 1) {
-                g_se.umdisocpuspeed = next_clock(g_se.umdisocpuspeed);
-                g_se.umdisobusspeed = g_se.umdisocpuspeed / 2;
-            } else if (g_sel == 2) {
+            if (g_sel == 0) { g_clk_vsh = next_clock(g_clk_vsh); sctrlHENSetSpeed(g_clk_vsh, g_clk_vsh / 2); }
+            else if (g_sel == 1) { g_clk_game = next_clock(g_clk_game); }
+            else if (g_sel == 2) {
                 g_usb_on = !g_usb_on;
                 if (g_usb_on) { sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0); sceUsbStart(PSP_USBSTOR_DRIVERNAME, 0, 0); sceUsbActivate(0x1c8); }
                 else { sceUsbDeactivate(0x1c8); sceUsbStop(PSP_USBSTOR_DRIVERNAME, 0, 0); sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0); }
             } else if (g_sel >= 3 && g_sel <= 5) {
                 g_launch_idx = g_sel; g_running = 0;
             } else if (g_sel == 6) {
-                sctrlSESetConfig(&g_se);
+                save_ark_clocks();
                 sceKernelExitVSHVSH(NULL);
             } else if (g_sel == 7) {
                 scePowerRequestSuspend(); g_running = 0;
@@ -196,7 +240,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
         sceUsbStop(PSP_USBSTOR_DRIVERNAME, 0, 0);
         sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0);
     }
-    sctrlSESetConfig(&g_se);
+    save_ark_clocks();
     vctrlVSHExitVSHMenu(&g_se, NULL, 0);
 
     if (g_launch_idx >= 3 && g_launch_idx <= 5) {
