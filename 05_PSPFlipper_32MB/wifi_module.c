@@ -60,12 +60,13 @@ static int init_wifi_stack(char* status_out) {
 
     if (sceNetInit(0x20000, 0x20, 0x1000, 0x20, 0x1000) < 0 ||
         sceNetInetInit() < 0 ||
-        sceNetApctlInit(0x1400, 0x42) < 0) {
+        sceNetApctlInit(0x8000, 0x30) < 0) {
         sound_play(SFX_ERROR);
         strcpy(status_out, "FEHLER: Netzwerk-Stack Init fehlgeschlagen.");
         return -1;
     }
 
+    sceKernelDelayThread(300000);
     net_initialized = 1;
     return 0;
 }
@@ -89,6 +90,8 @@ static void perform_wifi_scan(char* status_out) {
     gfx_text(112, 134, "Suche Access Points auf Kanal 1-13...", COL_ORANGE, 0, 1);
     gfx_swap_buffers();
 
+    sceNetApctlDisconnect();
+    sceKernelDelayThread(150000);
     if (sceNetApctlScanUser() < 0) {
         sound_play(SFX_ERROR);
         strcpy(status_out, "FEHLER: Scan konnte nicht starten.");

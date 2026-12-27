@@ -1,3 +1,5 @@
+#include <psputility.h>
+#include "kubridge.h"
 #include <pspkernel.h>
 #include <pspctrl.h>
 #include <pspdisplay.h>
@@ -169,6 +171,8 @@ int main(void) {
     setup_callbacks();
     sound_init();
     ui_init();
+    sceUtilityLoadModule(PSP_MODULE_IRDA);
+    kuKernelLoadModule("flash0:/kd/irda.prx", 0, NULL);
     gfx_init();
 
     play_boot_splash();
