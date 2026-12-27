@@ -9,12 +9,15 @@
 #include <stdio.h>
 #include <string.h>
 
-PSP_MODULE_INFO("PSP_KI_XMB_Overlay", 0x1000, 1, 3);
+PSP_MODULE_INFO("PSP_KI_Copilot_2026", 0x1000, 2, 0);
 PSP_MAIN_THREAD_ATTR(0);
 
 extern int sceDisplaySetBrightness(int level, int unk);
 extern int sceCtrlSetButtonMasks(int mask, int type);
+extern int sceKernelExitVSHVSH(void *arg);
 __asm__(".set push\n.set noreorder\n.section .rodata.sceResident,\"a\"\n.section .lib.stub,\"wa\",@progbits\n.set pop\n");
+
+#define KI_DIR "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE"
 
 static volatile int running = 1;
 static int overlay_active = 0;
@@ -22,12 +25,26 @@ static int sel_idx = 0;
 static int bright_step = 0;
 static int voice_male = 0;
 static int app_sel = 0;
+static int prompt_sel = 0;
 static unsigned int wdb_idx = 0;
-static int calc_cursor = 0;
-static char calc_buf[24] = "";
+static int stop_tts = 0;
 
-static char info_line1[80] = "Bereit im XMB! [L+R+NOTE] schliesst Overlay.";
-static char info_line2[80] = "[X] Aktion | [L/R] Blaettern | [NOTE] Vorlesen";
+static char info_line1[80] = "System-Copilot bereit! [L+R+NOTE] schliesst Overlay.";
+static char info_line2[80] = "[X] Aktion | [< / >] Waehlen | [NOTE] Vorlesen";
+
+static const char *quick_labels[4] = {
+    "System- & Akku-Analyse",
+    "Tagesbriefing & Tipp",
+    "Wissens-Impuls (WDB)",
+    "Spieletipp unterwegs"
+};
+
+static const char *quick_prompts[4] = {
+    "Analysiere meinen aktuellen PSP-1001 System- und Akkustatus.",
+    "Gib mir ein kurzes deutsches Tagesbriefing und einen Technik-Tipp.",
+    "Erklaere mir einen spannenden Fakt aus meiner Wissensdatenbank.",
+    "Gib mir einen kurzen Spieletipp fuer unterwegs."
+};
 
 static const char *app_names[3] = {
     "PSP-KI-Assistent DE (90M LLM)",
@@ -42,18 +59,14 @@ static const char *app_paths[3] = {
 };
 
 static const char *menu_items[8] = {
-    "1. CPU/Bus OC-Takt (333/166 MAX OC Hard-Lock)",
-    "2. Nacht-Dimmer / Helligkeit (8%..100%)",
-    "3. Wissen.bin Browser  [< / > Blaettern | X=Anzeigen]",
-    "4. Mini-Taschenrechner [< / > Taste | X=Druecken]",
-    "5. TTS-Stimme wechseln (Katja / Conrad)",
-    "6. XMB-Screenshot speichern (ms0:/PICTURE/)",
-    "7. Schnellstart App    [< / > App | X=Starten]",
-    "8. Overlay schliessen (Zurueck ins Sony XMB)"
-};
-
-static const char calc_syms[16] = {
-    '7','8','9','/','4','5','6','*','1','2','3','-','0','C','=','+'
+    "1. KI-Quick-Prompt     [< / > Thema | X=An KI senden]",
+    "2. Letzte KI-Antwort   [X=Anzeigen | NOTE=Vorlesen]",
+    "3. Wissen.bin Browser  [< / > +-1 | Quadrat=+10]",
+    "4. CPU/Bus OC-Takt     (333/166 MAX OC Hard-Lock)",
+    "5. Nacht-Dimmer        (8% .. 100% Helligkeit)",
+    "6. TTS-Stimme          (Katja / Conrad wechseln)",
+    "7. Notiz / Clean / VSH [Dreieck=Notiz | X=VSH-Reset]",
+    "8. App-Launcher        [< / > App | X=Starten]"
 };
 
 static int k_isalnum(unsigned char c) {
@@ -113,12 +126,9 @@ static void fb_draw_str(u32 *vram, int bw, int x, int y, const char *s, u32 col)
 
 static void vsh_speak_text(const char *txt) {
     if (!txt || !txt[0]) return;
-    const char *p1 = voice_male ? "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE/voice_edge_m.bin"
-                                : "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE/voice_edge.bin";
-    const char *p2 = voice_male ? "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE/voice_edge_m.bin"
-                                : "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE/voice_edge.bin";
+    stop_tts = 0;
+    const char *p1 = voice_male ? KI_DIR "/voice_edge_m.bin" : KI_DIR "/voice_edge.bin";
     SceUID fd = sceIoOpen(p1, PSP_O_RDONLY, 0777);
-    if (fd < 0) fd = sceIoOpen(p2, PSP_O_RDONLY, 0777);
     if (fd < 0) return;
 
     char magic[4];
@@ -135,7 +145,11 @@ static void vsh_speak_text(const char *txt) {
     char tok[24];
     size_t ti = 0;
 
-    for (size_t i = 0; ; ++i) {
+    for (size_t i = 0; !stop_tts; ++i) {
+        SceCtrlData cpad;
+        sceCtrlPeekBufferPositive(&cpad, 1);
+        if (cpad.Buttons & PSP_CTRL_SELECT) { stop_tts = 1; break; }
+
         unsigned char c = (unsigned char)txt[i];
         if (k_isalnum(c)) {
             if (ti + 1 < sizeof(tok)) tok[ti++] = k_tolower(c);
@@ -154,7 +168,7 @@ static void vsh_speak_text(const char *txt) {
                         unsigned int off = *(unsigned int *)(ent + 24);
                         unsigned int rem = *(unsigned int *)(ent + 28);
                         sceIoLseek(fd, (SceOff)off, PSP_SEEK_SET);
-                        while (rem > 0) {
+                        while (rem > 0 && !stop_tts) {
                             unsigned int to_r = rem > sizeof(mono) ? sizeof(mono) : rem;
                             int r = sceIoRead(fd, mono, to_r);
                             if (r <= 1) break;
@@ -178,24 +192,64 @@ static void vsh_speak_text(const char *txt) {
     sceIoClose(fd);
 }
 
-static void load_wdb_entry(int step) {
-    SceUID fd = sceIoOpen("ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE/wissen.bin", PSP_O_RDONLY, 0777);
-    if (fd < 0) fd = sceIoOpen("ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE/wissen.bin", PSP_O_RDONLY, 0777);
-    if (fd < 0) {
-        snprintf(info_line1, sizeof(info_line1), "wissen.bin nicht gefunden.");
-        info_line2[0] = '\0'; return;
+static void run_system_copilot_check(void) {
+    int bat = scePowerGetBatteryLifePercent();
+    int mins = scePowerGetBatteryLifeTime();
+    int temp = scePowerGetBatteryTemp();
+    ScePspDateTime tm;
+    sceRtcGetCurrentClockLocalTime(&tm);
+
+    if (tm.year < 2026) {
+        snprintf(info_line1, sizeof(info_line1), "WARNUNG: Systemdatum (%04d) alt! HTTPS-Gefahr.", tm.year);
+        snprintf(info_line2, sizeof(info_line2), "Starte Tilefinch 2026 (Punkt 8) fuer Zeit-Sync!");
+    } else if (bat > 0 && bat < 15) {
+        scePowerSetClockFrequency(133, 133, 66);
+        snprintf(info_line1, sizeof(info_line1), "AKKU-SCHUTZ: %d%% (%d Min) -> Eco 133MHz aktiv!", bat, mins);
+        snprintf(info_line2, sizeof(info_line2), "Tipp: Display mit Punkt 5 auf 8%% dimmen.");
+    } else if (temp > 42) {
+        snprintf(info_line1, sizeof(info_line1), "TEMP-WARNUNG: Akku %dC! Takt ggf. senken.", temp);
+        snprintf(info_line2, sizeof(info_line2), "Akku: %d%% (~%d Min) | [NOTE] Vorlesen", bat, mins);
+    } else {
+        snprintf(info_line1, sizeof(info_line1), "SYSTEM OK: Akku %d%% (~%d Min) | %dC | %02d:%02d",
+                 bat, mins > 0 ? mins : 0, temp, tm.hour, tm.minute);
+        snprintf(info_line2, sizeof(info_line2), "[Dreieck] Notiz speichern | [NOTE] Vorlesen");
     }
+}
+
+static void load_last_reply(void) {
+    SceUID fd = sceIoOpen(KI_DIR "/last_reply.txt", PSP_O_RDONLY, 0777);
+    if (fd < 0) {
+        snprintf(info_line1, sizeof(info_line1), "Noch keine KI-Antwort gespeichert.");
+        snprintf(info_line2, sizeof(info_line2), "Waehle Punkt 1 fuer einen Quick-Prompt!");
+        return;
+    }
+    char buf[130];
+    int r = sceIoRead(fd, buf, sizeof(buf) - 1);
+    sceIoClose(fd);
+    if (r > 0) {
+        buf[r] = '\0';
+        snprintf(info_line1, sizeof(info_line1), "KI: %.60s", buf);
+        snprintf(info_line2, sizeof(info_line2), "%.64s", r > 60 ? buf + 60 : "[NOTE] Vorlesen | [Dreieck] Als Notiz");
+    }
+}
+
+static void load_wdb_entry(int step) {
+    SceUID fd = sceIoOpen(KI_DIR "/wissen.bin", PSP_O_RDONLY, 0777);
+    if (fd < 0) { snprintf(info_line1, sizeof(info_line1), "wissen.bin nicht gefunden."); return; }
     char magic[4];
     unsigned int cnt = 0;
     if (sceIoRead(fd, magic, 4) == 4 && memcmp(magic, "WDB1", 4) == 0 && sceIoRead(fd, &cnt, 4) == 4 && cnt > 0) {
-        if (step > 0) wdb_idx = (wdb_idx + 1) % cnt;
-        else if (step < 0) wdb_idx = (wdb_idx + cnt - 1) % cnt;
+        if (step != 0) {
+            int next = (int)wdb_idx + step;
+            while (next < 0) next += (int)cnt;
+            wdb_idx = (unsigned int)next % cnt;
+        }
         char entry[72];
         sceIoLseek(fd, 8 + (SceOff)wdb_idx * 72, PSP_SEEK_SET);
         if (sceIoRead(fd, entry, 72) == 72) {
             unsigned int off = *(unsigned int *)(entry + 64);
             unsigned int len = *(unsigned int *)(entry + 68);
-            char txt[160];
+            char txt[130];
             if (len >= sizeof(txt)) len = sizeof(txt) - 1;
             sceIoLseek(fd, (SceOff)off, PSP_SEEK_SET);
             int r = sceIoRead(fd, txt, len);
@@ -209,54 +263,15 @@ static void load_wdb_entry(int step) {
     sceIoClose(fd);
 }
 
-static void eval_mini_calc(void) {
-    int a = 0, b = 0, res = 0, i = 0, neg = 0;
-    if (calc_buf[i] == '-') { neg = 1; i++; }
-    while (calc_buf[i] >= '0' && calc_buf[i] <= '9') a = a * 10 + (calc_buf[i++] - '0');
-    if (neg) a = -a;
-    char op = calc_buf[i++];
-    while (calc_buf[i] >= '0' && calc_buf[i] <= '9') b = b * 10 + (calc_buf[i++] - '0');
-    if (op == '+') res = a + b; else if (op == '-') res = a - b;
-    else if (op == '*') res = a * b; else if (op == '/') res = (b != 0) ? (a / b) : 0;
-    else res = a;
-    snprintf(calc_buf, sizeof(calc_buf), "%d", res);
-}
-
-static void save_xmb_screenshot(u32 *vram, int buf_w) {
-    if (!vram) return;
-    sceIoMkdir("ms0:/PICTURE", 0777);
-    ScePspDateTime tm;
-    sceRtcGetCurrentClockLocalTime(&tm);
-    char path[64];
-    snprintf(path, sizeof(path), "ms0:/PICTURE/XMB_SHOT_%02d%02d%02d.bmp", tm.hour, tm.minute, tm.second);
-    SceUID fd = sceIoOpen(path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
-    if (fd < 0) return;
-
-    unsigned int file_size = 54 + 480 * 272 * 3;
-    unsigned char hdr[54];
-    memset(hdr, 0, sizeof(hdr));
-    hdr[0] = 'B'; hdr[1] = 'M';
-    hdr[2] = (unsigned char)(file_size); hdr[3] = (unsigned char)(file_size >> 8);
-    hdr[4] = (unsigned char)(file_size >> 16); hdr[5] = (unsigned char)(file_size >> 24);
-    hdr[10] = 54; hdr[14] = 40;
-    hdr[18] = (unsigned char)(480); hdr[19] = (unsigned char)(480 >> 8);
-    hdr[22] = (unsigned char)(272); hdr[23] = (unsigned char)(272 >> 8);
-    hdr[26] = 1; hdr[28] = 24;
-    sceIoWrite(fd, hdr, 54);
-
-    static unsigned char row[480 * 3];
-    for (int y = 271; y >= 0; --y) {
-        for (int x = 0; x < 480; ++x) {
-            u32 c = vram[y * buf_w + x];
-            row[x * 3 + 0] = (unsigned char)((c >> 16) & 0xFF);
-            row[x * 3 + 1] = (unsigned char)((c >> 8) & 0xFF);
-            row[x * 3 + 2] = (unsigned char)(c & 0xFF);
-        }
-        sceIoWrite(fd, row, sizeof(row));
+static void save_quick_note(void) {
+    SceUID fd = sceIoOpen(KI_DIR "/notes.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
+    if (fd >= 0) {
+        sceIoWrite(fd, info_line1, strlen(info_line1));
+        sceIoWrite(fd, "\r\n", 2);
+        sceIoClose(fd);
+        sceIoSync("ms0:", 0);
+        snprintf(info_line2, sizeof(info_line2), "Gespeichert in notes.txt (ms0: gesynct)!");
     }
-    sceIoClose(fd);
-    snprintf(info_line1, sizeof(info_line1), "Screenshot gespeichert: %.45s", path);
-    snprintf(info_line2, sizeof(info_line2), "Sichtbar im XMB unter Foto!");
 }
 
 static void launch_selected_app(int idx) {
@@ -268,6 +283,7 @@ static void launch_selected_app(int idx) {
         return;
     }
     sceIoClose(test);
+    sceIoSync("ms0:", 0);
     sceCtrlSetButtonMasks(0xFFFF, 0);
     struct SceKernelLoadExecVSHParam param;
     memset(&param, 0, sizeof(param));
@@ -278,9 +294,28 @@ static void launch_selected_app(int idx) {
     sceKernelLoadExecVSHMs2(target, &param);
 }
 
+static void send_copilot_handoff(int p_idx) {
+    SceUID fd = sceIoOpen(KI_DIR "/copilot_ctx.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (fd >= 0) {
+        char ctx[256];
+        int bat = scePowerGetBatteryLifePercent();
+        int temp = scePowerGetBatteryTemp();
+        int cpu = scePowerGetCpuClockFrequency();
+        ScePspDateTime tm;
+        sceRtcGetCurrentClockLocalTime(&tm);
+        int len = snprintf(ctx, sizeof(ctx), "[System %02d:%02d | Akku %d%% %dC | Takt %dMHz | Stimme %s] %s",
+                           tm.hour, tm.minute, bat, temp, cpu,
+                           voice_male ? "Conrad" : "Katja", quick_prompts[p_idx]);
+        sceIoWrite(fd, ctx, len);
+        sceIoClose(fd);
+    }
+    launch_selected_app(0);
+}
+
 static void set_overlay_state(int active) {
     overlay_active = active;
     sceCtrlSetButtonMasks(0xFFFF, active ? 1 : 0);
+    if (active) run_system_copilot_check();
 }
 
 static int xmb_overlay_thread(SceSize args, void *argp) {
@@ -296,25 +331,26 @@ static int xmb_overlay_thread(SceSize args, void *argp) {
             set_overlay_state(!overlay_active);
             sel_idx = 0;
         } else if (overlay_active) {
-            if (pressed & PSP_CTRL_UP)     sel_idx = (sel_idx + 7) % 8;
-            if (pressed & PSP_CTRL_DOWN)   sel_idx = (sel_idx + 1) % 8;
-            if (pressed & PSP_CTRL_CIRCLE) set_overlay_state(0);
-            if (pressed & PSP_CTRL_START)  launch_selected_app(0);
-            if (pressed & PSP_CTRL_NOTE)   vsh_speak_text(info_line1);
+            if (pressed & PSP_CTRL_UP)       sel_idx = (sel_idx + 7) % 8;
+            if (pressed & PSP_CTRL_DOWN)     sel_idx = (sel_idx + 1) % 8;
+            if (pressed & PSP_CTRL_CIRCLE)   set_overlay_state(0);
+            if (pressed & PSP_CTRL_TRIANGLE) save_quick_note();
+            if (pressed & PSP_CTRL_NOTE)     vsh_speak_text(info_line1);
 
-            if (sel_idx == 2) {
-                if (pressed & PSP_CTRL_LEFT)  load_wdb_entry(-1);
-                if (pressed & PSP_CTRL_RIGHT) load_wdb_entry(1);
-            } else if (sel_idx == 3) {
-                if (pressed & PSP_CTRL_LEFT)  calc_cursor = (calc_cursor + 15) % 16;
-                if (pressed & PSP_CTRL_RIGHT) calc_cursor = (calc_cursor + 1) % 16;
-                snprintf(info_line1, sizeof(info_line1), "RECHNER: %s   [Taste: %c]", calc_buf[0] ? calc_buf : "0", calc_syms[calc_cursor]);
-                snprintf(info_line2, sizeof(info_line2), "7 8 9 / 4 5 6 * 1 2 3 - 0 C = +  ([X]=Druecken)");
-            } else if (sel_idx == 6) {
+            if (sel_idx == 0) {
+                if (pressed & PSP_CTRL_LEFT)  prompt_sel = (prompt_sel + 3) % 4;
+                if (pressed & PSP_CTRL_RIGHT) prompt_sel = (prompt_sel + 1) % 4;
+                snprintf(info_line1, sizeof(info_line1), "QUICK-PROMPT: %s", quick_labels[prompt_sel]);
+                snprintf(info_line2, sizeof(info_line2), "%.64s", quick_prompts[prompt_sel]);
+            } else if (sel_idx == 2) {
+                if (pressed & PSP_CTRL_LEFT)   load_wdb_entry(-1);
+                if (pressed & PSP_CTRL_RIGHT)  load_wdb_entry(1);
+                if (pressed & PSP_CTRL_SQUARE) load_wdb_entry(10);
+            } else if (sel_idx == 7) {
                 if (pressed & PSP_CTRL_LEFT)  app_sel = (app_sel + 2) % 3;
                 if (pressed & PSP_CTRL_RIGHT) app_sel = (app_sel + 1) % 3;
-                snprintf(info_line1, sizeof(info_line1), "SCHNELLSTART: %s", app_names[app_sel]);
-                snprintf(info_line2, sizeof(info_line2), "[< / >] App waehlen  |  [X] Sofort starten");
+                snprintf(info_line1, sizeof(info_line1), "APP-LAUNCHER: %s", app_names[app_sel]);
+                snprintf(info_line2, sizeof(info_line2), "[< / >] App waehlen | [X] Starten");
             }
 
             void *fb_addr = NULL;
@@ -323,52 +359,44 @@ static int xmb_overlay_thread(SceSize args, void *argp) {
 
             if (pressed & PSP_CTRL_CROSS) {
                 if (sel_idx == 0) {
+                    send_copilot_handoff(prompt_sel);
+                } else if (sel_idx == 1) {
+                    load_last_reply();
+                } else if (sel_idx == 2) {
+                    load_wdb_entry(0);
+                } else if (sel_idx == 3) {
                     static int oc_step = 0;
                     const int cpu_tbl[5] = { 333, 300, 266, 222, 133 };
                     const int bus_tbl[5] = { 166, 150, 133, 111,  66 };
-                    const char *oc_lbl[5] = { "MAX OC LOCK", "TURBO", "BOOST", "STOCK", "ECO" };
                     scePowerSetClockFrequency(cpu_tbl[oc_step], cpu_tbl[oc_step], bus_tbl[oc_step]);
-                    scePowerSetCpuClockFrequency(cpu_tbl[oc_step]);
-                    scePowerSetBusClockFrequency(bus_tbl[oc_step]);
-                    snprintf(info_line1, sizeof(info_line1), "OC Aktiv: %d/%d MHz [%s] | Akku: %d%% | %dC",
-                             scePowerGetCpuClockFrequency(), scePowerGetBusClockFrequency(), oc_lbl[oc_step],
-                             scePowerGetBatteryLifePercent(), scePowerGetBatteryTemp());
+                    snprintf(info_line1, sizeof(info_line1), "CPU/Bus Takt gesetzt: %d/%d MHz",
+                             scePowerGetCpuClockFrequency(), scePowerGetBusClockFrequency());
                     oc_step = (oc_step + 1) % 5;
-                } else if (sel_idx == 1) {
-                    const int br_lvls[4] = { 8, 28, 60, 100 };
-                    const char *br_lbl[4] = { "NACHT-DIMMER (8%)", "DUNKEL (28%)", "MITTEL (60%)", "MAX (100%)" };
-                    sceDisplaySetBrightness(br_lvls[bright_step], 0);
-                    snprintf(info_line1, sizeof(info_line1), "Display-Helligkeit: %s", br_lbl[bright_step]);
-                    bright_step = (bright_step + 1) % 4;
-                } else if (sel_idx == 2) {
-                    load_wdb_entry(1);
-                } else if (sel_idx == 3) {
-                    char ch = calc_syms[calc_cursor];
-                    if (ch == 'C') calc_buf[0] = '\0';
-                    else if (ch == '=') eval_mini_calc();
-                    else {
-                        size_t l = strlen(calc_buf);
-                        if (l + 2 < sizeof(calc_buf)) { calc_buf[l] = ch; calc_buf[l + 1] = '\0'; }
-                    }
-                    snprintf(info_line1, sizeof(info_line1), "RECHNER: %s   [Taste: %c]", calc_buf[0] ? calc_buf : "0", calc_syms[calc_cursor]);
                 } else if (sel_idx == 4) {
+                    const int br_lvls[4] = { 8, 28, 60, 100 };
+                    sceDisplaySetBrightness(br_lvls[bright_step], 0);
+                    snprintf(info_line1, sizeof(info_line1), "Display-Helligkeit: %d%%", br_lvls[bright_step]);
+                    bright_step = (bright_step + 1) % 4;
+                } else if (sel_idx == 5) {
                     voice_male = !voice_male;
-                    snprintf(info_line1, sizeof(info_line1), "TTS-Stimme gewaehlt: %s", voice_male ? "CONRAD (Maennlich)" : "KATJA (Weiblich)");
-                } else if (sel_idx == 5 && has_fb) {
-                    save_xmb_screenshot((u32 *)fb_addr, buf_w);
+                    snprintf(info_line1, sizeof(info_line1), "TTS-Stimme: %s", voice_male ? "CONRAD" : "KATJA");
                 } else if (sel_idx == 6) {
-                    launch_selected_app(app_sel);
+                    sceIoRemove(KI_DIR "/last_reply.txt");
+                    sceIoRemove(KI_DIR "/copilot_ctx.txt");
+                    sceIoSync("ms0:", 0);
+                    sceCtrlSetButtonMasks(0xFFFF, 0);
+                    sceKernelExitVSHVSH(NULL);
                 } else if (sel_idx == 7) {
-                    set_overlay_state(0);
+                    launch_selected_app(app_sel);
                 }
             }
 
             if (has_fb && overlay_active) {
                 u32 *vram = (u32 *)fb_addr;
-                char hdr_txt[64];
-                snprintf(hdr_txt, sizeof(hdr_txt), "PSP-KI OVERLAY V1.3 | %d/%dMHz | AKKU %d%%",
+                char hdr_txt[68];
+                snprintf(hdr_txt, sizeof(hdr_txt), "PSP COPILOT 2026 | %d/%dMHz | AKKU %d%% | RAM %uKB",
                          scePowerGetCpuClockFrequency(), scePowerGetBusClockFrequency(),
-                         scePowerGetBatteryLifePercent());
+                         scePowerGetBatteryLifePercent(), (unsigned)(sceKernelTotalFreeMemSize() / 1024));
 
                 fb_fill_rect(vram, buf_w, 22, 16, 436, 240, 0xFFF48542u);
                 fb_fill_rect(vram, buf_w, 24, 18, 432, 236, 0xFF1A1816u);
@@ -399,7 +427,12 @@ static int xmb_overlay_thread(SceSize args, void *argp) {
 
 int module_start(SceSize args, void *argp) {
     (void)args; (void)argp;
-    SceUID thid = sceKernelCreateThread("psp_ki_xmb_th", xmb_overlay_thread, 0x18, 0x1800, 0, NULL);
+    SceCtrlData bpad;
+    sceCtrlPeekBufferPositive(&bpad, 1);
+    if ((bpad.Buttons & PSP_CTRL_LTRIGGER) && (bpad.Buttons & PSP_CTRL_RTRIGGER) && (bpad.Buttons & PSP_CTRL_START)) {
+        return 0;
+    }
+    SceUID thid = sceKernelCreateThread("psp_ki_copilot", xmb_overlay_thread, 0x18, 0x1800, 0, NULL);
     if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
     return 0;
 }
