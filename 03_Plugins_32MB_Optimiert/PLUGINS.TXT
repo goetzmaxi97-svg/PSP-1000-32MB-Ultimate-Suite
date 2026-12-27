@@ -1,7 +1,7 @@
 # ARK-5 Lite32 (PSP-1000 / 32MB RAM) - Optimierte Plugin-Konfiguration (2026)
 vsh, ms0:/seplugins/category_lite.prx, on
 vsh, ms0:/seplugins/xmb_gamecache.prx, on
-vsh, ms0:/seplugins/cxmb/cxmb.prx, on
+vsh, ms0:/seplugins/cxmb.prx, on
 game, ms0:/seplugins/pspfatsave.prx, on
 pops, ms0:/seplugins/pspfatsave.prx, on
 always, ms0:/seplugins/psp_ki_vsh.prx, on
