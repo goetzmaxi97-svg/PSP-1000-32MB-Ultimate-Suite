@@ -37,8 +37,15 @@ static int ensure_wifi_connected(char *status_out, int out_sz) {
     sceNetResolverInit();
     sceNetApctlInit(0x8000, 48);
 
-    if (sceNetApctlConnect(1) < 0) {
-        snprintf(status_out, out_sz, "Kein WLAN-Profil #1 gefunden!");
+    int connected_ok = 0;
+    for (int prof = 1; prof <= 10; ++prof) {
+        if (sceNetApctlConnect(prof) >= 0) {
+            connected_ok = 1;
+            break;
+        }
+    }
+    if (!connected_ok) {
+        snprintf(status_out, out_sz, "Kein WLAN-Profil (1-10) in PSP-Einstellungen!");
         return 0;
     }
     int state = 0, tries = 0;
@@ -66,14 +73,14 @@ static void run_ftp_server_screen(void) {
     gfx_rect(0, 0, 480, 44, CX_TEAL);
     gfx_text(14, 18, "Zugriff vom PC (WiFi FTP-Server)", CX_WHITE);
     gfx_text(20, 70, msg, CX_TEXT);
-    sceDisplayWaitVblankStart();
+    cx_flip();
 
     if (!ensure_wifi_connected(msg, sizeof(msg))) {
         gfx_rect(14, 64, 450, 24, CX_BG);
         gfx_text(20, 70, msg, CX_RED);
         gfx_text(20, 240, "[O] Zurueck", CX_MUTED);
         SceCtrlData p;
-        while (1) { sceCtrlReadBufferPositive(&p, 1); if (p.Buttons & PSP_CTRL_CIRCLE) break; sceDisplayWaitVblankStart(); }
+        while (1) { sceCtrlPeekBufferPositive(&p, 1); if (p.Buttons & PSP_CTRL_CIRCLE) break; cx_flip(); }
         return;
     }
 
@@ -202,10 +209,10 @@ static void run_ftp_server_screen(void) {
             close(cli);
         }
 
-        sceCtrlReadBufferPositive(&pad, 1);
+        sceCtrlPeekBufferPositive(&pad, 1);
         u32 pr = pad.Buttons & ~prev; prev = pad.Buttons;
         if (pr & PSP_CTRL_CIRCLE) g_ftp_running = 0;
-        sceDisplayWaitVblankStart();
+        cx_flip();
     }
     close(srv);
 }
@@ -366,13 +373,13 @@ static void run_dlna_browser(void) {
     gfx_rect(0, 0, 480, 44, CX_TEAL);
     gfx_text(14, 18, "DLNA / UPnP Medienserver (FRITZ!Box / NAS / PC)", CX_WHITE);
     gfx_text(20, 70, msg, CX_TEXT);
-    sceDisplayWaitVblankStart();
+    cx_flip();
 
     if (!ensure_wifi_connected(msg, sizeof(msg))) {
         gfx_rect(14, 64, 450, 24, CX_BG);
         gfx_text(20, 70, msg, CX_RED);
         gfx_text(20, 240, "[O] Zurueck", CX_MUTED);
-        SceCtrlData p; while (1) { sceCtrlReadBufferPositive(&p, 1); if (p.Buttons & PSP_CTRL_CIRCLE) break; sceDisplayWaitVblankStart(); }
+        SceCtrlData p; while (1) { sceCtrlPeekBufferPositive(&p, 1); if (p.Buttons & PSP_CTRL_CIRCLE) break; cx_flip(); }
         return;
     }
 
@@ -393,7 +400,7 @@ static void run_dlna_browser(void) {
             }
             gfx_text(16, 248, "[X] Oeffnen  [[] Neu scannen  [O] Zurueck", CX_MUTED);
         }
-        sceCtrlReadBufferPositive(&pad, 1);
+        sceCtrlPeekBufferPositive(&pad, 1);
         u32 pr = pad.Buttons & ~prev; prev = pad.Buttons;
         if (pr & PSP_CTRL_CIRCLE) break;
         if (pr & PSP_CTRL_SQUARE) { dlna_discover_servers(); sel = 0; }
@@ -461,7 +468,7 @@ static void run_dlna_browser(void) {
                         gfx_text(20, y + 6, row_t, (idx == isel) ? CX_WHITE : CX_TEXT);
                     }
                     gfx_text(16, 248, "[X] Oeffnen / Download nach ms0:  [O] Zurueck", CX_MUTED);
-                    sceCtrlReadBufferPositive(&pad, 1);
+                    sceCtrlPeekBufferPositive(&pad, 1);
                     u32 pr2 = pad.Buttons & ~prev; prev = pad.Buttons;
                     if (pr2 & PSP_CTRL_CIRCLE) { back_srv = 1; break; }
                     if (pr2 & PSP_CTRL_UP && icnt > 0) isel = (isel + icnt - 1) % icnt;
@@ -471,16 +478,16 @@ static void run_dlna_browser(void) {
                         else if (items[isel].url[0]) {
                             gfx_rect(80, 110, 320, 44, CX_TEAL_D);
                             gfx_text(96, 126, "Lade Datei auf SD-Karte...", CX_WHITE);
-                            sceDisplayWaitVblankStart();
+                            cx_flip();
                             dlna_download_file(items[isel].url, items[isel].title);
                         }
                     }
-                    sceDisplayWaitVblankStart();
+                    cx_flip();
                 }
                 if (back_srv) break;
             }
         }
-        sceDisplayWaitVblankStart();
+        cx_flip();
     }
 }
 
@@ -490,7 +497,7 @@ static void run_smb_nas_screen(void) {
     gfx_rect(0, 0, 480, 44, CX_TEAL);
     gfx_text(14, 18, "SMB / CIFS & NAS-Netzwerklaufwerke", CX_WHITE);
     gfx_text(20, 70, msg, CX_TEXT);
-    sceDisplayWaitVblankStart();
+    cx_flip();
 
     ensure_wifi_connected(msg, sizeof(msg));
     sceIoMkdir("ms0:/PSP/SYSTEM", 0777);
@@ -545,13 +552,58 @@ static void run_smb_nas_screen(void) {
             gfx_text(22, y + 7, row, (i == sel) ? CX_WHITE : CX_TEXT);
         }
         gfx_text(16, 226, status, CX_BLUE);
-        gfx_text(16, 248, "[X] SMB-Handshake & Port-Test   |   [O] Zurueck", CX_MUTED);
+        gfx_text(16, 248, "[X] Testen  |  [Dreieck] LAN-Scan  |  [O] Zurueck", CX_MUTED);
 
-        sceCtrlReadBufferPositive(&pad, 1);
+        sceCtrlPeekBufferPositive(&pad, 1);
         u32 pr = pad.Buttons & ~prev; prev = pad.Buttons;
         if (pr & PSP_CTRL_CIRCLE) break;
         if (pr & PSP_CTRL_UP && cnt > 0) sel = (sel + cnt - 1) % cnt;
         if (pr & PSP_CTRL_DOWN && cnt > 0) sel = (sel + 1) % cnt;
+        if (pr & PSP_CTRL_TRIANGLE) {
+            /* Schneller LAN-Scan nach SMB/NAS-Servern (Port 445) im eigenen Subnetz */
+            char prefix[24] = "192.168.178.";
+            char *last_dot = strrchr(g_ip_str, '.');
+            if (last_dot) {
+                int plen = (int)(last_dot - g_ip_str) + 1;
+                if (plen > 0 && plen < 23) { memcpy(prefix, g_ip_str, plen); prefix[plen] = 0; }
+            }
+            cnt = 0;
+            for (int host_id = 1; host_id <= 254 && cnt < 8; ++host_id) {
+                if (host_id % 16 == 1) {
+                    gfx_rect(14, 220, 452, 18, CX_BG);
+                    char sc_msg[64];
+                    snprintf(sc_msg, sizeof(sc_msg), "Scanne Subnetz %s%d..254 (Port 445)...", prefix, host_id);
+                    gfx_text(16, 226, sc_msg, CX_BLUE);
+                    cx_flip();
+                }
+                char ip_cand[32];
+                snprintf(ip_cand, sizeof(ip_cand), "%s%d", prefix, host_id);
+                if (strcmp(ip_cand, g_ip_str) == 0) continue;
+                int ts = socket(AF_INET, SOCK_STREAM, 0);
+                if (ts >= 0) {
+                    int flags = fcntl(ts, F_GETFL, 0);
+                    fcntl(ts, F_SETFL, flags | O_NONBLOCK);
+                    struct sockaddr_in sa; memset(&sa, 0, sizeof(sa));
+                    sa.sin_family = AF_INET; sa.sin_port = htons(445); sa.sin_addr.s_addr = inet_addr(ip_cand);
+                    connect(ts, (struct sockaddr *)&sa, sizeof(sa));
+                    fd_set wfds; FD_ZERO(&wfds); FD_SET(ts, &wfds);
+                    struct timeval tv = {0, 18000}; /* 18ms Timeout pro IP -> komplettes Netz in ~4s */
+                    if (select(ts + 1, NULL, &wfds, NULL, &tv) > 0) {
+                        int err = 0; socklen_t elen = sizeof(err);
+                        if (getsockopt(ts, SOL_SOCKET, SO_ERROR, &err, &elen) == 0 && err == 0) {
+                            snprintf(names[cnt], 32, "NAS / PC #%d", cnt + 1);
+                            snprintf(hosts[cnt], 32, "%s", ip_cand);
+                            ports[cnt] = 445;
+                            snprintf(shares[cnt], 32, "Shared");
+                            cnt++;
+                        }
+                    }
+                    close(ts);
+                }
+            }
+            sel = 0;
+            snprintf(status, sizeof(status), cnt > 0 ? "%d SMB/NAS-Server im LAN gefunden!" : "Kein Port 445 offen (Windows-Freigabe pruefen)", cnt);
+        }
         if (pr & PSP_CTRL_CROSS && cnt > 0) {
             int s = socket(AF_INET, SOCK_STREAM, 0);
             struct sockaddr_in sa; memset(&sa, 0, sizeof(sa));
@@ -574,7 +626,7 @@ static void run_smb_nas_screen(void) {
             }
             if (s >= 0) close(s);
         }
-        sceDisplayWaitVblankStart();
+        cx_flip();
     }
 }
 
