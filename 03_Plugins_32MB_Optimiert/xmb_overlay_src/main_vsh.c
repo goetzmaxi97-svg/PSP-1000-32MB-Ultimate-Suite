@@ -9,7 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
-PSP_MODULE_INFO("PSP_KI_XMB_Overlay", 0x1000, 1, 2);
+PSP_MODULE_INFO("PSP_KI_XMB_Overlay", 0x1000, 1, 3);
 PSP_MAIN_THREAD_ATTR(0);
 
 extern int sceDisplaySetBrightness(int level, int unk);
@@ -21,12 +21,25 @@ static int overlay_active = 0;
 static int sel_idx = 0;
 static int bright_step = 0;
 static int voice_male = 0;
+static int app_sel = 0;
 static unsigned int wdb_idx = 0;
 static int calc_cursor = 0;
 static char calc_buf[24] = "";
 
 static char info_line1[80] = "Bereit im XMB! [L+R+NOTE] schliesst Overlay.";
 static char info_line2[80] = "[X] Aktion | [L/R] Blaettern | [NOTE] Vorlesen";
+
+static const char *app_names[3] = {
+    "PSP-KI-Assistent DE (90M LLM)",
+    "Tilefinch 2026 Browser (32MB)",
+    "PSPFlipper (IrDA & Wi-Fi)"
+};
+
+static const char *app_paths[3] = {
+    "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE/EBOOT.PBP",
+    "ms0:/PSP/GAME/CAT_01_KI-Assistent/TILEFINCH/EBOOT.PBP",
+    "ms0:/PSP/GAME/CAT_Tools & CFW/PSPFlipper/EBOOT.PBP"
+};
 
 static const char *menu_items[8] = {
     "1. CPU/Bus OC-Takt (333/166 MAX OC Hard-Lock)",
@@ -35,7 +48,7 @@ static const char *menu_items[8] = {
     "4. Mini-Taschenrechner [< / > Taste | X=Druecken]",
     "5. TTS-Stimme wechseln (Katja / Conrad)",
     "6. XMB-Screenshot speichern (ms0:/PICTURE/)",
-    "7. Vollen PSP-KI-Assistenten (90M LLM) starten",
+    "7. Schnellstart App    [< / > App | X=Starten]",
     "8. Overlay schliessen (Zurueck ins Sony XMB)"
 };
 
@@ -100,8 +113,10 @@ static void fb_draw_str(u32 *vram, int bw, int x, int y, const char *s, u32 col)
 
 static void vsh_speak_text(const char *txt) {
     if (!txt || !txt[0]) return;
-    const char *p1 = voice_male ? "ms0:/PSP/GAME/PSP-KI-Assistent-DE/voice_edge_m.bin" : "ms0:/PSP/GAME/PSP-KI-Assistent-DE/voice_edge.bin";
-    const char *p2 = voice_male ? "ms0:/PSP/GAME/LLMPSP/voice_edge_m.bin" : "ms0:/PSP/GAME/LLMPSP/voice_edge.bin";
+    const char *p1 = voice_male ? "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE/voice_edge_m.bin"
+                                : "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE/voice_edge.bin";
+    const char *p2 = voice_male ? "ms0:/PSP/GAME/PSP-KI-Assistent-DE/voice_edge_m.bin"
+                                : "ms0:/PSP/GAME/PSP-KI-Assistent-DE/voice_edge.bin";
     SceUID fd = sceIoOpen(p1, PSP_O_RDONLY, 0777);
     if (fd < 0) fd = sceIoOpen(p2, PSP_O_RDONLY, 0777);
     if (fd < 0) return;
@@ -164,8 +179,8 @@ static void vsh_speak_text(const char *txt) {
 }
 
 static void load_wdb_entry(int step) {
-    SceUID fd = sceIoOpen("ms0:/PSP/GAME/PSP-KI-Assistent-DE/wissen.bin", PSP_O_RDONLY, 0777);
-    if (fd < 0) fd = sceIoOpen("ms0:/PSP/GAME/LLMPSP/wissen.bin", PSP_O_RDONLY, 0777);
+    SceUID fd = sceIoOpen("ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE/wissen.bin", PSP_O_RDONLY, 0777);
+    if (fd < 0) fd = sceIoOpen("ms0:/PSP/GAME/PSP-KI-Assistent-DE/wissen.bin", PSP_O_RDONLY, 0777);
     if (fd < 0) {
         snprintf(info_line1, sizeof(info_line1), "wissen.bin nicht gefunden.");
         info_line2[0] = '\0'; return;
@@ -244,17 +259,22 @@ static void save_xmb_screenshot(u32 *vram, int buf_w) {
     snprintf(info_line2, sizeof(info_line2), "Sichtbar im XMB unter Foto!");
 }
 
-static void launch_full_ki_app(void) {
+static void launch_selected_app(int idx) {
+    if (idx < 0 || idx >= 3) idx = 0;
+    const char *target = app_paths[idx];
+    SceUID test = sceIoOpen(target, PSP_O_RDONLY, 0777);
+    if (test < 0) {
+        snprintf(info_line1, sizeof(info_line1), "App nicht gefunden: %.44s", target + 14);
+        return;
+    }
+    sceIoClose(test);
     sceCtrlSetButtonMasks(0xFFFF, 0);
     struct SceKernelLoadExecVSHParam param;
     memset(&param, 0, sizeof(param));
-    param.size = sizeof(param); param.key = "game";
-    const char *eboot1 = "ms0:/PSP/GAME/PSP-KI-Assistent-DE/EBOOT.PBP";
-    const char *eboot2 = "ms0:/PSP/GAME/LLMPSP/EBOOT.PBP";
-    SceUID test = sceIoOpen(eboot1, PSP_O_RDONLY, 0777);
-    const char *target = eboot2;
-    if (test >= 0) { sceIoClose(test); target = eboot1; }
-    param.args = (SceSize)(strlen(target) + 1); param.argp = (void *)target;
+    param.size = sizeof(param);
+    param.key = "game";
+    param.args = (SceSize)(strlen(target) + 1);
+    param.argp = (void *)target;
     sceKernelLoadExecVSHMs2(target, &param);
 }
 
@@ -279,7 +299,7 @@ static int xmb_overlay_thread(SceSize args, void *argp) {
             if (pressed & PSP_CTRL_UP)     sel_idx = (sel_idx + 7) % 8;
             if (pressed & PSP_CTRL_DOWN)   sel_idx = (sel_idx + 1) % 8;
             if (pressed & PSP_CTRL_CIRCLE) set_overlay_state(0);
-            if (pressed & PSP_CTRL_START)  launch_full_ki_app();
+            if (pressed & PSP_CTRL_START)  launch_selected_app(0);
             if (pressed & PSP_CTRL_NOTE)   vsh_speak_text(info_line1);
 
             if (sel_idx == 2) {
@@ -290,6 +310,11 @@ static int xmb_overlay_thread(SceSize args, void *argp) {
                 if (pressed & PSP_CTRL_RIGHT) calc_cursor = (calc_cursor + 1) % 16;
                 snprintf(info_line1, sizeof(info_line1), "RECHNER: %s   [Taste: %c]", calc_buf[0] ? calc_buf : "0", calc_syms[calc_cursor]);
                 snprintf(info_line2, sizeof(info_line2), "7 8 9 / 4 5 6 * 1 2 3 - 0 C = +  ([X]=Druecken)");
+            } else if (sel_idx == 6) {
+                if (pressed & PSP_CTRL_LEFT)  app_sel = (app_sel + 2) % 3;
+                if (pressed & PSP_CTRL_RIGHT) app_sel = (app_sel + 1) % 3;
+                snprintf(info_line1, sizeof(info_line1), "SCHNELLSTART: %s", app_names[app_sel]);
+                snprintf(info_line2, sizeof(info_line2), "[< / >] App waehlen  |  [X] Sofort starten");
             }
 
             void *fb_addr = NULL;
@@ -332,7 +357,7 @@ static int xmb_overlay_thread(SceSize args, void *argp) {
                 } else if (sel_idx == 5 && has_fb) {
                     save_xmb_screenshot((u32 *)fb_addr, buf_w);
                 } else if (sel_idx == 6) {
-                    launch_full_ki_app();
+                    launch_selected_app(app_sel);
                 } else if (sel_idx == 7) {
                     set_overlay_state(0);
                 }
@@ -340,10 +365,15 @@ static int xmb_overlay_thread(SceSize args, void *argp) {
 
             if (has_fb && overlay_active) {
                 u32 *vram = (u32 *)fb_addr;
+                char hdr_txt[64];
+                snprintf(hdr_txt, sizeof(hdr_txt), "PSP-KI OVERLAY V1.3 | %d/%dMHz | AKKU %d%%",
+                         scePowerGetCpuClockFrequency(), scePowerGetBusClockFrequency(),
+                         scePowerGetBatteryLifePercent());
+
                 fb_fill_rect(vram, buf_w, 22, 16, 436, 240, 0xFFF48542u);
                 fb_fill_rect(vram, buf_w, 24, 18, 432, 236, 0xFF1A1816u);
                 fb_fill_rect(vram, buf_w, 24, 18, 432, 16,  0xFFF48542u);
-                fb_draw_str(vram, buf_w, 32, 23, "PSP-KI XMB OVERLAY V1.2 [Tasten-Lock | NOTE=Sprache]", 0xFFFFFFFFu);
+                fb_draw_str(vram, buf_w, 32, 23, hdr_txt, 0xFFFFFFFFu);
 
                 for (int i = 0; i < 8; ++i) {
                     int ry = 38 + i * 19;
@@ -369,7 +399,7 @@ static int xmb_overlay_thread(SceSize args, void *argp) {
 
 int module_start(SceSize args, void *argp) {
     (void)args; (void)argp;
-    SceUID thid = sceKernelCreateThread("psp_ki_xmb_th", xmb_overlay_thread, 0x18, 0x4000, 0, NULL);
+    SceUID thid = sceKernelCreateThread("psp_ki_xmb_th", xmb_overlay_thread, 0x18, 0x1800, 0, NULL);
     if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
     return 0;
 }
