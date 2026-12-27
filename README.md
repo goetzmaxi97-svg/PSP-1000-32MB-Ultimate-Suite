@@ -1,36 +1,27 @@
 # PSP-1000 32MB Ultimate Suite (2026 Edition)
 
-![Hardware](https://shields.io) ![CFW](https://shields.io) ![Release](https://shields.io) ![License](https://shields.io)
+Vollständiges, hardwarenahes 2026er Betriebssystem-, Audio-, Netzwerk- und Offline-KI-Ökosystem für die **Sony PSP-1000 / 1001 (32 MB RAM)**.
 
-Komplettes, hardware-optimiertes 2026er Software-, Firmware- und Offline-KI-Ökosystem speziell für die **Sony PSP-1000 / 1001 (32 MB RAM)**.
+## Alle 9 Module der Suite
 
-## Überblick der 6 Kern-Module
-
-| Ordner | Modul | Beschreibung & 32-MB-Optimierungen |
-| :--- | :--- | :--- |
-| `01_ARK5_Lite32_CFW` | **ARK-5 PSP-1000 32MB Lite** | Selbst kompiliertes `FLASH0.ARK` (`-Os`, `HIGHMEM_FORCE_OFF`, ohne PS-Vita-Ballast), `256-KB`-Inferno-ISO-Cache-Guard, `ark_pspcompat.prx` (`WPA2-CCMP` + `-O2` für FRITZ!Box 6591 Cable), `ark_popcorn.prx` (`333/166 MHz` PS1-POPS-Boost + `-O2`) & vorkonfigurierte `SETTINGS.TXT`. |
-| `02_PSP_KI_Assistent_DE` | **Deutscher Offline-KI-Assistent (`LLMPSP`)** | 90M-Parameter-Hybridmodell (`.fhq4`) mit VFPU-Beschleunigung, vereinter Wissensdatenbank (`wissen.bin`), deutscher Edge-TTS-Sprachausgabe (*Katja* & *Conrad*) und Zwei-Wege-Copilot-Handoff (`copilot_ctx.txt` ↔ `last_reply.txt`). |
-| `03_Plugins_32MB_Optimiert` | **System-Copilot Overlay & 32-MB-Plugins** | `psp_ki_vsh.prx` v2.0 (`[L + R + NOTE]` im XMB & In-Game), `category_lite.prx` (Deutsch, `8 KB` Stack), `xmb_gamecache.prx`, `pspfatsave.prx` und `cxmb.prx`. |
-| `04_Tilefinch_2026_Browser_32MB` | **Tilefinch 2026 Webbrowser** | Auf 32 MB RAM zugeschnittene Edition (`limit_mb=16`, 4-MB-Volatile-RAM-Unlock, `ES2026`, `TLS 1.3` mit Project Everest `X25519` & `ChaCha20`, UDP-DNS-Stub & `480×272`-Stylesheet). |
-| `05_PSPFlipper_32MB` | **PSPFlipper Multi-Tool** | IrDA-Fernbedienung (TV-B-Gone `22` Codes, `[R]`-Dauerfeuer), USB-DuckyScript-Vorlagen, WLAN-Scanner mit Log-Export & Signal-Radar, `111-MHz`-Eco-Mode & `4-MB`-Heap-Limit. |
-| `06_SuiteManager_32MB` | **PSP Suite-Manager 2026** | Komplett-Diagnose (`RAM`, `Akku`, `ms0:`-Speicherplatz, `PLUGINS.TXT`), 2026er Zeit-Sync (`UDP NTP` + `HTTP-Date` mit automatischer MEZ/MESZ-Sommer-/Winterzeit), `.fhq4`-Modell-Umschalter und Cache-Cleaner (`0 KB` Hintergrund-RAM). |
-
-## XMB-Kategorie-Struktur (`ms0:/PSP/GAME/` & `ms0:/ISO/`)
-
-- `CAT_01_KI-Assistent` → **PSP-KI-Assistent-DE**
-- `CAT_02_Internet & Browser` → **TILEFINCH**
-- `CAT_03_PSP Spiele` → PSP-Homebrews & `.iso`/`.cso`-Spiele
-- `CAT_04_PS1 Klassiker` → Konvertierte PS1-`EBOOT.PBP`-Titel (mit `333/166 MHz` POPS-Boost)
-- `CAT_05_Emulatoren` → Retro-Emulatoren
-- `CAT_06_Tools & CFW` → **SuiteManager**, **FasterARK**, **CustomIPL**, **OC_Tester**, **PSPFlipper**
-
-## Installation auf der PSP-1000 / 1001
-
-1. Lade das Komplettpaket **`PSP-1000-32MB-MemoryStick-Complete.zip`** aus [Releases (v1.6)](https://github.com) herunter.
-2. Kopiere die Ordner **`PSP`**, **`ISO`** und **`seplugins`** direkt in das Hauptverzeichnis (`ms0:\`) deines Memory Sticks.
-3. Drücke im XMB der PSP **`SELECT`** → **`RESTART VSH`** (oder starte einmalig `FasterARK` unter `06 Tools & CFW`).
+1. **`01_ARK5_Lite32_CFW`** – Maßgeschneidertes ARK-5 (`-Os`, `256-KB`-ISO-Cache-Guard), deutsches VSH-Menü (`443 MHz` PLL-Takt), `FasterARK` & `CustomIPL`.
+2. **`02_PSP_KI_Assistent_DE`** – Offline-Sprachmodell (`90M` Parameter, `.fhq4`) mit VFPU-Beschleunigung, deutscher Sprachausgabe und erweiterter Wissensbasis (`wissen.bin`).
+3. **`03_Plugins_32MB_Optimiert`** – System-Copilot-Overlay (`[L + R + NOTE]` mit 6-App-Schnellstart), `color_led_pulse.prx v1.5` (Hardware-Gamma, TFT-Anti-Ghosting & Syscon-LED-Notifier), `cxmb.prx`, `category_lite.prx` & `xmb_gamecache.prx`.
+4. **`04_Tilefinch_2026_Browser_32MB`** – Moderner Webbrowser mit `4-MB`-Volatile-RAM-Freischaltung und `TLS 1.3` (`X25519` / `ChaCha20`).
+5. **`05_PSPFlipper_32MB`** – IrDA-Universalfernbedienung, USB-DuckyScript-Vorlagen & WLAN-Scanner (`111 MHz` Eco-Modus).
+6. **`06_SuiteManager_32MB`** – Systemdiagnose, `2026`er NTP-Zeitsynchronisation, Modell-Umschalter, PSP-1001 Hardware-Labor & Sharp-TFT LCD-Kalibrator (`v2.1`).
+7. **`07_Windows_PSP_Card_Formatter`** – Windows-Werkzeug zur korrekten Cluster-Formatierung & Synchronisation auf SD-Karten.
+8. **`08_WaveOS_Audio_2026`** – Studio-Audioplayer (`v4.5 HW`) mit `64-Bit`-Biquad-Equalizer, *Dolby Atmos HRTF* & *PSP-Speaker 3D*, Hardware-`JPEG`-Covern, `ATRAC3` & Kopfhörer-Sensor-Automatik.
+9. **`09_Cx_File_Explorer_2026`** – Dateimanager (`v2.0`) im Material-Design mit Speicher-Ringanzeige, Papierkorb, Speicher-Analyse, WiFi-FTP-Server (`Port 2121`), UPnP/DLNA-Scanner & SMB/CIFS-Client.
 
 ## Wichtige Tastenkombinationen
 
-- **`[L + R + NOTE]`** (im XMB & im Spiel): System-Copilot-Overlay öffnen (Systemstatus, Quick-Prompts an KI übergeben, Antworten vorlesen/speichern, Schnellstart).
-- **`[L + R + START]`** (beim Booten): Notfall-Bypass für das Overlay.
+* **`[L + R + NOTE]`** – System-Copilot-Overlay öffnen (im XMB & In-Game)
+* **`[HOME + Oben / Unten]`** – `100 %` Sonnenlicht-LCD-Boost / `15 %` Nacht-Dimmer
+* **`[HOME + L / R]`** – Kalibrierte Farbprofile / Syscon-LED-Notifier umschalten
+* **`[SELECT]` im `SuiteManager`** – Hardware-Labor & Sharp-TFT LCD-Kalibrator öffnen
+
+## Installation
+
+1. Komplettpaket aus den GitHub-Releases herunterladen und `PSP`, `ISO` sowie `seplugins` auf `ms0:\` kopieren.
+2. Auf der PSP unter **Spiel → Memory Stick** einmalig **`FasterARK`** ausführen.
