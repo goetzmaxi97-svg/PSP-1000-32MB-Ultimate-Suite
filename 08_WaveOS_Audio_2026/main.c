@@ -507,7 +507,7 @@ static int audio_thread(SceSize args, void *argp) {
     (void)args; (void)argp;
     sceUtilityLoadModule(PSP_MODULE_AV_AVCODEC);
     sceUtilityLoadModule(PSP_MODULE_AV_MP3);
-    sceUtilityLoadModule(PSP_MODULE_AV_ATRAC3);
+    sceUtilityLoadModule(PSP_MODULE_AV_ATRAC3PLUS);
     sceMp3InitResource();
 
     static unsigned char mp3_buf[16 * 1024] __attribute__((aligned(64)));
