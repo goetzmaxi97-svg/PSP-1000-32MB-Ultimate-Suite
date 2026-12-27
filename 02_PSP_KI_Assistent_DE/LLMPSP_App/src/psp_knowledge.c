@@ -118,7 +118,7 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
                 else if (wl >= 5) score += (int)wl;
             }
         }
-        if (score > best_score) {
+        if (score >= best_score) {
             best_score = score;
             best_idx = (int)idx;
         }
