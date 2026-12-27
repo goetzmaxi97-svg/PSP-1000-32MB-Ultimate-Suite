@@ -1,3 +1,4 @@
+#include <ctype.h>
 /*
  *	utils.c is part of cxmb
  *	Copyright (C) 2008  Poison
