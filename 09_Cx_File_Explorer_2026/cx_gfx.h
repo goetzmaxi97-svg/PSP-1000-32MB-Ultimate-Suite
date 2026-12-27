@@ -132,4 +132,121 @@ static void format_size(u64 bytes, char *out, int out_sz) {
         snprintf(out, out_sz, "%llu B", (unsigned long long)bytes);
 }
 
+
+static inline u32 cx_blend(u32 bg, u32 fg, int alpha) {
+    if (alpha <= 0) return bg;
+    if (alpha >= 255) return fg;
+    int inv = 255 - alpha;
+    u32 r = (((fg & 0xFF) * alpha) + ((bg & 0xFF) * inv)) >> 8;
+    u32 g = ((((fg >> 8) & 0xFF) * alpha) + (((bg >> 8) & 0xFF) * inv)) >> 8;
+    u32 b = ((((fg >> 16) & 0xFF) * alpha) + (((bg >> 16) & 0xFF) * inv)) >> 8;
+    return 0xFF000000 | (b << 16) | (g << 8) | r;
+}
+
+static void gfx_grad_v(int x, int y, int w, int h, u32 top_col, u32 bot_col) {
+    if (h <= 0) return;
+    for (int row = 0; row < h; ++row) {
+        int t = (row * 255) / (h > 1 ? h - 1 : 1);
+        u32 c = cx_blend(top_col, bot_col, t);
+        gfx_rect(x, y + row, w, 1, c);
+    }
+}
+
+static void gfx_circle_aa(int cx, int cy, int r, u32 col) {
+    u32 *fb = VRAM_BASE;
+    for (int dy = -r - 1; dy <= r + 1; ++dy) {
+        int py = cy + dy;
+        if (py < 0 || py >= 272) continue;
+        for (int dx = -r - 1; dx <= r + 1; ++dx) {
+            int px = cx + dx;
+            if (px < 0 || px >= 480) continue;
+            float dist = sqrtf((float)(dx * dx + dy * dy));
+            float cov = (float)r + 0.5f - dist;
+            if (cov > 0.0f) {
+                int a = (cov >= 1.0f) ? 255 : (int)(cov * 255.0f);
+                fb[py * 512 + px] = cx_blend(fb[py * 512 + px], col, a);
+            }
+        }
+    }
+}
+
+static void gfx_ring_aa(int cx, int cy, int r_out, int r_in, int pct, u32 fg, u32 bg_ring) {
+    u32 *fb = VRAM_BASE;
+    float max_ang = (pct / 100.0f) * 6.2831853f;
+    for (int dy = -r_out - 1; dy <= r_out + 1; ++dy) {
+        int py = cy + dy;
+        if (py < 0 || py >= 272) continue;
+        for (int dx = -r_out - 1; dx <= r_out + 1; ++dx) {
+            int px = cx + dx;
+            if (px < 0 || px >= 480) continue;
+            float d = sqrtf((float)(dx * dx + dy * dy));
+            float a_out = (float)r_out + 0.5f - d;
+            float a_in  = d - ((float)r_in - 0.5f);
+            float cov = (a_out < a_in) ? a_out : a_in;
+            if (cov > 0.0f) {
+                int alpha = (cov >= 1.0f) ? 255 : (int)(cov * 255.0f);
+                float ang = atan2f((float)dx, (float)(-dy));
+                if (ang < 0.0f) ang += 6.2831853f;
+                u32 c = (ang <= max_ang) ? fg : bg_ring;
+                fb[py * 512 + px] = cx_blend(fb[py * 512 + px], c, alpha);
+            }
+        }
+    }
+}
+
+static void gfx_tile_icon(int cx, int cy, int tab, int idx) {
+    u32 w = 0xFFFFFFFF;
+    if (tab == 0 && idx == 0) { /* SD-Karte */
+        gfx_rect(cx - 8, cy - 10, 16, 20, w);
+        gfx_rect(cx - 5, cy - 8, 2, 5, 0xFF0098FF);
+        gfx_rect(cx - 1, cy - 8, 2, 5, 0xFF0098FF);
+        gfx_rect(cx + 3, cy - 8, 2, 5, 0xFF0098FF);
+    } else if (tab == 0 && idx == 1) { /* Download-Pfeil */
+        gfx_rect(cx - 2, cy - 10, 4, 11, w);
+        for (int i = 0; i < 7; ++i) gfx_rect(cx - (6 - i), cy + i, (6 - i) * 2 + 1, 1, w);
+        gfx_rect(cx - 8, cy + 9, 17, 2, w);
+    } else if (tab == 0 && idx == 2) { /* Ordner / Apps */
+        gfx_rect(cx - 10, cy - 8, 9, 3, w);
+        gfx_rect(cx - 10, cy - 5, 20, 14, w);
+    } else if (tab == 0 && idx == 3) { /* Papierkorb */
+        gfx_rect(cx - 8, cy - 8, 16, 2, w);
+        gfx_rect(cx - 3, cy - 10, 6, 2, w);
+        gfx_rect(cx - 6, cy - 5, 12, 14, w);
+    } else if (tab == 1 && idx == 0) { /* Bild / Berge */
+        gfx_rect(cx - 10, cy - 8, 20, 16, w);
+        gfx_circle_aa(cx - 4, cy - 3, 2, 0xFFB0279C);
+        for (int i = 0; i < 7; ++i) gfx_rect(cx - 1 + i, cy + 6 - i, 10 - i, 1, 0xFFB0279C);
+    } else if (tab == 1 && idx == 1) { /* Musiknote */
+        gfx_circle_aa(cx - 4, cy + 5, 4, w);
+        gfx_circle_aa(cx + 5, cy + 3, 4, w);
+        gfx_rect(cx - 1, cy - 8, 2, 13, w);
+        gfx_rect(cx + 7, cy - 10, 2, 13, w);
+        gfx_rect(cx - 1, cy - 10, 10, 3, w);
+    } else if (tab == 1 && idx == 2) { /* Gamepad / ISO */
+        gfx_circle_aa(cx - 5, cy + 1, 6, w);
+        gfx_circle_aa(cx + 5, cy + 1, 6, w);
+        gfx_rect(cx - 5, cy - 4, 11, 8, w);
+    } else if (tab == 1 && idx == 3) { /* Dokument */
+        gfx_rect(cx - 8, cy - 10, 16, 20, w);
+        gfx_rect(cx - 5, cy - 5, 10, 2, 0xFFE5881E);
+        gfx_rect(cx - 5, cy - 1, 10, 2, 0xFFE5881E);
+        gfx_rect(cx - 5, cy + 3, 7, 2, 0xFFE5881E);
+    } else if (tab == 2 && idx == 0) { /* WLAN / FTP */
+        gfx_circle_aa(cx, cy + 6, 3, w);
+        gfx_ring_aa(cx, cy + 6, 8, 6, 100, w, w);
+        gfx_ring_aa(cx, cy + 6, 13, 11, 100, w, w);
+    } else if (tab == 2 && idx == 1) { /* DLNA / Screen */
+        gfx_rect(cx - 10, cy - 8, 20, 13, w);
+        gfx_rect(cx - 8, cy - 6, 16, 9, 0xFFC29010);
+        gfx_rect(cx - 4, cy + 7, 8, 2, w);
+    } else if (tab == 2 && idx == 2) { /* SMB / Server */
+        gfx_rect(cx - 9, cy - 9, 18, 7, w);
+        gfx_rect(cx - 9, cy + 1, 18, 7, w);
+        gfx_rect(cx - 6, cy - 6, 2, 2, 0xFFE5881E);
+        gfx_rect(cx - 6, cy + 4, 2, 2, 0xFFE5881E);
+    } else { /* Analyse / Tortendiagramm */
+        gfx_ring_aa(cx, cy, 10, 4, 72, w, 0x88FFFFFF);
+    }
+}
+
 #endif

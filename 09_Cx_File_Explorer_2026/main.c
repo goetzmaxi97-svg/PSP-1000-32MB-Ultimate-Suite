@@ -445,11 +445,11 @@ int main(void) {
         gfx_rect(0, 0, 480, 272, CX_WHITE);
 
         /* 1. Tuerkisblaues Cx-Header-Banner (y = 0..112) */
-        gfx_rect(0, 0, 480, 112, CX_TEAL);
+        gfx_grad_v(0, 0, 480, 112, 0xFFF2C828, 0xFFC48C0C);
         gfx_text(14, 10, "Cx File Explorer 2026", CX_WHITE);
 
         int pct = (g_sd_total > 0) ? (int)(((g_sd_total - g_sd_free) * 100ULL) / g_sd_total) : 0;
-        gfx_ring(108, 62, 38, 32, pct, CX_WHITE, 0x55FFFFFF);
+        gfx_ring_aa(108, 62, 38, 31, pct, CX_WHITE, 0x55906808);
         char p_lbl[12]; snprintf(p_lbl, sizeof(p_lbl), "%d%%", pct);
         gfx_text(98, 52, p_lbl, CX_WHITE);
         gfx_text(82, 66, "Speicher", CX_WHITE);
@@ -499,10 +499,9 @@ int main(void) {
 
         for (int i = 0; i < 4; ++i) {
             int cx = 64 + i * 116, cy = 186;
-            if (i == tile) gfx_circle(cx, cy, 29, 0xFFE0E0E0);
-            gfx_circle(cx, cy, 24, cols[tab][i]);
-            char code[4]; strncpy(code, lbls[tab][i], 3); code[3] = 0;
-            gfx_text(cx - 10, cy - 4, code, CX_WHITE);
+            if (i == tile) gfx_circle_aa(cx, cy, 30, 0xFFD2DCE2);
+            gfx_circle_aa(cx, cy, 24, cols[tab][i]);
+            gfx_tile_icon(cx, cy, tab, i);
 
             int tw = (int)strlen(lbls[tab][i]) * 7;
             gfx_text(cx - tw / 2, 222, lbls[tab][i], (i == tile) ? CX_BLUE : CX_TEXT);
