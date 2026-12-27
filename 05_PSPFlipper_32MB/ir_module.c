@@ -169,7 +169,7 @@ void ir_module_run(void) {
             break;
         }
 
-        if (pressed & PSP_CTRL_CROSS) {
+        if ((pressed & PSP_CTRL_CROSS) || ((pad.Buttons & PSP_CTRL_RTRIGGER) && ir_selected >= 3)) {
             if (ir_selected == 0) {
                 int ok = 1;
                 for (int i = 0; i < ir_profile_count; i++) {
@@ -243,7 +243,7 @@ void ir_module_run(void) {
         gfx_text(18, 230, status_msg, COL_ORANGE, 0, 1);
 
         gfx_rect(0, 250, SCREEN_WIDTH, 22, COL_DARK_ORG);
-        gfx_text(12, 257, "[Hoch/Runter] Waehlen   [X] Ausfuehren   [O] Zurueck", COL_ORANGE, 0, 1);
+        gfx_text(12, 257, "[Hoch/Runter] Waehlen   [X] Senden  [R] Dauerfeuer  [O] Zurueck", COL_ORANGE, 0, 1);
 
         gfx_swap_buffers();
     }

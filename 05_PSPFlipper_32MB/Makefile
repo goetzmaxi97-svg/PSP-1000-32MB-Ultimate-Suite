@@ -1,5 +1,5 @@
 TARGET = PSPFlipper
-OBJS = main.o gfx.o sound.o ui.o ir_parser.o ir_module.o wifi_module.o sys_module.o usb_module.o audio_module.o gen_module.o KUBridge.o
+OBJS = main.o gfx.o sound.o ui.o ir_parser.o ir_module.o wifi_module.o sys_module.o usb_module.o audio_module.o gen_module.o KUBridge.o apctl_stubs.o
 
 INCDIR =
 CFLAGS = -Os -G0 -Wall
@@ -8,7 +8,7 @@ ASFLAGS = $(CFLAGS)
 
 LIBDIR =
 LDFLAGS =
-LIBS = -lpspnet -lpspnet_inet -lpspnet_apctl -lpspnet_resolver -lpspwlan -lpspusb -lpspaudio -lpsputility -lpsppower apctl_stubs.o
+LIBS = -lpspnet -lpspnet_inet -lpspnet_apctl -lpspnet_resolver -lpspwlan -lpspusb -lpspaudio -lpsputility -lpsppower
 
 EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = PSP Flipper Zero
