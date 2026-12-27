@@ -241,7 +241,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
         sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0);
     }
     save_ark_clocks();
-    vctrlVSHExitVSHMenu(&g_se);
+    vctrlVSHExitVSHMenu(&g_se, NULL, 0);
 
     if (g_launch_idx >= 3 && g_launch_idx <= 5) {
         const char *paths[3] = {
