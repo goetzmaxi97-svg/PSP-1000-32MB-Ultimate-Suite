@@ -4,4 +4,5 @@ vsh, ms0:/seplugins/category_lite.prx, on
 vsh, ms0:/seplugins/xmb_gamecache.prx, on
 game, ms0:/seplugins/pspfatsave.prx, off
 pops, ms0:/seplugins/pspfatsave.prx, off
+always, ms0:/seplugins/color_led_pulse.prx, on
 always, ms0:/seplugins/psp_ki_vsh.prx, on
