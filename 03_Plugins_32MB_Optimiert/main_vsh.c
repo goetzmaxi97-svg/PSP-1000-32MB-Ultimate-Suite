@@ -1,0 +1,458 @@
+#include <pspkernel.h>
+#include <pspdisplay.h>
+#include <pspctrl.h>
+#include <psppower.h>
+#include <psprtc.h>
+#include <pspiofilemgr.h>
+#include <pspaudio.h>
+#include <psploadexec_kernel.h>
+#include <stdio.h>
+#include <string.h>
+
+PSP_MODULE_INFO("PSP_KI_Copilot_2026", 0x1000, 2, 0);
+PSP_MAIN_THREAD_ATTR(0);
+
+extern int sceDisplaySetBrightness(int level, int unk);
+extern int sceCtrlSetButtonMasks(int mask, int type);
+__asm__(".set push\n.set noreorder\n.section .rodata.sceResident,\"a\"\n.section .lib.stub,\"wa\",@progbits\n.set pop\n");
+
+#define KI_DIR "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE"
+
+static volatile int running = 1;
+static int overlay_active = 0;
+static int sel_idx = 0;
+static int bright_step = 0;
+static int voice_male = 0;
+static int app_sel = 0;
+static int prompt_sel = 0;
+static unsigned int wdb_idx = 0;
+static int stop_tts = 0;
+
+static char info_line1[80] = "System-Copilot bereit! [L+R+NOTE] schliesst Overlay.";
+static char info_line2[80] = "[X] Aktion | [< / >] Waehlen | [NOTE] Vorlesen";
+
+static const char *quick_labels[4] = {
+    "System- & Akku-Analyse",
+    "Tagesbriefing & Tipp",
+    "Wissens-Impuls (WDB)",
+    "Spieletipp unterwegs"
+};
+
+static const char *quick_prompts[4] = {
+    "Analysiere meinen aktuellen PSP-1001 System- und Akkustatus.",
+    "Gib mir ein kurzes deutsches Tagesbriefing und einen Technik-Tipp.",
+    "Erklaere mir einen spannenden Fakt aus meiner Wissensdatenbank.",
+    "Gib mir einen kurzen Spieletipp fuer unterwegs."
+};
+
+static const char *app_names[6] = {
+    "PSP-KI-Assistent DE (90M LLM)",
+    "WaveOS v4.5 (3D Spatial Audio)",
+    "Cx File Explorer 2026 (FTP/DLNA)",
+    "SuiteManager v2.1 (Hardware-Labor)",
+    "Tilefinch 2026 Browser (32MB)",
+    "PSPFlipper (IrDA & Wi-Fi)"
+};
+
+static const char *app_paths[6] = {
+    "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE/EBOOT.PBP",
+    "ms0:/PSP/GAME/CAT_07_Musik & Medien/WaveOS/EBOOT.PBP",
+    "ms0:/PSP/GAME/CAT_06_Tools & CFW/CX_Explorer/EBOOT.PBP",
+    "ms0:/PSP/GAME/CAT_06_Tools & CFW/SuiteManager/EBOOT.PBP",
+    "ms0:/PSP/GAME/CAT_02_Internet & Browser/TILEFINCH/EBOOT.PBP",
+    "ms0:/PSP/GAME/CAT_06_Tools & CFW/PSPFlipper/EBOOT.PBP"
+};
+
+static const char *menu_items[8] = {
+    "1. KI-Quick-Prompt     [< / > Thema | X=An KI senden]",
+    "2. Letzte KI-Antwort   [X=Anzeigen | NOTE=Vorlesen]",
+    "3. Wissen.bin Browser  [< / > +-1 | Quadrat=+10]",
+    "4. CPU/Bus OC-Takt     (333/166 MAX OC Hard-Lock)",
+    "5. Nacht-Dimmer        (8% .. 100% Helligkeit)",
+    "6. TTS-Stimme          (Katja / Conrad wechseln)",
+    "7. Notiz / Clean / VSH [Dreieck=Notiz | X=VSH-Reset]",
+    "8. App-Launcher        [< / > App | X=Starten]"
+};
+
+static int k_isalnum(unsigned char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+}
+static char k_tolower(unsigned char c) {
+    return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : (char)c;
+}
+
+static const unsigned char font5x7[][5] = {
+    {0x00,0x00,0x00,0x00,0x00},{0x00,0x00,0x5F,0x00,0x00},{0x00,0x07,0x00,0x07,0x00},{0x14,0x7F,0x14,0x7F,0x14},
+    {0x24,0x2A,0x7F,0x2A,0x12},{0x23,0x13,0x08,0x64,0x62},{0x36,0x49,0x55,0x22,0x50},{0x00,0x05,0x03,0x00,0x00},
+    {0x00,0x1C,0x22,0x41,0x00},{0x00,0x41,0x22,0x1C,0x00},{0x14,0x08,0x3E,0x08,0x14},{0x08,0x08,0x3E,0x08,0x08},
+    {0x00,0x50,0x30,0x00,0x00},{0x08,0x08,0x08,0x08,0x08},{0x00,0x60,0x60,0x00,0x00},{0x20,0x10,0x08,0x04,0x02},
+    {0x3E,0x51,0x49,0x45,0x3E},{0x00,0x42,0x7F,0x40,0x00},{0x42,0x61,0x51,0x49,0x46},{0x21,0x41,0x45,0x4B,0x31},
+    {0x18,0x14,0x12,0x7F,0x10},{0x27,0x45,0x45,0x45,0x39},{0x3C,0x4A,0x49,0x49,0x30},{0x01,0x71,0x09,0x05,0x03},
+    {0x36,0x49,0x49,0x49,0x36},{0x06,0x49,0x49,0x29,0x1E},{0x00,0x36,0x36,0x00,0x00},{0x00,0x56,0x36,0x00,0x00},
+    {0x08,0x14,0x22,0x41,0x00},{0x14,0x14,0x14,0x14,0x14},{0x00,0x41,0x22,0x14,0x08},{0x02,0x01,0x51,0x09,0x06},
+    {0x32,0x49,0x79,0x41,0x3E},{0x7E,0x11,0x11,0x11,0x7E},{0x7F,0x49,0x49,0x49,0x36},{0x3E,0x41,0x41,0x41,0x22},
+    {0x7F,0x41,0x41,0x22,0x1C},{0x7F,0x49,0x49,0x49,0x41},{0x7F,0x09,0x09,0x09,0x01},{0x3E,0x41,0x49,0x49,0x7A},
+    {0x7F,0x08,0x08,0x08,0x7F},{0x00,0x41,0x7F,0x41,0x00},{0x20,0x40,0x41,0x3F,0x01},{0x7F,0x08,0x14,0x22,0x41},
+    {0x7F,0x40,0x40,0x40,0x40},{0x7F,0x02,0x0C,0x02,0x7F},{0x7F,0x04,0x08,0x10,0x7F},{0x3E,0x41,0x41,0x41,0x3E},
+    {0x7F,0x09,0x09,0x09,0x06},{0x3E,0x41,0x51,0x21,0x5E},{0x7F,0x09,0x19,0x29,0x46},{0x46,0x49,0x49,0x49,0x31},
+    {0x01,0x01,0x7F,0x01,0x01},{0x3F,0x40,0x40,0x40,0x3F},{0x1F,0x20,0x40,0x20,0x1F},{0x3F,0x40,0x38,0x40,0x3F},
+    {0x63,0x14,0x08,0x14,0x63},{0x07,0x08,0x70,0x08,0x07},{0x61,0x51,0x49,0x45,0x43},{0x00,0x7F,0x41,0x41,0x00},
+    {0x02,0x04,0x08,0x10,0x20},{0x00,0x41,0x41,0x7F,0x00},{0x04,0x02,0x01,0x02,0x04},{0x40,0x40,0x40,0x40,0x40}
+};
+
+static void fb_fill_rect(u32 *vram, int buf_w, int x, int y, int w, int h, u32 col) {
+    if (!vram) return;
+    for (int yy = y; yy < y + h; ++yy) {
+        if (yy < 0 || yy >= 272) continue;
+        for (int xx = x; xx < x + w; ++xx) {
+            if (xx < 0 || xx >= 480) continue;
+            vram[yy * buf_w + xx] = col;
+        }
+    }
+}
+
+static void fb_draw_str(u32 *vram, int bw, int x, int y, const char *s, u32 col) {
+    if (!vram || !s) return;
+    for (int i = 0; s[i]; ++i) {
+        unsigned char c = (unsigned char)s[i];
+        if (c >= 'a' && c <= 'z') c -= 32;
+        if (c < 32 || c > 95) c = '?';
+        const unsigned char *g = font5x7[c - 32];
+        for (int cx = 0; cx < 5; ++cx) {
+            for (int cy = 0; cy < 7; ++cy) {
+                if (g[cx] & (1 << cy)) {
+                    int px = x + i * 6 + cx, py = y + cy;
+                    if (px >= 0 && px < 480 && py >= 0 && py < 272) vram[py * bw + px] = col;
+                }
+            }
+        }
+    }
+}
+
+static void vsh_speak_text(const char *txt) {
+    if (!txt || !txt[0]) return;
+    stop_tts = 0;
+    const char *p1 = voice_male ? KI_DIR "/voice_edge_m.bin" : KI_DIR "/voice_edge.bin";
+    SceUID fd = sceIoOpen(p1, PSP_O_RDONLY, 0777);
+    if (fd < 0) return;
+
+    char magic[4];
+    unsigned int cnt = 0;
+    if (sceIoRead(fd, magic, 4) != 4 || memcmp(magic, "EDG1", 4) != 0 || sceIoRead(fd, &cnt, 4) != 4 || cnt == 0) {
+        sceIoClose(fd); return;
+    }
+
+    int ch = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, 1024, PSP_AUDIO_FORMAT_STEREO);
+    if (ch < 0) { sceIoClose(fd); return; }
+
+    static short mono[512];
+    static short stereo[2048];
+    char tok[24];
+    size_t ti = 0;
+
+    for (size_t i = 0; !stop_tts; ++i) {
+        SceCtrlData cpad;
+        sceCtrlPeekBufferPositive(&cpad, 1);
+        if (cpad.Buttons & PSP_CTRL_SELECT) { stop_tts = 1; break; }
+
+        unsigned char c = (unsigned char)txt[i];
+        if (k_isalnum(c)) {
+            if (ti + 1 < sizeof(tok)) tok[ti++] = k_tolower(c);
+        } else {
+            if (ti > 0) {
+                tok[ti] = '\0'; ti = 0;
+                int lo = 0, hi = (int)cnt - 1;
+                while (lo <= hi) {
+                    int mid = (lo + hi) >> 1;
+                    char ent[32];
+                    sceIoLseek(fd, 8 + (SceOff)mid * 32, PSP_SEEK_SET);
+                    if (sceIoRead(fd, ent, 32) != 32) break;
+                    ent[23] = '\0';
+                    int cmp = strcmp(tok, ent);
+                    if (cmp == 0) {
+                        unsigned int off = *(unsigned int *)(ent + 24);
+                        unsigned int rem = *(unsigned int *)(ent + 28);
+                        sceIoLseek(fd, (SceOff)off, PSP_SEEK_SET);
+                        while (rem > 0 && !stop_tts) {
+                            unsigned int to_r = rem > sizeof(mono) ? sizeof(mono) : rem;
+                            int r = sceIoRead(fd, mono, to_r);
+                            if (r <= 1) break;
+                            int ns = r / 2;
+                            for (int s = 0; s < ns; ++s) {
+                                stereo[s * 4 + 0] = mono[s]; stereo[s * 4 + 1] = mono[s];
+                                stereo[s * 4 + 2] = mono[s]; stereo[s * 4 + 3] = mono[s];
+                            }
+                            sceAudioOutputBlocking(ch, PSP_AUDIO_VOLUME_MAX, stereo);
+                            rem -= (unsigned int)r;
+                        }
+                        break;
+                    }
+                    if (cmp < 0) hi = mid - 1; else lo = mid + 1;
+                }
+            }
+            if (c == '\0') break;
+        }
+    }
+    sceAudioChRelease(ch);
+    sceIoClose(fd);
+}
+
+static void run_system_copilot_check(void) {
+    int bat = scePowerGetBatteryLifePercent();
+    int mins = scePowerGetBatteryLifeTime();
+    int temp = scePowerGetBatteryTemp();
+    ScePspDateTime tm;
+    sceRtcGetCurrentClockLocalTime(&tm);
+
+    if (tm.year < 2026) {
+        snprintf(info_line1, sizeof(info_line1), "WARNUNG: Systemdatum (%04d) alt! HTTPS-Gefahr.", tm.year);
+        snprintf(info_line2, sizeof(info_line2), "Starte Tilefinch 2026 (Punkt 8) fuer Zeit-Sync!");
+    } else if (bat > 0 && bat < 15) {
+        scePowerSetClockFrequency(133, 133, 66);
+        snprintf(info_line1, sizeof(info_line1), "AKKU-SCHUTZ: %d%% (%d Min) -> Eco 133MHz aktiv!", bat, mins);
+        snprintf(info_line2, sizeof(info_line2), "Tipp: Display mit Punkt 5 auf 8%% dimmen.");
+    } else if (temp > 42) {
+        snprintf(info_line1, sizeof(info_line1), "TEMP-WARNUNG: Akku %dC! Takt ggf. senken.", temp);
+        snprintf(info_line2, sizeof(info_line2), "Akku: %d%% (~%d Min) | [NOTE] Vorlesen", bat, mins);
+    } else {
+        snprintf(info_line1, sizeof(info_line1), "SYSTEM OK: Akku %d%% (~%d Min) | %dC | %02d:%02d",
+                 bat, mins > 0 ? mins : 0, temp, tm.hour, tm.minute);
+        snprintf(info_line2, sizeof(info_line2), "[Dreieck] Notiz speichern | [NOTE] Vorlesen");
+    }
+}
+
+static void load_last_reply(void) {
+    SceUID fd = sceIoOpen(KI_DIR "/last_reply.txt", PSP_O_RDONLY, 0777);
+    if (fd < 0) {
+        snprintf(info_line1, sizeof(info_line1), "Noch keine KI-Antwort gespeichert.");
+        snprintf(info_line2, sizeof(info_line2), "Waehle Punkt 1 fuer einen Quick-Prompt!");
+        return;
+    }
+    char buf[130];
+    int r = sceIoRead(fd, buf, sizeof(buf) - 1);
+    sceIoClose(fd);
+    if (r > 0) {
+        buf[r] = '\0';
+        snprintf(info_line1, sizeof(info_line1), "KI: %.60s", buf);
+        snprintf(info_line2, sizeof(info_line2), "%.64s", r > 60 ? buf + 60 : "[NOTE] Vorlesen | [Dreieck] Als Notiz");
+    }
+}
+
+static void load_wdb_entry(int step) {
+    SceUID fd = sceIoOpen(KI_DIR "/wissen.bin", PSP_O_RDONLY, 0777);
+    if (fd < 0) { snprintf(info_line1, sizeof(info_line1), "wissen.bin nicht gefunden."); return; }
+    char magic[4];
+    unsigned int cnt = 0;
+    if (sceIoRead(fd, magic, 4) == 4 && memcmp(magic, "WDB1", 4) == 0 && sceIoRead(fd, &cnt, 4) == 4 && cnt > 0) {
+        if (step != 0) {
+            int next = (int)wdb_idx + step;
+            while (next < 0) next += (int)cnt;
+            wdb_idx = (unsigned int)next % cnt;
+        }
+        char entry[72];
+        sceIoLseek(fd, 8 + (SceOff)wdb_idx * 72, PSP_SEEK_SET);
+        if (sceIoRead(fd, entry, 72) == 72) {
+            unsigned int off = *(unsigned int *)(entry + 64);
+            unsigned int len = *(unsigned int *)(entry + 68);
+            char txt[130];
+            if (len >= sizeof(txt)) len = sizeof(txt) - 1;
+            sceIoLseek(fd, (SceOff)off, PSP_SEEK_SET);
+            int r = sceIoRead(fd, txt, len);
+            if (r > 0) {
+                txt[r] = '\0';
+                snprintf(info_line1, sizeof(info_line1), "[%u/%u] %.56s", wdb_idx + 1, cnt, txt);
+                snprintf(info_line2, sizeof(info_line2), "%.64s", r > 56 ? txt + 56 : "");
+            }
+        }
+    }
+    sceIoClose(fd);
+}
+
+static void save_quick_note(void) {
+    SceUID fd = sceIoOpen(KI_DIR "/notes.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
+    if (fd >= 0) {
+        sceIoWrite(fd, info_line1, strlen(info_line1));
+        sceIoWrite(fd, "\r\n", 2);
+        sceIoClose(fd);
+        sceIoSync("ms0:", 0);
+        snprintf(info_line2, sizeof(info_line2), "Gespeichert in notes.txt (ms0: gesynct)!");
+    }
+}
+
+static void launch_selected_app(int idx) {
+    if (idx < 0 || idx >= 3) idx = 0;
+    const char *target = app_paths[idx];
+    SceUID test = sceIoOpen(target, PSP_O_RDONLY, 0777);
+    if (test < 0) {
+        snprintf(info_line1, sizeof(info_line1), "App nicht gefunden: %.44s", target + 14);
+        return;
+    }
+    sceIoClose(test);
+    sceIoSync("ms0:", 0);
+    sceCtrlSetButtonMasks(0xFFFF, 0);
+    struct SceKernelLoadExecVSHParam param;
+    memset(&param, 0, sizeof(param));
+    param.size = sizeof(param);
+    param.key = "game";
+    param.args = (SceSize)(strlen(target) + 1);
+    param.argp = (void *)target;
+    sceKernelLoadExecVSHMs2(target, &param);
+}
+
+static void send_copilot_handoff(int p_idx) {
+    SceUID fd = sceIoOpen(KI_DIR "/copilot_ctx.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (fd >= 0) {
+        char ctx[256];
+        int bat = scePowerGetBatteryLifePercent();
+        int temp = scePowerGetBatteryTemp();
+        int cpu = scePowerGetCpuClockFrequency();
+        ScePspDateTime tm;
+        sceRtcGetCurrentClockLocalTime(&tm);
+        int len = snprintf(ctx, sizeof(ctx), "[System %02d:%02d | Akku %d%% %dC | Takt %dMHz | Stimme %s] %s",
+                           tm.hour, tm.minute, bat, temp, cpu,
+                           voice_male ? "Conrad" : "Katja", quick_prompts[p_idx]);
+        sceIoWrite(fd, ctx, len);
+        sceIoClose(fd);
+    }
+    launch_selected_app(0);
+}
+
+static void set_overlay_state(int active) {
+    overlay_active = active;
+    sceCtrlSetButtonMasks(0xFFFF, active ? 1 : 0);
+    if (active) run_system_copilot_check();
+}
+
+static int xmb_overlay_thread(SceSize args, void *argp) {
+    (void)args; (void)argp;
+    SceCtrlData pad;
+    u32 prev_btn = 0;
+
+    while (running) {
+        sceCtrlPeekBufferPositive(&pad, 1);
+        u32 pressed = pad.Buttons & ~prev_btn;
+
+        if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pad.Buttons & PSP_CTRL_RTRIGGER) && (pressed & PSP_CTRL_NOTE)) {
+            set_overlay_state(!overlay_active);
+            sel_idx = 0;
+        } else if (overlay_active) {
+            if (pressed & PSP_CTRL_UP)       sel_idx = (sel_idx + 7) % 8;
+            if (pressed & PSP_CTRL_DOWN)     sel_idx = (sel_idx + 1) % 8;
+            if (pressed & PSP_CTRL_CIRCLE)   set_overlay_state(0);
+            if (pressed & PSP_CTRL_TRIANGLE) save_quick_note();
+            if (pressed & PSP_CTRL_NOTE)     vsh_speak_text(info_line1);
+
+            if (sel_idx == 0) {
+                if (pressed & PSP_CTRL_LEFT)  prompt_sel = (prompt_sel + 3) % 4;
+                if (pressed & PSP_CTRL_RIGHT) prompt_sel = (prompt_sel + 1) % 4;
+                snprintf(info_line1, sizeof(info_line1), "QUICK-PROMPT: %s", quick_labels[prompt_sel]);
+                snprintf(info_line2, sizeof(info_line2), "%.64s", quick_prompts[prompt_sel]);
+            } else if (sel_idx == 2) {
+                if (pressed & PSP_CTRL_LEFT)   load_wdb_entry(-1);
+                if (pressed & PSP_CTRL_RIGHT)  load_wdb_entry(1);
+                if (pressed & PSP_CTRL_SQUARE) load_wdb_entry(10);
+            } else if (sel_idx == 7) {
+                if (pressed & PSP_CTRL_LEFT)  app_sel = (app_sel + 5) % 6;
+                if (pressed & PSP_CTRL_RIGHT) app_sel = (app_sel + 1) % 6;
+                snprintf(info_line1, sizeof(info_line1), "APP-LAUNCHER: %s", app_names[app_sel]);
+                snprintf(info_line2, sizeof(info_line2), "[< / >] App waehlen | [X] Starten");
+            }
+
+            void *fb_addr = NULL;
+            int buf_w = 512, pxl_fmt = 3;
+            int has_fb = (sceDisplayGetFrameBuf(&fb_addr, &buf_w, &pxl_fmt, PSP_DISPLAY_SETBUF_NEXTFRAME) >= 0 && fb_addr && pxl_fmt == 3);
+
+            if (pressed & PSP_CTRL_CROSS) {
+                if (sel_idx == 0) {
+                    send_copilot_handoff(prompt_sel);
+                } else if (sel_idx == 1) {
+                    load_last_reply();
+                } else if (sel_idx == 2) {
+                    load_wdb_entry(0);
+                } else if (sel_idx == 3) {
+                    static int oc_step = 0;
+                    const int cpu_tbl[5] = { 333, 300, 266, 222, 133 };
+                    const int bus_tbl[5] = { 166, 150, 133, 111,  66 };
+                    scePowerSetClockFrequency(cpu_tbl[oc_step], cpu_tbl[oc_step], bus_tbl[oc_step]);
+                    snprintf(info_line1, sizeof(info_line1), "CPU/Bus Takt gesetzt: %d/%d MHz",
+                             scePowerGetCpuClockFrequency(), scePowerGetBusClockFrequency());
+                    oc_step = (oc_step + 1) % 5;
+                } else if (sel_idx == 4) {
+                    const int br_lvls[4] = { 8, 28, 60, 100 };
+                    sceDisplaySetBrightness(br_lvls[bright_step], 0);
+                    snprintf(info_line1, sizeof(info_line1), "Display-Helligkeit: %d%%", br_lvls[bright_step]);
+                    bright_step = (bright_step + 1) % 4;
+                } else if (sel_idx == 5) {
+                    voice_male = !voice_male;
+                    snprintf(info_line1, sizeof(info_line1), "TTS-Stimme: %s", voice_male ? "CONRAD" : "KATJA");
+                } else if (sel_idx == 6) {
+                    sceIoRemove(KI_DIR "/last_reply.txt");
+                    sceIoRemove(KI_DIR "/copilot_ctx.txt");
+                    sceIoSync("ms0:", 0);
+                    sceCtrlSetButtonMasks(0xFFFF, 0);
+                    sceKernelExitVSHVSH(NULL);
+                } else if (sel_idx == 7) {
+                    launch_selected_app(app_sel);
+                }
+            }
+
+            if (has_fb && overlay_active) {
+                u32 *vram = (u32 *)fb_addr;
+                char hdr_txt[68];
+                snprintf(hdr_txt, sizeof(hdr_txt), "PSP COPILOT 2026 | %d/%dMHz | AKKU %d%% | TEMP %dC",
+                         scePowerGetCpuClockFrequency(), scePowerGetBusClockFrequency(),
+                         scePowerGetBatteryLifePercent(), scePowerGetBatteryTemp());
+
+                fb_fill_rect(vram, buf_w, 22, 16, 436, 240, 0xFFF48542u);
+                fb_fill_rect(vram, buf_w, 24, 18, 432, 236, 0xFF1A1816u);
+                fb_fill_rect(vram, buf_w, 24, 18, 432, 16,  0xFFF48542u);
+                fb_draw_str(vram, buf_w, 32, 23, hdr_txt, 0xFFFFFFFFu);
+
+                for (int i = 0; i < 8; ++i) {
+                    int ry = 38 + i * 19;
+                    u32 row_c = (i == sel_idx) ? 0xFF3E3A37u : 0xFF24211Eu;
+                    fb_fill_rect(vram, buf_w, 32, ry, 416, 16, row_c);
+                    if (i == sel_idx) fb_fill_rect(vram, buf_w, 33, ry + 2, 3, 12, 0xFFF48542u);
+                    fb_draw_str(vram, buf_w, 40, ry + 5, menu_items[i], (i == sel_idx) ? 0xFF88CCFFu : 0xFFFFFFFFu);
+                }
+
+                fb_fill_rect(vram, buf_w, 32, 196, 416, 48, 0xFF121418u);
+                fb_draw_str(vram, buf_w, 38, 204, info_line1, 0xFF88FFAAu);
+                fb_draw_str(vram, buf_w, 38, 222, info_line2, 0xFFCCCCCCu);
+            }
+            sceKernelDelayThread(16000);
+        } else {
+            sceKernelDelayThread(50000);
+        }
+        prev_btn = pad.Buttons;
+    }
+    sceCtrlSetButtonMasks(0xFFFF, 0);
+    return 0;
+}
+
+int module_start(SceSize args, void *argp) {
+    (void)args; (void)argp;
+    SceCtrlData bpad;
+    sceCtrlPeekBufferPositive(&bpad, 1);
+    if ((bpad.Buttons & PSP_CTRL_LTRIGGER) && (bpad.Buttons & PSP_CTRL_RTRIGGER) && (bpad.Buttons & PSP_CTRL_START)) {
+        return 0;
+    }
+    SceUID thid = sceKernelCreateThread("psp_ki_copilot", xmb_overlay_thread, 0x18, 0x1800, 0, NULL);
+    if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
+    return 0;
+}
+
+int module_reboot_before(SceSize args, void *argp) {
+    (void)args; (void)argp;
+    running = 0;
+    sceCtrlSetButtonMasks(0xFFFF, 0);
+    sceKernelDelayThread(60000);
+    return 0;
+}
+
+int module_stop(SceSize args, void *argp) {
+    (void)args; (void)argp;
+    running = 0;
+    sceCtrlSetButtonMasks(0xFFFF, 0);
+    return 0;
+}
