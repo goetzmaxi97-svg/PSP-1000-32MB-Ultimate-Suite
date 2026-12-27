@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include <systemctrl.h>
+#include "lcd_cal.h"
 
 static int hw_set_brightness(int level) {
     int (*fn)(int, int) = (void *)sctrlHENFindFunction("sceDisplay_Service", "sceDisplay_driver", 0x9E3C6DC6);
@@ -111,10 +112,12 @@ static void open_hardware_lab(void) {
         pspDebugScreenPrintf("  [[]   4-Bit SD-Karten Speed-Benchmark (Lesen/Schreiben)\n");
         pspDebugScreenPrintf("  [/\\]  1-Klick IDStorage & NAND-Keys Backup sichern\n");
         pspDebugScreenPrintf("  [L/R] Analog-Stick Totzone anpassen (-/+)\n");
-        pspDebugScreenPrintf("  [START] Zurueck zum SuiteManager Hauptmenue\n");
+        pspDebugScreenPrintf("  [SELECT] Sharp-TFT LCD-Kalibrator & Testbild oeffnen\n");
+        pspDebugScreenPrintf("  [START]  Zurueck zum SuiteManager Hauptmenue\n");
         pspDebugScreenPrintf("--------------------------------------------------------------------\n");
         pspDebugScreenPrintf("  > %-64.64s\n", msg);
 
+        if (pr & PSP_CTRL_SELECT) { open_lcd_calibrator(); }
         if (pr & PSP_CTRL_START) break;
         if (pr & PSP_CTRL_CROSS) {
             lcd_boost = !lcd_boost;
