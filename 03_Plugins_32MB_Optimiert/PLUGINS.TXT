@@ -1,5 +1,5 @@
 # ARK-5 Lite32 (PSP-1000 / 32MB RAM) - Fest in flash0:/kd/ integrierte System-Plugins
-vsh, flash0:/kd/cxmb.prx, on
+vsh, ms0:/seplugins/cxmb.prx, on
 vsh, flash0:/kd/category_lite.prx, on
 vsh, flash0:/kd/xmb_gamecache.prx, on
 game, flash0:/kd/pspfatsave.prx, off
