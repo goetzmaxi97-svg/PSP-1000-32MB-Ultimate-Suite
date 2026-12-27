@@ -41,7 +41,7 @@ INCDIR			= inc_lib
 LIBDIR			= inc_lib
 
 LDFLAGS			= -nostartfiles
-LIBS			= -lpspsystemctrl_kernel
+LIBS			= -lpspsystemctrl_kernel -lgcc
 CFLAGS			= -Os -G0 -Wall -fno-strict-aliasing -fno-builtin-printf
 CXXFLAGS		= $(CFLAGS) -fno-exceptions -fno-rtti
 ASFLAGS			= $(CFLAGS)
