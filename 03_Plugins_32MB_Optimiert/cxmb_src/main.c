@@ -73,7 +73,7 @@ static void * t_record = NULL;
 static char cxmb_theme_file[64]; //"ms0:/PSP/THEME/Default.ctf"
 static char theme_file[64]; //"/PSP/THEME/Default.ctf"
 static char cxmb_conf_file[64];	//"ms0:/seplugins/cxmb/conf.txt"
-static char cxmb_drive[3];
+static char cxmb_drive[4];
 static char ctf_drive[4];
 static int isGO;
 
