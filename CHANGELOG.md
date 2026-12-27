@@ -3,6 +3,7 @@
 Alle wichtigen Änderungen und Optimierungen speziell für die **PSP-1000 / 1001 (32 MB RAM)** im Überblick.
 
 ## [v1.6] – 2026-12-27
+- **PSP Suite-Manager 2026 (`06 Tools & CFW/SuiteManager`):** Komplett-Diagnose (RAM/Akku/Dateien), 2026er NTP-Zeit-Synchronisation (fuer TLS 1.3), `.fhq4`-Sprachmodell-Umschalter und Ein-Klick-Cache-Cleaner (`0 KB` Hintergrund-RAM).
 ### Hinzugefügt & Optimiert
 - **ARK-5 PSP-1000 32MB Lite (`FLASH0.ARK`):**
   - Alle 6 PSP-1000-Kernel-Module (`SystemControl`, `VSHControl`, `XMBControl`, `Inferno`, `PopCorn`, `Stargate`) mit `-Os` für minimalen Kernel-RAM-Bedarf kompiliert.
