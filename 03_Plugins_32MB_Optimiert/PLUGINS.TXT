@@ -1,2 +1,1 @@
 vsh, ms0:/seplugins/cxmb/cxmb.prx, 1
-vsh, ms0:/seplugins/category_lite.prx, 1
