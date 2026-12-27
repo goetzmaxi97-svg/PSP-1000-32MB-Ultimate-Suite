@@ -1,5 +1,15 @@
 #ifndef CX_GFX_H
 #define CX_GFX_H
+static int g_buf_idx = 0;
+static u32 *g_draw_buf = (u32 *)0x44088000;
+static inline void cx_flip(void) {
+    sceKernelDcacheWritebackInvalidateAll();
+    sceDisplayWaitVblankStart();
+    sceDisplaySetFrameBuf((void *)g_draw_buf, 512, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_NEXTFRAME);
+    g_buf_idx ^= 1;
+    g_draw_buf = (u32 *)(g_buf_idx ? 0x44088000 : 0x44000000);
+}
+
 
 #include <pspkernel.h>
 #include <pspdisplay.h>
@@ -7,7 +17,7 @@
 #include <stdio.h>
 #include <math.h>
 
-#define VRAM_BASE ((u32 *)0x44000000)
+#define VRAM_BASE ((u32 *)g_draw_buf)
 #define CX_TEAL   0xFFE8B81E  /* ABGR: #1EB8E8 Cx File Explorer Tuerkis */
 #define CX_TEAL_D 0xFFC29010
 #define CX_WHITE  0xFFFFFFFF

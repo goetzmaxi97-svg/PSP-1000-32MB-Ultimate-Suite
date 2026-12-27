@@ -164,7 +164,7 @@ static void view_image_fullscreen(const char *path, const char *title) {
         sceCtrlReadBufferPositive(&pad, 1);
         u32 pr = pad.Buttons & ~prev; prev = pad.Buttons;
         if (pr & PSP_CTRL_CIRCLE) break;
-        sceDisplayWaitVblankStart();
+        cx_flip();
     }
 }
 
@@ -199,7 +199,7 @@ static void view_text_file(const char *path, const char *title) {
         if (pr & PSP_CTRL_CIRCLE) break;
         if (pr & PSP_CTRL_UP && top_line > 0) top_line--;
         if (pr & PSP_CTRL_DOWN) top_line++;
-        sceDisplayWaitVblankStart();
+        cx_flip();
     }
 }
 
@@ -353,7 +353,7 @@ static void browse_folder_screen(const char *start_dir, int filter_cat, const ch
                 else view_text_file(full, fe->name);
             }
         }
-        sceDisplayWaitVblankStart();
+        cx_flip();
     }
 }
 
@@ -421,7 +421,7 @@ static void show_storage_analysis(void) {
             }
             analyze_storage();
         }
-        sceDisplayWaitVblankStart();
+        cx_flip();
     }
 }
 
@@ -539,7 +539,7 @@ int main(void) {
             }
             analyze_storage();
         }
-        sceDisplayWaitVblankStart();
+        cx_flip();
     }
 
     sceKernelExitGame();
