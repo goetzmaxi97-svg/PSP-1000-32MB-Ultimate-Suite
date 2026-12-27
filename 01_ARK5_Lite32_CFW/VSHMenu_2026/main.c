@@ -244,7 +244,18 @@ static int vshmenu_thread(SceSize args, void *argp) {
             draw_str(topaddr, bw, pfmt, px + 14, py + ph - 11, "[X/< >] Waehlen    [O/SELECT] Schliessen", 0xFF64748B);
         }
 
-        u32 pr = g_btn_on; g_btn_on = 0;
+        static u32 s_prev_vsh = 0xFFFFFFFF;
+        static int s_hold_vsh = 0;
+        SceCtrlData vpad;
+        sceCtrlPeekBufferPositive(&vpad, 1);
+        u32 pr = vpad.Buttons & ~s_prev_vsh;
+        u32 nav = vpad.Buttons & (PSP_CTRL_UP | PSP_CTRL_DOWN | PSP_CTRL_LEFT | PSP_CTRL_RIGHT);
+        if (nav && vpad.Buttons == s_prev_vsh) {
+            if (++s_hold_vsh > 16 && (s_hold_vsh % 5 == 0)) pr |= nav;
+        } else if (!nav) {
+            s_hold_vsh = 0;
+        }
+        s_prev_vsh = vpad.Buttons;
         if (pr & PSP_CTRL_UP)   g_sel = (g_sel + 9) % 10;
         if (pr & PSP_CTRL_DOWN) g_sel = (g_sel + 1) % 10;
         if (pr & (PSP_CTRL_SELECT | PSP_CTRL_CIRCLE)) g_running = 0;
