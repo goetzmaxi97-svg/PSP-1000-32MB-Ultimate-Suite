@@ -12,6 +12,7 @@ int sceNetApctlGetBSSDescIDListUser(int *size, void *buf);
 int sceNetApctlGetBSSDescEntryUser(int id, int infoId, union SceNetApctlInfo *info);
 
 #include <pspwlan.h>
+#include <pspiofilemgr.h>
 #include <stdio.h>
 #include <string.h>
 #include "gfx.h"
@@ -185,6 +186,33 @@ void wifi_module_run(void) {
         gfx_rect(12, 28, 456, 20, COL_DARK_ORG);
         gfx_text(20, 34, "SSID (NETZWERK)        CH   MAC-ADRESSE         SIGNAL", COL_ORANGE, 0, 1);
 
+        if ((pressed & PSP_CTRL_SQUARE) && ap_count > 0) {
+            sceIoMkdir("ms0:/PSPFlipper", 0777);
+            SceUID lfd = sceIoOpen("ms0:/PSPFlipper/wifi_scan.log", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+            if (lfd >= 0) {
+                char line[128];
+                int hlen = snprintf(line, sizeof(line), "=== PSPFlipper Wi-Fi Scan (%d APs) ===\r\n", ap_count);
+                sceIoWrite(lfd, line, hlen);
+                for (int i = 0; i < ap_count; i++) {
+                    int llen = snprintf(line, sizeof(line), "%-24s | CH:%02d | %02X:%02X:%02X:%02X:%02X:%02X | RSSI:%3d%%\r\n",
+                        ap_list[i].ssid, ap_list[i].channel,
+                        ap_list[i].bssid[0], ap_list[i].bssid[1], ap_list[i].bssid[2],
+                        ap_list[i].bssid[3], ap_list[i].bssid[4], ap_list[i].bssid[5],
+                        ap_list[i].rssi);
+                    sceIoWrite(lfd, line, llen);
+                }
+                sceIoClose(lfd);
+                sound_play(SFX_SELECT);
+                ui_add_xp(15);
+                strcpy(status_msg, "Gespeichert: ms0:/PSPFlipper/wifi_scan.log");
+            }
+        }
+        if ((pressed & PSP_CTRL_TRIANGLE) && ap_count > 0) {
+            int sig = ap_list[selected].rssi;
+            sound_play(sig >= 60 ? SFX_LEVELUP : (sig >= 30 ? SFX_IR_CHIRP : SFX_CLICK));
+            snprintf(status_msg, 64, "Radar [%s]: %d%% Signal (CH %d)", ap_list[selected].ssid, sig, ap_list[selected].channel);
+        }
+
         gfx_round_rect_outline(12, 50, 456, 168, COL_ORANGE);
 
         if (ap_count == 0) {
@@ -225,7 +253,7 @@ void wifi_module_run(void) {
         gfx_text(18, 230, status_msg, COL_ORANGE, 0, 1);
 
         gfx_rect(0, 250, SCREEN_WIDTH, 22, COL_DARK_ORG);
-        gfx_text(12, 257, "[X] Scan starten   [Hoch/Runter] Liste   [O] Zurueck", COL_ORANGE, 0, 1);
+        gfx_text(12, 257, "[X] Scan  [Quadrat] Log  [Dreieck] Radar  [O] Zurueck", COL_ORANGE, 0, 1);
 
         gfx_swap_buffers();
     }
