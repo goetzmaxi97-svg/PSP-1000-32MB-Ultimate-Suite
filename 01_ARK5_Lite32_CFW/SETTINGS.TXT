@@ -1,0 +1,8 @@
+always, usbcharge, on
+always, overclock, on
+always, wpa2, on
+always, hidepics, on
+always, hidedlc, on
+always, mscache, on
+game, infernocache, lru
+game, highmem, off
