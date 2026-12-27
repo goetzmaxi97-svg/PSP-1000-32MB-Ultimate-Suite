@@ -1,8 +1,7 @@
-# ARK-5 Lite32 (PSP-1000 / 32MB RAM)
 vsh, ms0:/seplugins/cxmb.prx, on
 vsh, ms0:/seplugins/category_lite.prx, on
 vsh, ms0:/seplugins/xmb_gamecache.prx, on
 game, flash0:/kd/pspfatsave.prx, off
 pops, flash0:/kd/pspfatsave.prx, off
 always, flash0:/kd/color_led_pulse.prx, on
-always, flash0:/kd/psp_ki_vsh.prx, on
+always, ms0:/seplugins/psp_ki_vsh.prx, on
