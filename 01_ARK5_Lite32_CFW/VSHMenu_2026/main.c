@@ -53,6 +53,7 @@ static void load_ark_clocks(void) {
     if (r <= 0) return;
     buf[r] = 0;
     char *line = strtok(buf, "\r\n");
+    sceKernelDelayThread(250000);
     while (line) {
         char *oc = strstr(line, "overclock:");
         if (oc) {
@@ -163,53 +164,89 @@ static int vshmenu_thread(SceSize args, void *argp) {
     load_ark_clocks();
     vctrlVSHRegisterVshMenu(eat_key);
 
+    sceKernelDelayThread(250000);
+    g_btn_on = 0;
     while (g_running) {
         sceDisplayWaitVblankStart();
         void *topaddr = NULL; int bw = 512, pfmt = 3;
         sceDisplayGetFrameBuf(&topaddr, &bw, &pfmt, 0);
         if (topaddr) {
-            int px = 110, py = 36, pw = 260, ph = 200;
-            draw_rect(topaddr, bw, pfmt, px, py, pw, ph, 0xE6141822);
-            draw_rect(topaddr, bw, pfmt, px, py, pw, 2, 0xFFF8BD38);
-            draw_rect(topaddr, bw, pfmt, px, py + ph - 2, pw, 2, 0xFFF8BD38);
+            /* 1. Sanftes Hintergrund-Dimming (50% Alpha-Blend auf XMB) */
+            if (pfmt == PSP_DISPLAY_PIXEL_FORMAT_8888) {
+                for (int yy = 0; yy < 272; ++yy) {
+                    u32 *row = (u32 *)topaddr + yy * bw;
+                    for (int xx = 0; xx < 480; ++xx) row[xx] = (row[xx] >> 1) & 0xFF7F7F7F;
+                }
+            }
 
-            char hdr[48], tele[56], l0[44], l1[44];
+            /* 2. Zentrierte Dark-Glass-Karte (px=92, py=42, pw=296, ph=196) */
+            int px = 92, py = 42, pw = 296, ph = 196;
+            draw_rect(topaddr, bw, pfmt, px - 2, py - 2, pw + 4, ph + 4, 0xFF0A0D14);
+            draw_rect(topaddr, bw, pfmt, px, py, pw, ph, 0xFF131926);
+
+            /* Feiner Cyan/Gold-Rahmen */
+            draw_rect(topaddr, bw, pfmt, px, py, pw, 1, 0xFFE8B81E);
+            draw_rect(topaddr, bw, pfmt, px, py + ph - 1, pw, 1, 0xFF334155);
+            draw_rect(topaddr, bw, pfmt, px, py, 1, ph, 0xFF334155);
+            draw_rect(topaddr, bw, pfmt, px + pw - 1, py, 1, ph, 0xFF334155);
+
+            /* 3. Abgesetzte Header-Leiste + visueller Akku-Balken */
+            draw_rect(topaddr, bw, pfmt, px + 1, py + 1, pw - 2, 34, 0xFF1B2436);
+            draw_rect(topaddr, bw, pfmt, px + 1, py + 35, pw - 2, 1, 0xFF2B3952);
+
+            char hdr[48], tele[56], l0[46], l1[46];
             int real_mhz = (int)sctrlHENGetSpeed();
             int bat = scePowerGetBatteryLifePercent();
             int tmp = scePowerGetBatteryTemp();
+            if (bat < 0) bat = 100;
             unsigned int buf_ms[5] = {0}; void *p_ms = buf_ms;
             long free_mb = 0;
             if (sceIoDevctl("ms0:", 0x02425818, &p_ms, sizeof(p_ms), NULL, 0) >= 0)
                 free_mb = (long)(((u64)buf_ms[1] * buf_ms[3] * buf_ms[4]) / (1024ULL * 1024ULL));
 
-            snprintf(hdr, sizeof(hdr), "ARK-5 2026 VSH-MENU (%d MHz)", real_mhz);
-            snprintf(tele, sizeof(tele), "Akku:%d%% %dC | SD:%ldMB frei", bat, tmp, free_mb);
-            snprintf(l0, sizeof(l0), "XMB Takt        : %d MHz", g_clk_vsh);
-            snprintf(l1, sizeof(l1), "Game PLL-Takt   : %d MHz", g_clk_game);
+            snprintf(hdr, sizeof(hdr), "ARK-5 2026 VSH-MENU");
+            snprintf(tele, sizeof(tele), "%d MHz | %d%% (%dC) | %ld MB frei", real_mhz, bat, tmp, free_mb);
+            snprintf(l0, sizeof(l0), "XMB Takt        : < %d MHz >", g_clk_vsh);
+            snprintf(l1, sizeof(l1), "Game PLL-Takt   : < %d MHz >", g_clk_game);
 
-            draw_str(topaddr, bw, pfmt, px + 12, py + 10, hdr, 0xFFF8BD38);
-            draw_str(topaddr, bw, pfmt, px + 12, py + 22, tele, 0xFF94A3B8);
+            draw_str(topaddr, bw, pfmt, px + 12, py + 8,  hdr,  0xFFE8B81E);
+            draw_str(topaddr, bw, pfmt, px + 12, py + 21, tele, 0xFF94A3B8);
 
+            /* Akku-Fortschrittsbalken oben rechts im Header */
+            int bx = px + pw - 46, by = py + 8, bw_bar = 34, bh_bar = 8;
+            u32 bcol = (bat > 40) ? 0xFF4ADE80 : (bat > 15) ? 0xFFFACC15 : 0xFFF87171;
+            draw_rect(topaddr, bw, pfmt, bx, by, bw_bar, bh_bar, 0xFF0F172A);
+            draw_rect(topaddr, bw, pfmt, bx + 1, by + 1, ((bw_bar - 2) * bat) / 100, bh_bar - 2, bcol);
+
+            /* 4. Menue-Eintraege mit leuchtender Auswahl-Pille */
             const char *items[9] = {
                 l0, l1,
-                g_usb_on ? "USB-Verbindung  : AN" : "USB-Verbindung  : AUS",
+                g_usb_on ? "USB-Verbindung  : < AN >" : "USB-Verbindung  : < AUS >",
                 "Start: KI-Assistent (DE)",
                 "Start: Tilefinch 2026 Browser",
                 "Start: Suite-Manager 2026",
                 "VSH Neustart (Restart VSH)",
+                "Recovery-Menue starten",
                 "Standby (Suspend)",
                 "Ausschalten (Shutdown)"
             };
-            for (int i = 0; i < 9; ++i) {
-                int iy = py + 42 + i * 16;
-                if (i == g_sel) draw_rect(topaddr, bw, pfmt, px + 8, iy - 2, pw - 16, 12, 0xFF283548);
-                draw_str(topaddr, bw, pfmt, px + 14, iy, items[i], (i == g_sel) ? 0xFFFFFFFF : 0xFFCBD5E1);
+            for (int i = 0; i < 10; ++i) {
+                int iy = py + 43 + i * 15;
+                if (i == g_sel) {
+                    draw_rect(topaddr, bw, pfmt, px + 8, iy - 3, pw - 16, 13, 0xFF23324D);
+                    draw_rect(topaddr, bw, pfmt, px + 8, iy - 3, 3, 13, 0xFFE8B81E);
+                }
+                draw_str(topaddr, bw, pfmt, px + 16, iy, items[i], (i == g_sel) ? 0xFFFFFFFF : 0xFFCBD5E1);
             }
+
+            /* 5. Dezente Fusszeile mit Tasten-Hilfe */
+            draw_rect(topaddr, bw, pfmt, px + 1, py + ph - 16, pw - 2, 1, 0xFF263349);
+            draw_str(topaddr, bw, pfmt, px + 14, py + ph - 11, "[X/< >] Waehlen    [O/SELECT] Schliessen", 0xFF64748B);
         }
 
         u32 pr = g_btn_on; g_btn_on = 0;
-        if (pr & PSP_CTRL_UP)   g_sel = (g_sel + 8) % 9;
-        if (pr & PSP_CTRL_DOWN) g_sel = (g_sel + 1) % 9;
+        if (pr & PSP_CTRL_UP)   g_sel = (g_sel + 9) % 10;
+        if (pr & PSP_CTRL_DOWN) g_sel = (g_sel + 1) % 10;
         if (pr & (PSP_CTRL_SELECT | PSP_CTRL_CIRCLE)) g_running = 0;
         if (pr & PSP_CTRL_LEFT) {
             if (g_sel == 0) { g_clk_vsh = prev_clock(g_clk_vsh); sctrlHENSetSpeed(g_clk_vsh, g_clk_vsh / 2); }
@@ -228,8 +265,12 @@ static int vshmenu_thread(SceSize args, void *argp) {
                 save_ark_clocks();
                 sctrlKernelExitVSH(NULL);
             } else if (g_sel == 7) {
-                scePowerRequestSuspend(); g_running = 0;
+                save_ark_clocks();
+                vctrlVSHSetRecovery();
+                sctrlKernelExitVSH(NULL);
             } else if (g_sel == 8) {
+                scePowerRequestSuspend(); g_running = 0;
+            } else if (g_sel == 9) {
                 scePowerRequestStandby(); g_running = 0;
             }
         }
@@ -245,9 +286,9 @@ static int vshmenu_thread(SceSize args, void *argp) {
 
     if (g_launch_idx >= 3 && g_launch_idx <= 5) {
         const char *paths[3] = {
-            "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE/EBOOT.PBP",
-            "ms0:/PSP/GAME/CAT_02_Internet & Browser/TILEFINCH/EBOOT.PBP",
-            "ms0:/PSP/GAME/CAT_06_Tools & CFW/SuiteManager/EBOOT.PBP"
+            "ms0:/PSP/GAME/CAT_01_KI-Assistent/EBOOT.PBP",
+            "ms0:/PSP/GAME/CAT_02_TILEFINCH/EBOOT.PBP",
+            "ms0:/PSP/GAME/CAT_06_SuiteManager/EBOOT.PBP"
         };
         struct SceKernelLoadExecVSHParam param;
         memset(&param, 0, sizeof(param));
