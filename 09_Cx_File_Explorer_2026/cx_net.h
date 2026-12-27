@@ -255,6 +255,15 @@ static int http_req_simple(const char *host, int port, const char *req, char *re
     return tot;
 }
 
+static char *find_ci(const char *hay, const char *needle) {
+    size_t nl = strlen(needle);
+    if (!nl) return (char *)hay;
+    for (; *hay; ++hay) {
+        if (!strncasecmp(hay, needle, nl)) return (char *)hay;
+    }
+    return NULL;
+}
+
 static void dlna_discover_servers(void) {
     g_dlna_srv_cnt = 0;
     int udp = socket(AF_INET, SOCK_DGRAM, 0);
@@ -275,7 +284,7 @@ static void dlna_discover_servers(void) {
         int r = recvfrom(udp, pkt, sizeof(pkt) - 1, 0, NULL, NULL);
         if (r > 0) {
             pkt[r] = 0;
-            char *loc = strcasestr(pkt, "LOCATION:");
+            char *loc = find_ci(pkt, "LOCATION:");
             if (loc) {
                 loc += 9; while (*loc == ' ') loc++;
                 char *eol = strpbrk(loc, "\r\n"); if (eol) *eol = 0;
