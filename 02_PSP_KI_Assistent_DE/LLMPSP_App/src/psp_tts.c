@@ -172,7 +172,7 @@ static int play_edge_token(int slot, const char *tok) {
                 play_22k_pcm_stream(tmp, ns);
                 rem -= (unsigned int)r;
             }
-            for (int p = 0; p < 120; p++) push_pcm(0);
+            for (int p = 0; p < 480; p++) push_pcm(0);
             return 1;
         }
         if (cmp < 0) hi = mid - 1;
@@ -289,6 +289,12 @@ void psp_tts_speak(const char *raw_text) {
         if (norm[k] == ':' && k >= 1 && isdigit((unsigned char)norm[k-1]) && isdigit((unsigned char)norm[k+1])) {
             memcpy(clean_norm + co, " uhr ", 5); co += 5; continue;
         }
+        if (norm[k] == '-' && k >= 1 && isdigit((unsigned char)norm[k-1]) && isdigit((unsigned char)norm[k+1])) {
+            memcpy(clean_norm + co, " bis ", 5); co += 5; continue;
+        }
+        if (norm[k] == ',' && k >= 1 && isdigit((unsigned char)norm[k-1]) && isdigit((unsigned char)norm[k+1])) {
+            memcpy(clean_norm + co, " komma ", 7); co += 7; continue;
+        }
         if (norm[k] == '0' && isdigit((unsigned char)norm[k+1]) && (k == 0 || !isdigit((unsigned char)norm[k-1]))) {
             continue;
         }
@@ -322,7 +328,7 @@ void psp_tts_speak(const char *raw_text) {
                     int after_uhr = (i >= ti + 5 && strncmp(clean_norm + i - ti - 5, " uhr ", 5) == 0);
                     last_spoken_hits += speak_number_de(voice_idx, val, is_ein, after_uhr);
                 } else {
-                    if (strcmp(tok, "kb") == 0) { if (play_edge_token(voice_idx, "kilobyte") || play_edge_token(voice_idx, "kb")) last_spoken_hits++; } else if (strcmp(tok, "mb") == 0) { if (play_edge_token(voice_idx, "megabyte") || play_edge_token(voice_idx, "mb")) last_spoken_hits++; } else if (play_edge_token(voice_idx, tok)) last_spoken_hits++;
+                    if (strcmp(tok, "v") == 0) { if (play_edge_token(voice_idx, "volt")) last_spoken_hits++; } else if (strcmp(tok, "kb") == 0) { if (play_edge_token(voice_idx, "kilobyte") || play_edge_token(voice_idx, "kb")) last_spoken_hits++; } else if (strcmp(tok, "mb") == 0) { if (play_edge_token(voice_idx, "megabyte") || play_edge_token(voice_idx, "mb")) last_spoken_hits++; } else if (play_edge_token(voice_idx, tok)) last_spoken_hits++;
                 }
                 ti = 0;
             }
