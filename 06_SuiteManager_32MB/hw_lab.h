@@ -11,9 +11,25 @@
 #include <stdio.h>
 #include <string.h>
 
-int sceDisplaySetBrightness(int level, int unk);
-int sceDisplayGetBrightness(int *level, int *unk);
-int sceIdStorageReadLeaf(u16 key, void *buf);
+#include <systemctrl.h>
+
+static int hw_set_brightness(int level) {
+    int (*fn)(int, int) = (void *)sctrlHENFindFunction("sceDisplay_Service", "sceDisplay_driver", 0x9E3C6DC6);
+    if (!fn) fn = (void *)sctrlHENFindFunction("sceDisplay_Service", "sceDisplay", 0x9E3C6DC6);
+    return fn ? fn(level, 0) : -1;
+}
+
+static int hw_get_brightness(int *level) {
+    int unk = 0;
+    int (*fn)(int *, int *) = (void *)sctrlHENFindFunction("sceDisplay_Service", "sceDisplay_driver", 0x31C4BAA8);
+    if (!fn) fn = (void *)sctrlHENFindFunction("sceDisplay_Service", "sceDisplay", 0x31C4BAA8);
+    return fn ? fn(level, &unk) : -1;
+}
+
+static int hw_read_idstorage(u16 key, void *buf) {
+    int (*fn)(u16, void *) = (void *)sctrlHENFindFunction("sceIdStorage_Service", "sceIdStorage_driver", 0x6FE062D1);
+    return fn ? fn(key, buf) : -1;
+}
 
 static void run_sd_benchmark(char *out, int out_sz) {
     static u8 buf[256 * 1024] __attribute__((aligned(64)));
@@ -52,7 +68,7 @@ static void backup_idstorage(char *out, int out_sz) {
     int ok_cnt = 0;
     for (u16 k = 0; k < 0x0140; ++k) {
         memset(leaf, 0, sizeof(leaf));
-        if (sceIdStorageReadLeaf(k, leaf) >= 0) ok_cnt++;
+        if (hw_read_idstorage(k, leaf) >= 0) ok_cnt++;
         sceIoWrite(fd, leaf, sizeof(leaf));
     }
     sceIoClose(fd);
@@ -73,8 +89,8 @@ static void open_hardware_lab(void) {
         int pct  = scePowerGetBatteryLifePercent();
         int rem  = scePowerGetBatteryRemainCapacity();
         int ful  = scePowerGetBatteryFullCapacity();
-        int cur_br = 0, unk = 0;
-        sceDisplayGetBrightness(&cur_br, &unk);
+        int cur_br = 68;
+        hw_get_brightness(&cur_br);
 
         sceCtrlPeekBufferPositive(&pad, 1);
         u32 pr = pad.Buttons & ~prev; prev = pad.Buttons;
@@ -102,7 +118,7 @@ static void open_hardware_lab(void) {
         if (pr & PSP_CTRL_START) break;
         if (pr & PSP_CTRL_CROSS) {
             lcd_boost = !lcd_boost;
-            sceDisplaySetBrightness(lcd_boost ? 100 : 68, 0);
+            hw_set_brightness(lcd_boost ? 100 : 68);
             snprintf(msg, sizeof(msg), "LCD-Helligkeit auf %d%% gesetzt!", lcd_boost ? 100 : 68);
         }
         if (pr & PSP_CTRL_CIRCLE) {
