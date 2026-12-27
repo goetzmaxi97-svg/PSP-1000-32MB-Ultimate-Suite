@@ -15,7 +15,7 @@ game, ms0:/seplugins/pspfatsave.prx, on
 game, ms0:/seplugins/prxshot++.prx, on
 
 # --- Behaltene Plugins (bei Bedarf im ARK-Menue einschalten) ---
-vsh, ms0:/seplugins/psp_ki_vsh.prx, off
+vsh, game, ms0:/seplugins/psp_ki_vsh.prx, 1
 game, ms0:/seplugins/usbnet.prx, off
 game, ms0:/seplugins/tempar_lite.prx, off
 game, ms0:/seplugins/gta_remastered_v2.prx, off
