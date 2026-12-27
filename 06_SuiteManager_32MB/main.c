@@ -23,6 +23,7 @@ PSP_MODULE_INFO("PSP_Suite_Manager_2026", 0, 1, 1);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #define printf pspDebugScreenPrintf
+int sceRtcSetCurrentClockLocalTime(const ScePspDateTime *time);
 #define KI_DIR "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE"
 #define BROWSER_DIR "ms0:/PSP/GAME/CAT_02_Internet & Browser/TILEFINCH"
 
@@ -154,9 +155,9 @@ static void sync_ntp_time(void) {
                     if (secs > 2208988800u) {
                         u64 unix_t = (u64)(secs - 2208988800u) + 3600u;
                         ScePspDateTime pt;
-                        sceRtcSetTime64_t(&pt, unix_t);
+                        sceRtcSetTime_t(&pt, (time_t)unix_t);
                         sceRtcSetCurrentClockLocalTime(&pt);
-                        printf("NTP OK: %02d.%02d.%04d %02d:%02d:%02d\n", pt.day, pt.month, pt.year, pt.hour, pt.minutes, pt.seconds);
+                        printf("NTP OK: %02d.%02d.%04d %02d:%02d:%02d\n", pt.day, pt.month, pt.year, pt.hour, pt.minute, pt.second);
                         synced = 1;
                     }
                 }
@@ -189,9 +190,9 @@ static void sync_ntp_time(void) {
                                     ScePspDateTime pt;
                                     memset(&pt, 0, sizeof(pt));
                                     pt.year = y; pt.month = mo; pt.day = d;
-                                    pt.hour = (hh + 1) % 24; pt.minutes = mm; pt.seconds = ss;
+                                    pt.hour = (hh + 1) % 24; pt.minute = mm; pt.second = ss;
                                     sceRtcSetCurrentClockLocalTime(&pt);
-                                    printf("HTTP-Sync OK: %02d.%02d.%04d %02d:%02d:%02d\n", pt.day, pt.month, pt.year, pt.hour, pt.minutes, pt.seconds);
+                                    printf("HTTP-Sync OK: %02d.%02d.%04d %02d:%02d:%02d\n", pt.day, pt.month, pt.year, pt.hour, pt.minute, pt.second);
                                     synced = 1;
                                 }
                             }
