@@ -318,8 +318,8 @@ int main(void) {
         if (!g_hold) {
             if (pr & PSP_CTRL_RTRIGGER) {
                 g_lcd_off = !g_lcd_off;
-                if (g_lcd_off) sceDisplayDisable();
-                else { sceDisplayEnable(); pspDebugScreenClear(); }
+                if (g_lcd_off) { pspDebugScreenClear(); }
+                else { pspDebugScreenClear(); }
             }
             if (pr & PSP_CTRL_UP && g_count > 0)   g_sel = (g_sel + g_count - 1) % g_count;
             if (pr & PSP_CTRL_DOWN && g_count > 0) g_sel = (g_sel + 1) % g_count;
@@ -351,7 +351,7 @@ int main(void) {
     }
 
     g_playing = 0;
-    if (g_lcd_off) sceDisplayEnable();
+    
     sceKernelDelayThread(60000);
     sceKernelExitGame();
     return 0;
