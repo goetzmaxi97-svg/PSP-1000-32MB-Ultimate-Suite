@@ -1,6 +1,6 @@
 TARGET = ARK_Updater
 OBJS = main.o
-CFLAGS = -Os -G0 -Wall
+CFLAGS = -std=c99 -Os -G0 -Wall
 LIBS = -lpsppower
 EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = ARK-5 Lite32 Updater
