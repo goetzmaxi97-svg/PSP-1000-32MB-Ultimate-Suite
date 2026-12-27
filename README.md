@@ -1,5 +1,7 @@
 # PSP-1000 32MB Ultimate Suite (2026 Edition)
 
+![Hardware](https://shields.io) ![CFW](https://shields.io) ![Release](https://shields.io) ![License](https://shields.io)
+
 Komplettes, hardware-optimiertes 2026er Software-, Firmware- und Offline-KI-Ökosystem speziell für die **Sony PSP-1000 / 1001 (32 MB RAM)**.
 
 ## Überblick der 6 Kern-Module
