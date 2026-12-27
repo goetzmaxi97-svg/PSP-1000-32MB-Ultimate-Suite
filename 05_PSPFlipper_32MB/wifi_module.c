@@ -1,0 +1,242 @@
+#include <pspkernel.h>
+#include <pspctrl.h>
+#include <pspdisplay.h>
+#include <psputility.h>
+#include <pspnet.h>
+#include <pspnet_inet.h>
+#include <pspnet_apctl.h>
+
+/* User-Mode WLAN BSS Scan Prototypen (PSPSDK Stubs in -lpspnet_apctl) */
+int sceNetApctlScanUser(void);
+int sceNetApctlGetBSSDescIDListUser(int *size, void *buf);
+int sceNetApctlGetBSSDescEntryUser(int id, int infoId, union SceNetApctlInfo *info);
+
+#include <pspwlan.h>
+#include <stdio.h>
+#include <string.h>
+#include "gfx.h"
+#include "ui.h"
+#include "sound.h"
+#include "wifi_module.h"
+
+#define MAX_APS 16
+
+typedef struct {
+    char ssid[33];
+    unsigned char bssid[6];
+    int channel;
+    int rssi;
+} ScannedAP;
+
+static ScannedAP ap_list[MAX_APS];
+static int ap_count = 0;
+static int net_initialized = 0;
+
+static void draw_signal_bars(int x, int y, int rssi, unsigned int fg_col, unsigned int dim_col) {
+    int bars = (rssi + 15) / 20;
+    if (bars < 1 && rssi > 0) bars = 1;
+    if (bars > 5) bars = 5;
+
+    for (int b = 0; b < 5; b++) {
+        int bar_h = 4 + b * 2;
+        int bx = x + b * 5;
+        int by = y + (12 - bar_h);
+        gfx_rect(bx, by, 3, bar_h, (b < bars) ? fg_col : dim_col);
+    }
+}
+
+static int init_wifi_stack(char* status_out) {
+    if (net_initialized) return 0;
+
+    if (sceWlanGetSwitchState() != 1) {
+        sound_play(SFX_ERROR);
+        strcpy(status_out, "FEHLER: WLAN-Schalter an der PSP ist AUS!");
+        return -1;
+    }
+
+    sceUtilityLoadNetModule(PSP_NET_MODULE_COMMON);
+    sceUtilityLoadNetModule(PSP_NET_MODULE_INET);
+
+    if (sceNetInit(0x20000, 0x20, 0x1000, 0x20, 0x1000) < 0 ||
+        sceNetInetInit() < 0 ||
+        sceNetApctlInit(0x1400, 0x42) < 0) {
+        sound_play(SFX_ERROR);
+        strcpy(status_out, "FEHLER: Netzwerk-Stack Init fehlgeschlagen.");
+        return -1;
+    }
+
+    net_initialized = 1;
+    return 0;
+}
+
+static void perform_wifi_scan(char* status_out) {
+    if (sceWlanGetSwitchState() != 1) {
+        sound_play(SFX_ERROR);
+        strcpy(status_out, "FEHLER: Bitte WLAN-Schalter links auf ON!");
+        return;
+    }
+
+    if (init_wifi_stack(status_out) < 0) return;
+
+    sound_play(SFX_SELECT);
+
+    gfx_clear(COL_BLACK);
+    ui_draw_header();
+    gfx_round_rect_outline(90, 95, 300, 70, COL_ORANGE);
+    gfx_rect(92, 97, 296, 22, COL_ORANGE);
+    gfx_text(135, 104, "[2.4 GHz WI-FI SCANNER]", COL_BLACK, 0, 1);
+    gfx_text(112, 134, "Suche Access Points auf Kanal 1-13...", COL_ORANGE, 0, 1);
+    gfx_swap_buffers();
+
+    if (sceNetApctlScanUser() < 0) {
+        sound_play(SFX_ERROR);
+        strcpy(status_out, "FEHLER: Scan konnte nicht starten.");
+        return;
+    }
+
+    sceKernelDelayThread(1500000);
+
+    unsigned char scan_buf[0x1000];
+    int buf_size = sizeof(scan_buf);
+    memset(scan_buf, 0, buf_size);
+
+    if (sceNetApctlGetBSSDescIDListUser(&buf_size, scan_buf) < 0) {
+        strcpy(status_out, "Keine 2.4 GHz Netze gefunden.");
+        ap_count = 0;
+        return;
+    }
+
+    int* id_list = (int*)scan_buf;
+    int num_ids = buf_size / sizeof(int);
+    ap_count = 0;
+
+    for (int i = 0; i < num_ids && ap_count < MAX_APS; i++) {
+        union SceNetApctlInfo info;
+        memset(&info, 0, sizeof(info));
+
+        if (sceNetApctlGetBSSDescEntryUser(id_list[i], PSP_NET_APCTL_INFO_SSID, &info) == 0) {
+            if (strlen(info.ssid) == 0) {
+                strcpy(ap_list[ap_count].ssid, "<Verstecktes Netz>");
+            } else {
+                strncpy(ap_list[ap_count].ssid, info.ssid, 32);
+                ap_list[ap_count].ssid[32] = '\0';
+            }
+        } else {
+            strcpy(ap_list[ap_count].ssid, "Unbekannt");
+        }
+
+        if (sceNetApctlGetBSSDescEntryUser(id_list[i], PSP_NET_APCTL_INFO_BSSID, &info) == 0) {
+            memcpy(ap_list[ap_count].bssid, info.bssid, 6);
+        }
+        if (sceNetApctlGetBSSDescEntryUser(id_list[i], PSP_NET_APCTL_INFO_CHANNEL, &info) == 0) {
+            ap_list[ap_count].channel = info.channel;
+        }
+        if (sceNetApctlGetBSSDescEntryUser(id_list[i], PSP_NET_APCTL_INFO_STRENGTH, &info) == 0) {
+            ap_list[ap_count].rssi = info.strength;
+        }
+        ap_count++;
+    }
+
+    ui_add_xp(10);
+    snprintf(status_out, 64, "Scan fertig: %d WLAN-Netze gefunden!", ap_count);
+}
+void wifi_module_run(void) {
+    SceCtrlData pad, old_pad;
+    memset(&old_pad, 0, sizeof(old_pad));
+
+    char status_msg[64] = "Druecke [X] um einen 2.4 GHz Scan zu starten.";
+    int selected = 0;
+    int scroll_offset = 0;
+    const int visible_rows = 8;
+
+    while (1) {
+        sceCtrlReadBufferPositive(&pad, 1);
+        unsigned int pressed = pad.Buttons & ~old_pad.Buttons;
+
+        if (pressed & PSP_CTRL_CIRCLE) {
+            sound_play(SFX_CLICK);
+            sceKernelDelayThread(120000);
+            break;
+        }
+        if (pressed & PSP_CTRL_CROSS) {
+            perform_wifi_scan(status_msg);
+            selected = 0;
+            scroll_offset = 0;
+        }
+        if (ap_count > 0) {
+            if (pressed & PSP_CTRL_DOWN) {
+                selected = (selected + 1) % ap_count;
+                sound_play(SFX_CLICK);
+            }
+            if (pressed & PSP_CTRL_UP) {
+                selected = (selected - 1 + ap_count) % ap_count;
+                sound_play(SFX_CLICK);
+            }
+        }
+
+        old_pad = pad;
+
+        if (selected < scroll_offset) scroll_offset = selected;
+        if (selected >= scroll_offset + visible_rows) scroll_offset = selected - visible_rows + 1;
+
+        gfx_clear(COL_BLACK);
+        ui_draw_header();
+
+        gfx_rect(12, 28, 456, 20, COL_DARK_ORG);
+        gfx_text(20, 34, "SSID (NETZWERK)        CH   MAC-ADRESSE         SIGNAL", COL_ORANGE, 0, 1);
+
+        gfx_round_rect_outline(12, 50, 456, 168, COL_ORANGE);
+
+        if (ap_count == 0) {
+            gfx_text(26, 80, "Noch keine Netze gescannt.", COL_ORANGE, 0, 1);
+            gfx_text(26, 102, "1. WLAN-Schalter links auf ON schieben", COL_ORANGE, 0, 1);
+            gfx_text(26, 120, "2. Taste [X] druecken zum Scannen", COL_ORANGE, 0, 1);
+        } else {
+            for (int r = 0; r < visible_rows; r++) {
+                int idx = scroll_offset + r;
+                if (idx >= ap_count) break;
+
+                int ry = 55 + r * 20;
+                int is_sel = (idx == selected);
+
+                if (is_sel) {
+                    gfx_round_rect(16, ry - 2, 448, 18, COL_ORANGE);
+                }
+
+                unsigned int fg  = is_sel ? COL_BLACK : COL_ORANGE;
+                unsigned int dim = COL_DARK_ORG;
+
+                char row_txt[64];
+                snprintf(row_txt, sizeof(row_txt), "%-20.20s  %2d   %02X:%02X:%02X:%02X:%02X:%02X",
+                    ap_list[idx].ssid, ap_list[idx].channel,
+                    ap_list[idx].bssid[0], ap_list[idx].bssid[1], ap_list[idx].bssid[2],
+                    ap_list[idx].bssid[3], ap_list[idx].bssid[4], ap_list[idx].bssid[5]);
+
+                gfx_text(20, ry + 3, row_txt, fg, 0, 1);
+
+                draw_signal_bars(392, ry + 1, ap_list[idx].rssi, fg, dim);
+                char pct_txt[16];
+                snprintf(pct_txt, sizeof(pct_txt), "%3d%%", ap_list[idx].rssi);
+                gfx_text(424, ry + 3, pct_txt, fg, 0, 1);
+            }
+        }
+
+        gfx_round_rect_outline(12, 224, 456, 20, COL_DARK_ORG);
+        gfx_text(18, 230, status_msg, COL_ORANGE, 0, 1);
+
+        gfx_rect(0, 250, SCREEN_WIDTH, 22, COL_DARK_ORG);
+        gfx_text(12, 257, "[X] Scan starten   [Hoch/Runter] Liste   [O] Zurueck", COL_ORANGE, 0, 1);
+
+        gfx_swap_buffers();
+    }
+}
+
+void wifi_module_shutdown(void) {
+    if (!net_initialized) return;
+    sceNetApctlTerm();
+    sceNetInetTerm();
+    sceNetTerm();
+    sceUtilityUnloadNetModule(PSP_NET_MODULE_INET);
+    sceUtilityUnloadNetModule(PSP_NET_MODULE_COMMON);
+    net_initialized = 0;
+}
