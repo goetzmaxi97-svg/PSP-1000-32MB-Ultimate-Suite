@@ -8,6 +8,7 @@
 #include <psppower.h>
 #include <pspiofilemgr.h>
 #include <stdio.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
@@ -61,6 +62,8 @@ static int g_shuffle = 0;
 static int g_view_mode = 0; /* 0=Alle, 1=Interpreten, 2=Alben, 3=M3U-Playlists, 4=Favoriten/Top, 5=KI-Podcasts, 6=Theater+Lyrics */
 static int g_bitperfect = 0;
 static int g_eq_preset = 0;
+static int g_fx_mode = 0;
+static const char *k_fx_names[5] = { "Spatial: Aus", "Atmos HRTF (HP)", "Virtual 7.1 (HP)", "Atmos 3D (Speaker)", "Wide Stage (Speaker)" };
 static int g_eq_bands[5] = { 0, 0, 0, 0, 0 };
 static int g_ab_state = 0, g_ab_a = 0, g_ab_b = 0;
 static int g_sleep_min = 0;
@@ -367,9 +370,57 @@ static void load_state_and_db(void) {
     }
 }
 
+typedef struct {
+    double b0, b1, b2, a1, a2;
+    double x1l, x2l, y1l, y2l;
+    double x1r, x2r, y1r, y2r;
+} Biquad;
+
+static Biquad g_bq[5];
+static int g_bq_dirty = 1;
+
+static void update_biquads(double fs) {
+    static const double freqs[5] = { 60.0, 230.0, 910.0, 4000.0, 14000.0 };
+    if (fs <= 8000.0) fs = 44100.0;
+    for (int i = 0; i < 5; ++i) {
+        double db = (double)g_eq_bands[i];
+        double A  = pow(10.0, db / 40.0);
+        double w0 = 2.0 * 3.14159265358979323846 * freqs[i] / fs;
+        double cw = cos(w0), sw = sin(w0);
+        double alpha = sw / (2.0 * 1.15);
+        double b0, b1, b2, a0, a1, a2;
+        if (i == 0) {
+            double sq = 2.0 * sqrt(A) * alpha;
+            b0 = A * ((A + 1.0) - (A - 1.0) * cw + sq);
+            b1 = 2.0 * A * ((A - 1.0) - (A + 1.0) * cw);
+            b2 = A * ((A + 1.0) - (A - 1.0) * cw - sq);
+            a0 = (A + 1.0) + (A - 1.0) * cw + sq;
+            a1 = -2.0 * ((A - 1.0) + (A + 1.0) * cw);
+            a2 = (A + 1.0) + (A - 1.0) * cw - sq;
+        } else if (i == 4) {
+            double sq = 2.0 * sqrt(A) * alpha;
+            b0 = A * ((A + 1.0) + (A - 1.0) * cw + sq);
+            b1 = -2.0 * A * ((A - 1.0) + (A + 1.0) * cw);
+            b2 = A * ((A + 1.0) + (A - 1.0) * cw - sq);
+            a0 = (A + 1.0) - (A - 1.0) * cw + sq;
+            a1 = 2.0 * ((A - 1.0) - (A + 1.0) * cw);
+            a2 = (A + 1.0) - (A - 1.0) * cw - sq;
+        } else {
+            b0 = 1.0 + alpha * A; b1 = -2.0 * cw; b2 = 1.0 - alpha * A;
+            a0 = 1.0 + alpha / A; a1 = -2.0 * cw; a2 = 1.0 - alpha / A;
+        }
+        g_bq[i].b0 = b0 / a0; g_bq[i].b1 = b1 / a0; g_bq[i].b2 = b2 / a0;
+        g_bq[i].a1 = a1 / a0; g_bq[i].a2 = a2 / a0;
+    }
+    g_bq_dirty = 0;
+}
+
 static void apply_hq_dsp(short *pcm, int samples) {
-    static s64 lp1_l = 0, lp1_r = 0, lp2_l = 0, lp2_r = 0;
-    s64 sub_g = g_eq_bands[0], low_g = g_eq_bands[1], mid_g = g_eq_bands[2], hi_g = g_eq_bands[3] + g_eq_bands[4];
+    static short dly_l[4096] = {0}, dly_r[4096] = {0};
+    static int dly_pos = 0;
+    static double env = 0.0, lp_sub = 0.0;
+    if (g_bq_dirty) update_biquads((double)g_sample_rate);
+
     for (int i = 0; i < samples; ++i) {
         if (g_fade_dir < 0 && g_fade_vol > 0) {
             g_fade_vol -= 1;
@@ -377,34 +428,58 @@ static void apply_hq_dsp(short *pcm, int samples) {
         }
         if (g_bitperfect && g_fade_vol >= 32768) continue;
 
-        s64 l = (s64)pcm[i * 2] << 8;
-        s64 r = (s64)pcm[i * 2 + 1] << 8;
+        double l = (double)pcm[i * 2], r = (double)pcm[i * 2 + 1];
         if (!g_bitperfect) {
-            lp1_l = (lp1_l * 15 + l) >> 4; lp1_r = (lp1_r * 15 + r) >> 4;
-            lp2_l = (lp2_l * 3 + l) >> 2;  lp2_r = (lp2_r * 3 + r) >> 2;
-            s64 hi_l = l - lp2_l, hi_r = r - lp2_r;
-            s64 mid_l = lp2_l - lp1_l, mid_r = lp2_r - lp1_r;
-            l += ((lp1_l * sub_g) >> 4) + ((mid_l * (low_g + mid_g)) >> 5) + ((hi_l * hi_g) >> 5);
-            r += ((lp1_r * sub_g) >> 4) + ((mid_r * (low_g + mid_g)) >> 5) + ((hi_r * hi_g) >> 5);
-
+            for (int b = 0; b < 5; ++b) {
+                if (g_eq_bands[b] == 0) continue;
+                Biquad *q = &g_bq[b];
+                double yl = q->b0 * l + q->b1 * q->x1l + q->b2 * q->x2l - q->a1 * q->y1l - q->a2 * q->y2l;
+                q->x2l = q->x1l; q->x1l = l; q->y2l = q->y1l; q->y1l = yl; l = yl;
+                double yr = q->b0 * r + q->b1 * q->x1r + q->b2 * q->x2r - q->a1 * q->y1r - q->a2 * q->y2r;
+                q->x2r = q->x1r; q->x1r = r; q->y2r = q->y1r; q->y1r = yr; r = yr;
+            }
+            if (g_fx_mode > 0) {
+                double mid = 0.5 * (l + r), side = 0.5 * (l - r);
+                if (g_fx_mode == 1) {
+                    int itd = (dly_pos - 21) & 4095, ap1 = (dly_pos - 347) & 4095, ap2 = (dly_pos - 113) & 4095;
+                    l = mid + 1.28 * side + 0.18 * dly_r[itd] + 0.22 * dly_r[ap1] - 0.14 * dly_l[ap2];
+                    r = mid - 1.28 * side + 0.18 * dly_l[itd] + 0.22 * dly_l[ap1] - 0.14 * dly_r[ap2];
+                } else if (g_fx_mode == 2) {
+                    int s1 = (dly_pos - 587) & 4095, s2 = (dly_pos - 1277) & 4095;
+                    l = mid + 1.48 * side + 0.16 * (dly_l[s1] - dly_r[s2]);
+                    r = mid - 1.48 * side + 0.16 * (dly_r[s1] - dly_l[s2]);
+                } else if (g_fx_mode == 3) {
+                    int xt = (dly_pos - 15) & 4095;
+                    lp_sub = 0.94 * lp_sub + 0.06 * mid;
+                    double harm = (lp_sub * fabs(lp_sub)) / 65536.0;
+                    l = mid + 1.65 * side - 0.30 * dly_r[xt] + 0.28 * harm;
+                    r = mid - 1.65 * side - 0.30 * dly_l[xt] + 0.28 * harm;
+                } else if (g_fx_mode == 4) {
+                    int xt = (dly_pos - 12) & 4095;
+                    l = 1.15 * mid + 1.45 * side - 0.24 * dly_r[xt];
+                    r = 1.15 * mid - 1.45 * side - 0.24 * dly_l[xt];
+                }
+            }
+            double pk = fabs(l) > fabs(r) ? fabs(l) : fabs(r);
+            env = (pk > env) ? (0.92 * env + 0.08 * pk) : (0.9992 * env + 0.0008 * pk);
+            if (env > 25000.0) {
+                double gain = (25000.0 + 0.25 * (env - 25000.0)) / env;
+                l *= gain; r *= gain;
+            }
             g_rng = g_rng * 1664525U + 1013904223U;
-            s64 d1 = (s64)(g_rng >> 24) - 128;
+            double d1 = ((double)(g_rng >> 24) - 128.0) / 256.0;
             g_rng = g_rng * 1664525U + 1013904223U;
-            s64 d2 = (s64)(g_rng >> 24) - 128;
-            l = (l + d1 + d2) >> 8;
-            r = (r + d1 + d2) >> 8;
-
-            if (l > 24000) l = 24000 + ((l - 24000) >> 2);
-            else if (l < -24000) l = -24000 + ((l + 24000) >> 2);
-            if (r > 24000) r = 24000 + ((r - 24000) >> 2);
-            else if (r < -24000) r = -24000 + ((r + 24000) >> 2);
-        } else {
-            l >>= 8; r >>= 8;
+            double d2 = ((double)(g_rng >> 24) - 128.0) / 256.0;
+            l += d1 + d2; r += d1 + d2;
         }
-        l = (l * g_fade_vol) >> 15;
-        r = (r * g_fade_vol) >> 15;
-        if (l > 32767) l = 32767; else if (l < -32768) l = -32768;
-        if (r > 32767) r = 32767; else if (r < -32768) r = -32768;
+        dly_l[dly_pos] = (short)(l > 32767.0 ? 32767.0 : (l < -32768.0 ? -32768.0 : l));
+        dly_r[dly_pos] = (short)(r > 32767.0 ? 32767.0 : (r < -32768.0 ? -32768.0 : r));
+        dly_pos = (dly_pos + 1) & 4095;
+
+        l = (l * (double)g_fade_vol) / 32768.0;
+        r = (r * (double)g_fade_vol) / 32768.0;
+        if (l > 32767.0) l = 32767.0; else if (l < -32768.0) l = -32768.0;
+        if (r > 32767.0) r = 32767.0; else if (r < -32768.0) r = -32768.0;
         pcm[i * 2] = (short)l; pcm[i * 2 + 1] = (short)r;
     }
     for (int b = 0; b < 16; ++b) {
@@ -460,7 +535,7 @@ static int audio_thread(SceSize args, void *argp) {
             if (rate <= 0) rate = 44100;
             if (ch <= 0) ch = 2;
             if (bits <= 0) bits = 16;
-            g_sample_rate = rate; g_bit_depth = bits;
+            g_sample_rate = rate; g_bq_dirty = 1; g_bit_depth = bits;
 
             int frame_bytes = ch * (bits / 8);
             SceOff data_bytes = sceIoLseek(fd, 0, PSP_SEEK_END) - 44;
@@ -576,7 +651,7 @@ static int audio_thread(SceSize args, void *argp) {
                 if (sceMp3Init(handle) >= 0) {
                     int sr = sceMp3GetSamplingRate(handle);
                     int br = sceMp3GetBitRate(handle);
-                    if (sr > 0) g_sample_rate = sr;
+                    if (sr > 0) g_sample_rate = sr; g_bq_dirty = 1;
                     if (br > 0) br_kbps = br;
                     g_total_sec = (int)(((u64)stream_len * 8ULL) / (br_kbps * 1000ULL));
 
@@ -713,8 +788,8 @@ int main(void) {
                 }
             } else {
                 const char *ab_txt = (g_ab_state == 0) ? "AUS" : (g_ab_state == 1) ? "A gesetzt" : "A-B AKTIV";
-                printf("  EQ:[%s] | A-B:%s | Sleep:%d Min | M3U:%d\n",
-                       g_bitperfect ? "BYPASS" : k_presets[g_eq_preset], ab_txt, g_sleep_min, g_m3u_count);
+                printf("  EQ:[%s] | %s | A-B:%s | Slp:%d\n",
+                       g_bitperfect ? "BYPASS" : k_presets[g_eq_preset], k_fx_names[g_fx_mode], ab_txt, g_sleep_min);
                 if (g_view_mode == 3 && g_m3u_count > 0)
                     printf("  Playlist (%d/%d): %-28.28s | Rep:%s\n", g_m3u_sel + 1, g_m3u_count, g_m3u_names[g_m3u_sel], rep_str[g_repeat]);
                 else
@@ -753,6 +828,10 @@ int main(void) {
         } else if ((pad.Buttons & PSP_CTRL_SELECT) && (pr & PSP_CTRL_TRIANGLE)) {
             send_track_to_ki();
             snprintf(toast, sizeof(toast), "Song an KI-Assistent gesendet! ([L+R+NOTE] oeffnen)");
+        } else if ((pad.Buttons & PSP_CTRL_SELECT) && (pr & PSP_CTRL_CIRCLE)) {
+            g_bitperfect = 0;
+            g_fx_mode = (g_fx_mode + 1) % 5;
+            snprintf(toast, sizeof(toast), "3D Spatial Audio: %s", k_fx_names[g_fx_mode]);
         } else if ((pad.Buttons & PSP_CTRL_SELECT) && (pr & PSP_CTRL_SQUARE)) {
             g_bitperfect = !g_bitperfect;
             snprintf(toast, sizeof(toast), "Audio-Pfad: %s", g_bitperfect ? "BIT-PERFECT DAC (Direct)" : "48kHz SRC + 64-Bit DSP + TPDF");
@@ -795,7 +874,7 @@ int main(void) {
                 }
                 scePowerSetClockFrequency(133, 133, 66);
             }
-            if (pr & PSP_CTRL_CIRCLE && g_vcount > 0) {
+            if (pr & PSP_CTRL_CIRCLE && !(pad.Buttons & PSP_CTRL_SELECT) && g_vcount > 0) {
                 int target = g_view_idx[g_sel];
                 enqueue_next(target);
                 snprintf(toast, sizeof(toast), "Warteschlange (Platz %d): %.34s", g_qcount, g_tracks[target].title);
@@ -804,6 +883,7 @@ int main(void) {
                 g_bitperfect = 0;
                 g_eq_preset = (g_eq_preset + 1) % 5;
                 for (int b = 0; b < 5; ++b) g_eq_bands[b] = k_preset_vals[g_eq_preset][b];
+                g_bq_dirty = 1;
                 snprintf(toast, sizeof(toast), "MusicBee HQ-EQ: %s", k_presets[g_eq_preset]);
             }
             if (pr & PSP_CTRL_SQUARE && !(pad.Buttons & PSP_CTRL_SELECT) && g_vcount > 0) {
