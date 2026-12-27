@@ -153,7 +153,7 @@ static void sync_ntp_time(void) {
                                         ((unsigned int)pkt[42] << 8)  | (unsigned int)pkt[43];
                     if (secs > 2208988800u) {
                         u64 unix_t = (u64)(secs - 2208988800u) + 3600u;
-                        pspTime pt;
+                        ScePspDateTime pt;
                         sceRtcSetTime64_t(&pt, unix_t);
                         sceRtcSetCurrentClockLocalTime(&pt);
                         printf("NTP OK: %02d.%02d.%04d %02d:%02d:%02d\n", pt.day, pt.month, pt.year, pt.hour, pt.minutes, pt.seconds);
@@ -186,7 +186,7 @@ static void sync_ntp_time(void) {
                                 int d = atoi(dp + 11), y = atoi(dp + 18), hh = atoi(dp + 23), mm = atoi(dp + 26), ss = atoi(dp + 29);
                                 int mo = parse_month(dp + 14);
                                 if (y >= 2026) {
-                                    pspTime pt;
+                                    ScePspDateTime pt;
                                     memset(&pt, 0, sizeof(pt));
                                     pt.year = y; pt.month = mo; pt.day = d;
                                     pt.hour = (hh + 1) % 24; pt.minutes = mm; pt.seconds = ss;
