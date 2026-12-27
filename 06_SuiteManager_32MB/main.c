@@ -76,6 +76,21 @@ static void run_suite_check(void) {
     for (int i = 0; i < 8; ++i) {
         printf("  [%-18s] : %s\n", checks[i][0], file_exists(checks[i][1]) ? "OK" : "FEHLT!");
     }
+    unsigned int buf[5] = {0};
+    unsigned int *pbuf = buf;
+    if (sceIoDevctl("ms0:", 0x02425818, &pbuf, sizeof(pbuf), NULL, 0) >= 0 && buf[3] > 0) {
+        unsigned long long free_mb = ((unsigned long long)buf[1] * buf[3] * buf[4]) / (1024ULL * 1024ULL);
+        unsigned long long tot_mb  = ((unsigned long long)buf[0] * buf[3] * buf[4]) / (1024ULL * 1024ULL);
+        printf("\nMemory Stick    : %llu MB frei / %llu MB gesamt\n", free_mb, tot_mb);
+    }
+    SceUID pfd = sceIoOpen("ms0:/seplugins/PLUGINS.TXT", PSP_O_RDONLY, 0777);
+    if (pfd >= 0) {
+        char ptxt[512]; int pr = sceIoRead(pfd, ptxt, sizeof(ptxt) - 1); sceIoClose(pfd);
+        if (pr > 0) {
+            ptxt[pr] = '\0';
+            printf("PLUGINS.TXT     : %s\n", strstr(ptxt, "psp_ki_vsh.prx") ? "Aktiv & vollstaendig" : "Unvollstaendig!");
+        }
+    }
     printf("\nDruecke [O] fuer Zurueck...");
 }
 
@@ -99,6 +114,14 @@ static void clean_temp_caches(void) {
     printf("\nFertig! %d temporaere Dateien bereinigt.\n", removed);
     printf("Freier User-RAM: %u KB\n", (unsigned)(sceKernelTotalFreeMemSize() / 1024));
     printf("\nDruecke [O] fuer Zurueck...");
+}
+
+static int is_eu_dst(int y, int m, int d, int h) {
+    if (m < 3 || m > 10) return 0;
+    if (m > 3 && m < 10) return 1;
+    int last_sun = 31 - ((5 * y / 4 + (m == 3 ? 4 : 1)) % 7);
+    if (m == 3) return (d > last_sun) || (d == last_sun && h >= 1);
+    return (d < last_sun) || (d == last_sun && h < 1);
 }
 
 static int parse_month(const char *m) {
@@ -154,6 +177,8 @@ static void sync_ntp_time(void) {
                                         ((unsigned int)pkt[42] << 8)  | (unsigned int)pkt[43];
                     if (secs > 2208988800u) {
                         u64 unix_t = (u64)(secs - 2208988800u) + 3600u;
+                        pspTime tmp_t; sceRtcSetTime_t(&tmp_t, (time_t)(secs - 2208988800u));
+                        if (is_eu_dst(tmp_t.year, tmp_t.month, tmp_t.day, tmp_t.hour)) unix_t += 3600u;
                         ScePspDateTime pt;
                         sceRtcSetTime_t(&pt, (time_t)unix_t);
                         sceRtcSetCurrentClockLocalTime(&pt);
@@ -190,7 +215,8 @@ static void sync_ntp_time(void) {
                                     ScePspDateTime pt;
                                     memset(&pt, 0, sizeof(pt));
                                     pt.year = y; pt.month = mo; pt.day = d;
-                                    pt.hour = (hh + 1) % 24; pt.minute = mm; pt.second = ss;
+                                    int off_h = is_eu_dst(y, mo, d, hh) ? 2 : 1;
+                                    pt.hour = (hh + off_h) % 24; if (hh + off_h >= 24) pt.day++; pt.minute = mm; pt.second = ss;
                                     sceRtcSetCurrentClockLocalTime(&pt);
                                     printf("HTTP-Sync OK: %02d.%02d.%04d %02d:%02d:%02d\n", pt.day, pt.month, pt.year, pt.hour, pt.minute, pt.second);
                                     synced = 1;
