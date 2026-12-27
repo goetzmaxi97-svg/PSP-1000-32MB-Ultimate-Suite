@@ -285,7 +285,10 @@ void psp_tts_speak(const char *raw_text) {
 
     static char clean_norm[1400];
     size_t co = 0;
-    for (size_t k = 0; norm[k] && co + 12 < sizeof(clean_norm); ++k) {
+    for (size_t k = 0; norm[k] && co + 14 < sizeof(clean_norm); ++k) {
+        if (k >= 1 && isdigit((unsigned char)norm[k-1]) && isalpha((unsigned char)norm[k])) {
+            clean_norm[co++] = ' ';
+        }
         if (norm[k] == '%') { memcpy(clean_norm + co, " prozent ", 9); co += 9; continue; }
         if (norm[k] == '=') { memcpy(clean_norm + co, " gleich ", 8); co += 8; continue; }
         if (norm[k] == '+') { memcpy(clean_norm + co, " und ", 5); co += 5; continue; }
@@ -336,7 +339,10 @@ void psp_tts_speak(const char *raw_text) {
                     int after_uhr = (i >= ti + 5 && strncmp(clean_norm + i - ti - 5, " uhr ", 5) == 0);
                     last_spoken_hits += speak_number_de(voice_idx, val, is_ein, after_uhr);
                 } else {
-                    if (strcmp(tok, "v") == 0) { if (play_edge_token(voice_idx, "volt")) last_spoken_hits++; } else if (strcmp(tok, "km") == 0) { if (play_edge_token(voice_idx, "kilometer") || play_edge_token(voice_idx, "km")) last_spoken_hits++; } else if (strcmp(tok, "kb") == 0) { if (play_edge_token(voice_idx, "kilobyte") || play_edge_token(voice_idx, "kb")) last_spoken_hits++; } else if (strcmp(tok, "mb") == 0) { if (play_edge_token(voice_idx, "megabyte") || play_edge_token(voice_idx, "mb")) last_spoken_hits++; } else if (play_edge_token(voice_idx, tok)) last_spoken_hits++;
+                    if (strcmp(tok, "v") == 0) { if (play_edge_token(voice_idx, "volt")) last_spoken_hits++; } else if (strcmp(tok, "ghz") == 0) { if (play_edge_token(voice_idx, "gigahertz") || play_edge_token(voice_idx, "hertz")) last_spoken_hits++; }
+                else if (strcmp(tok, "mhz") == 0) { if (play_edge_token(voice_idx, "megahertz") || play_edge_token(voice_idx, "hertz")) last_spoken_hits++; }
+                else if (strcmp(tok, "hz") == 0) { if (play_edge_token(voice_idx, "hertz")) last_spoken_hits++; }
+                else if (strcmp(tok, "km") == 0) { if (play_edge_token(voice_idx, "kilometer") || play_edge_token(voice_idx, "km")) last_spoken_hits++; } else if (strcmp(tok, "kb") == 0) { if (play_edge_token(voice_idx, "kilobyte") || play_edge_token(voice_idx, "kb")) last_spoken_hits++; } else if (strcmp(tok, "mb") == 0) { if (play_edge_token(voice_idx, "megabyte") || play_edge_token(voice_idx, "mb")) last_spoken_hits++; } else if (play_edge_token(voice_idx, tok)) last_spoken_hits++;
                 }
                 ti = 0;
             }
