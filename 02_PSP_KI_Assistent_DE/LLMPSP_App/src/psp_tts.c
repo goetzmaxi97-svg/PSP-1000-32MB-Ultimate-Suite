@@ -204,6 +204,36 @@ void psp_tts_init(void) {
     psp_tts_beep(780, 100);
 }
 
+static int speak_number_de(int vidx, int n, int is_ein_uhr) {
+    char b[16];
+    if (n == 1 && is_ein_uhr) {
+        if (play_edge_token(vidx, "ein")) return 1;
+        return play_edge_token(vidx, "1");
+    }
+    snprintf(b, sizeof(b), "%d", n);
+    if (play_edge_token(vidx, b)) return 1;
+    if (n >= 21 && n <= 99) {
+        int ones = n % 10;
+        int tens = (n / 10) * 10;
+        int hits = 0;
+        if (ones > 0) {
+            snprintf(b, sizeof(b), "%d", ones);
+            hits += play_edge_token(vidx, b);
+            hits += play_edge_token(vidx, "und");
+        }
+        snprintf(b, sizeof(b), "%d", tens);
+        if (!play_edge_token(vidx, b)) {
+            /* Fallback falls Zehner-Word nicht im Voicepack: Ziffern einzeln sprechen */
+            char d1[4], d2[4];
+            snprintf(d1, sizeof(d1), "%d", n / 10);
+            snprintf(d2, sizeof(d2), "%d", n % 10);
+            return play_edge_token(vidx, d1) + play_edge_token(vidx, d2);
+        }
+        return hits + 1;
+    }
+    return 0;
+}
+
 void psp_tts_speak(const char *raw_text) {
     last_spoken_hits = 0;
     if (!raw_text || !raw_text[0]) return;
@@ -245,7 +275,15 @@ void psp_tts_speak(const char *raw_text) {
         } else {
             if (ti > 0) {
                 tok[ti] = '\0';
-                if (play_edge_token(voice_idx, tok)) last_spoken_hits++;
+                int all_dig = 1;
+                for (size_t d = 0; tok[d]; ++d) if (!isdigit((unsigned char)tok[d])) all_dig = 0;
+                if (all_dig && ti <= 2) {
+                    int val = atoi(tok);
+                    int is_ein = (val == 1 && strncmp(clean_norm + i, " uhr", 4) == 0);
+                    last_spoken_hits += speak_number_de(voice_idx, val, is_ein);
+                } else {
+                    if (play_edge_token(voice_idx, tok)) last_spoken_hits++;
+                }
                 ti = 0;
             }
             if (c == '.' || c == '!' || c == '?') { for (int p = 0; p < 3200; p++) push_pcm(0); }
