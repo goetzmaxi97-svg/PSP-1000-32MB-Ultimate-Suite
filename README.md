@@ -1,27 +1,32 @@
-# PSP-1000 32MB Ultimate Suite (2026 Edition)
+# PSP-1000 32MB Ultimate Suite (2026)
 
-Vollständiges, hardwarenahes 2026er Betriebssystem-, Audio-, Netzwerk- und Offline-KI-Ökosystem für die **Sony PSP-1000 / 1001 (32 MB RAM)**.
+Hardwarenahes Komplettsystem für die **Sony PSP-1000 / 1001** (MIPS R4000, 32 MB RAM).
 
-## Alle 9 Module der Suite
+![Plattform](https://shields.io)
+![Firmware](https://shields.io)
+![Version](https://shields.io)
 
-1. **`01_ARK5_Lite32_CFW`** – Maßgeschneidertes ARK-5 (`-Os`, `256-KB`-ISO-Cache-Guard), deutsches VSH-Menü (`443 MHz` PLL-Takt), `FasterARK` & `CustomIPL`.
-2. **`02_PSP_KI_Assistent_DE`** – Offline-Sprachmodell (`90M` Parameter, `.fhq4`) mit VFPU-Beschleunigung, deutscher Sprachausgabe und erweiterter Wissensbasis (`wissen.bin`).
-3. **`03_Plugins_32MB_Optimiert`** – System-Copilot-Overlay (`[L + R + NOTE]` mit 6-App-Schnellstart), `color_led_pulse.prx v1.5` (Hardware-Gamma, TFT-Anti-Ghosting & Syscon-LED-Notifier), `cxmb.prx`, `category_lite.prx` & `xmb_gamecache.prx`.
-4. **`04_Tilefinch_2026_Browser_32MB`** – Moderner Webbrowser mit `4-MB`-Volatile-RAM-Freischaltung und `TLS 1.3` (`X25519` / `ChaCha20`).
-5. **`05_PSPFlipper_32MB`** – IrDA-Universalfernbedienung, USB-DuckyScript-Vorlagen & WLAN-Scanner (`111 MHz` Eco-Modus).
-6. **`06_SuiteManager_32MB`** – Systemdiagnose, `2026`er NTP-Zeitsynchronisation, Modell-Umschalter, PSP-1001 Hardware-Labor & Sharp-TFT LCD-Kalibrator (`v2.1`).
-7. **`07_Windows_PSP_Card_Formatter`** – Windows-Werkzeug zur korrekten Cluster-Formatierung & Synchronisation auf SD-Karten.
-8. **`08_WaveOS_Audio_2026`** – Studio-Audioplayer (`v4.5 HW`) mit `64-Bit`-Biquad-Equalizer, *Dolby Atmos HRTF* & *PSP-Speaker 3D*, Hardware-`JPEG`-Covern, `ATRAC3` & Kopfhörer-Sensor-Automatik.
-9. **`09_Cx_File_Explorer_2026`** – Dateimanager (`v2.0`) im Material-Design mit Speicher-Ringanzeige, Papierkorb, Speicher-Analyse, WiFi-FTP-Server (`Port 2121`), UPnP/DLNA-Scanner & SMB/CIFS-Client.
+## Alle 10 Module im Überblick
 
-## Wichtige Tastenkombinationen
+* **1. Custom Firmware (`01_ARK5_Lite32_CFW`)** – Optimiertes ARK-5 mit 256-KB-Cache, deutschem VSH-Menü (443 MHz) und fest integrierten Flash-Plugins.
+* **2. Offline-KI (`02_PSP_KI_Assistent_DE`)** – 90M-Sprachmodell mit VFPU-Beschleunigung, deutscher Sprachausgabe und Wissensdatenbank.
+* **3. System-Plugins (`03_Plugins_32MB_Optimiert`)** – Copilot-Overlay, Display-Farbbooster, LED-Notifier und deutsche XMB-Kategorien.
+* **4. Webbrowser (`04_Tilefinch_2026_Browser_32MB`)** – Kompakter Browser mit 4-MB-Zusatzspeicher und modernem TLS 1.3.
+* **5. Funk & IR (`05_PSPFlipper_32MB`)** – Infrarot-Universalfernbedienung, USB-Skripte und sparsamer WLAN-Scanner.
+* **6. Diagnose & LCD (`06_SuiteManager_32MB`)** – Hardware-Labor, NTP-Zeitsynchronisation und interaktiver Sharp-TFT-Kalibrator.
+* **7. PC-Werkzeug (`07_Windows_PSP_Card_Formatter`)** – Windows-Skript für saubere SD-Karten-Formatierung und Synchronisation.
+* **8. Studio-Audio (`08_WaveOS_Audio_2026`)** – 64-Bit-Equalizer, 3D-Raumklang, Hardware-JPEG-Cover und ATRAC3-Wiedergabe.
+* **9. Dateimanager (`09_Cx_File_Explorer_2026`)** – Material-Oberfläche mit Speicher-Ring, Papierkorb, WiFi-FTP, DLNA und SMB/CIFS.
+* **10. Speicher-Treiber (`10_DratiniFS_exFAT_PSP1000`)** – Ressourcensparender exFAT- und ExtremeSpeed-Treiber für Karten bis 2 TB.
 
-* **`[L + R + NOTE]`** – System-Copilot-Overlay öffnen (im XMB & In-Game)
-* **`[HOME + Oben / Unten]`** – `100 %` Sonnenlicht-LCD-Boost / `15 %` Nacht-Dimmer
-* **`[HOME + L / R]`** – Kalibrierte Farbprofile / Syscon-LED-Notifier umschalten
-* **`[SELECT]` im `SuiteManager`** – Hardware-Labor & Sharp-TFT LCD-Kalibrator öffnen
+## Schnelltasten
 
-## Installation
+* **`[L + R + NOTE]`** – System-Copilot und Schnellstarter im Menü oder Spiel öffnen.
+* **`[HOME + Oben / Unten]`** – Display-Helligkeit zwischen 100 % Boost und 15 % Nachtmodus wechseln.
+* **`[HOME + L / R]`** – Kalibrierte Farbprofile und Gehäuse-LED-Benachrichtigungen umschalten.
+* **`[SELECT]` im SuiteManager** – Hardware-Labor und Bildschirm-Testbild aufrufen.
 
-1. Komplettpaket aus den GitHub-Releases herunterladen und `PSP`, `ISO` sowie `seplugins` auf `ms0:\` kopieren.
-2. Auf der PSP unter **Spiel → Memory Stick** einmalig **`FasterARK`** ausführen.
+## Einrichtung
+
+1. Das aktuelle Komplettpaket aus den Releases auf den Memory Stick (`ms0:\`) entpacken.
+2. Auf der PSP einmalig **FasterARK** starten, um Firmware und Plugins dauerhaft einzurichten.
