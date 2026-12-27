@@ -171,16 +171,9 @@ static int vshmenu_thread(SceSize args, void *argp) {
         void *topaddr = NULL; int bw = 512, pfmt = 3;
         sceDisplayGetFrameBuf(&topaddr, &bw, &pfmt, 0);
         if (topaddr) {
-            /* 1. Sanftes Hintergrund-Dimming (50% Alpha-Blend auf XMB) */
-            if (pfmt == PSP_DISPLAY_PIXEL_FORMAT_8888) {
-                for (int yy = 0; yy < 272; ++yy) {
-                    u32 *row = (u32 *)topaddr + yy * bw;
-                    for (int xx = 0; xx < 480; ++xx) row[xx] = (row[xx] >> 1) & 0xFF7F7F7F;
-                }
-            }
-
-            /* 2. Zentrierte Dark-Glass-Karte (px=92, py=42, pw=296, ph=196) */
-            int px = 92, py = 42, pw = 296, ph = 196;
+            /* 1. Zentrierte Dark-Glass-Karte (px=92, py=26, pw=296, ph=220) mit ruhigem Tiefenschatten */
+            int px = 92, py = 26, pw = 296, ph = 220;
+            draw_rect(topaddr, bw, pfmt, px + 4, py + 4, pw + 2, ph + 2, 0xFF06080D);
             draw_rect(topaddr, bw, pfmt, px - 2, py - 2, pw + 4, ph + 4, 0xFF0A0D14);
             draw_rect(topaddr, bw, pfmt, px, py, pw, ph, 0xFF131926);
 
@@ -219,7 +212,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
             draw_rect(topaddr, bw, pfmt, bx + 1, by + 1, ((bw_bar - 2) * bat) / 100, bh_bar - 2, bcol);
 
             /* 4. Menue-Eintraege mit leuchtender Auswahl-Pille */
-            const char *items[9] = {
+            const char *items[10] = {
                 l0, l1,
                 g_usb_on ? "USB-Verbindung  : < AN >" : "USB-Verbindung  : < AUS >",
                 "Start: KI-Assistent (DE)",
@@ -242,20 +235,10 @@ static int vshmenu_thread(SceSize args, void *argp) {
             /* 5. Dezente Fusszeile mit Tasten-Hilfe */
             draw_rect(topaddr, bw, pfmt, px + 1, py + ph - 16, pw - 2, 1, 0xFF263349);
             draw_str(topaddr, bw, pfmt, px + 14, py + ph - 11, "[X/< >] Waehlen    [O/SELECT] Schliessen", 0xFF64748B);
+            sceKernelDcacheWritebackInvalidateAll();
         }
 
-        static u32 s_prev_vsh = 0xFFFFFFFF;
-        static int s_hold_vsh = 0;
-        SceCtrlData vpad;
-        sceCtrlPeekBufferPositive(&vpad, 1);
-        u32 pr = vpad.Buttons & ~s_prev_vsh;
-        u32 nav = vpad.Buttons & (PSP_CTRL_UP | PSP_CTRL_DOWN | PSP_CTRL_LEFT | PSP_CTRL_RIGHT);
-        if (nav && vpad.Buttons == s_prev_vsh) {
-            if (++s_hold_vsh > 16 && (s_hold_vsh % 5 == 0)) pr |= nav;
-        } else if (!nav) {
-            s_hold_vsh = 0;
-        }
-        s_prev_vsh = vpad.Buttons;
+        u32 pr = g_btn_on; g_btn_on = 0;
         if (pr & PSP_CTRL_UP)   g_sel = (g_sel + 9) % 10;
         if (pr & PSP_CTRL_DOWN) g_sel = (g_sel + 1) % 10;
         if (pr & (PSP_CTRL_SELECT | PSP_CTRL_CIRCLE)) g_running = 0;
