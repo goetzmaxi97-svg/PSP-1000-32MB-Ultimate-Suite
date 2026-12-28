@@ -151,12 +151,12 @@ static int query_dem_elevation_m(float lon, float lat) {
 static float compute_rtc_sun_lon(char *time_str, size_t max_len) {
     ScePspDateTime t;
     if (sceRtcGetCurrentClock(&t, 0) == 0) {
-        float utc_hours = (float)t.hour + ((float)t.minutes / 60.0f) + ((float)t.seconds / 3600.0f);
+        float utc_hours = (float)t.hour + ((float)t.minute / 60.0f) + ((float)t.second / 3600.0f);
         ScePspDateTime loc;
         if (sceRtcGetCurrentClockLocalTime(&loc) == 0)
-            snprintf(time_str, max_len, "%02d:%02d:%02d", loc.hour, loc.minutes, loc.seconds);
+            snprintf(time_str, max_len, "%02d:%02d:%02d", loc.hour, loc.minute, loc.second);
         else
-            snprintf(time_str, max_len, "%02d:%02d UTC", t.hour, t.minutes);
+            snprintf(time_str, max_len, "%02d:%02d UTC", t.hour, t.minute);
         float slon = (12.0f - utc_hours) * 15.0f;
         while (slon - 180.0f > 0.0f) slon -= 360.0f;
         while (-180.0f - slon > 0.0f) slon += 360.0f;
