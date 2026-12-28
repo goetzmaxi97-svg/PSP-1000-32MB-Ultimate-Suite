@@ -1,7 +1,7 @@
 TARGET = PSPEarthPro
 OBJS = main.o
 CFLAGS = -O3 -G0 -Wall -std=c99 -D_PSP_FW_VERSION=660
-LIBS = -lpspgu -lpspgum_vfpu -lpsprtc -lpsppower -lpsputility -lm
+LIBS = -lpspgu -lpspgum_vfpu -lpspvfpu -lpsprtc -lpsppower -lpsputility -lm
 EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = PSP Earth Pro 3D v4.0 (ISS+OSK)
 PSPSDK = $(shell psp-config --pspsdk-path)
