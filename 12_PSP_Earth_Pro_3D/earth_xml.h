@@ -9,11 +9,11 @@
 #include <ctype.h>
 
 #define MAX_XML_FILES   16
-#define MAX_XML_SHAPES  48
-#define MAX_SHAPE_PTS   96
-#define MAX_PLACEMARKS  32
+#define MAX_XML_SHAPES  64
+#define MAX_SHAPE_PTS   128
+#define MAX_PLACEMARKS  40
 
-typedef struct { float x, y; } GeoPt;
+typedef struct { float x, y, z; } GeoPt;
 
 typedef struct {
     char name[24];
@@ -24,7 +24,7 @@ typedef struct {
 
 typedef struct {
     char name[24];
-    float lon, lat;
+    float lon, lat, alt;
 } XmlPlacemark;
 
 typedef struct {
@@ -54,16 +54,17 @@ static void xml_create_sample_if_empty(void) {
     if (!found) {
         const char *sample =
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
-            "<kml><Document><name>Europa_Route.xml</name>\n"
-            "  <Placemark><name>Muenchen</name><Point><coordinates>11.58,48.13,0</coordinates></Point></Placemark>\n"
-            "  <Placemark><name>Wien</name><Point><coordinates>16.37,48.20,0</coordinates></Point></Placemark>\n"
-            "  <Placemark><name>Bukarest</name><Point><coordinates>26.10,44.42,0</coordinates></Point></Placemark>\n"
-            "  <Placemark><name>Rom</name><Point><coordinates>12.49,41.90,0</coordinates></Point></Placemark>\n"
-            "  <Placemark><name>Alpen-Korridor</name><LineString><coordinates>\n"
-            "    6.14,46.20 8.54,47.37 11.58,48.13 13.05,47.80 16.37,48.20 26.10,44.42\n"
+            "<kml><Document><name>Europa_3D_2026.xml</name>\n"
+            "  <Placemark><name>Bukarest</name><Point><coordinates>26.10,44.42,1200</coordinates></Point></Placemark>\n"
+            "  <Placemark><name>Muenchen</name><Point><coordinates>11.58,48.13,1500</coordinates></Point></Placemark>\n"
+            "  <Placemark><name>Wien</name><Point><coordinates>16.37,48.20,1100</coordinates></Point></Placemark>\n"
+            "  <Placemark><name>Rom</name><Point><coordinates>12.49,41.90,900</coordinates></Point></Placemark>\n"
+            "  <Placemark><name>London</name><Point><coordinates>-0.12,51.50,1400</coordinates></Point></Placemark>\n"
+            "  <Placemark><name>Trans-Europa-3D</name><LineString><coordinates>\n"
+            "    -0.12,51.50,800 2.35,48.85,900 8.54,47.37,1400 11.58,48.13,1500 16.37,48.20,1100 26.10,44.42,1200\n"
             "  </coordinates></LineString></Placemark>\n"
             "</Document></kml>\n";
-        SceUID fd = sceIoOpen("ms0:/EARTH/Europa_Route.xml", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+        SceUID fd = sceIoOpen("ms0:/EARTH/Europa_3D_2026.xml", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
         if (fd >= 0) { sceIoWrite(fd, sample, strlen(sample)); sceIoClose(fd); }
     }
 }
@@ -92,7 +93,7 @@ static void parse_coord_list(const char *p, const char *end, XmlShape *sh, int i
     while (p < end && sh->num_pts < MAX_SHAPE_PTS) {
         while (p < end && !isdigit((unsigned char)*p) && *p != '-' && *p != '.') p++;
         if (p >= end) break;
-        char *n1 = NULL, *n2 = NULL;
+        char *n1 = NULL, *n2 = NULL, *n3 = NULL;
         float v1 = strtof(p, &n1);
         if (!n1 || n1 == p) break;
         p = n1;
@@ -100,9 +101,15 @@ static void parse_coord_list(const char *p, const char *end, XmlShape *sh, int i
         float v2 = strtof(p, &n2);
         if (!n2 || n2 == p) break;
         p = n2;
-        if (p < end && *p == ',') { p++; strtof(p, &n2); if (n2) p = n2; }
+        float v3 = 0.0f;
+        if (p < end && *p == ',') {
+            p++;
+            v3 = strtof(p, &n3);
+            if (n3) p = n3;
+        }
         sh->pts[sh->num_pts].x = v1;
         sh->pts[sh->num_pts].y = v2;
+        sh->pts[sh->num_pts].z = v3;
         sh->num_pts++;
     }
 }
@@ -122,7 +129,7 @@ static void xml_load_file(int idx) {
     if (r <= 0) return;
     buf[r] = 0;
 
-    const uint32_t pal[5] = { 0xFF33E8FF, 0xFF55FF55, 0xFFFFB030, 0xFFFF55AA, 0xFF55FFFF };
+    const uint32_t pal[5] = { 0xFF38F0FF, 0xFF55FF66, 0xFFFFB838, 0xFFFF55BB, 0xFF66FFFF };
     const char *cur = buf;
     while ((cur = strstr(cur, "<coordinates>")) != NULL && g_xml_doc.shape_count < MAX_XML_SHAPES) {
         const char *cs = cur + 13, *ce = strstr(cs, "</coordinates>");
@@ -145,7 +152,7 @@ static void xml_load_file(int idx) {
                     break;
                 }
             }
-            pm->lon = sh->pts[0].x; pm->lat = sh->pts[0].y;
+            pm->lon = sh->pts[0].x; pm->lat = sh->pts[0].y; pm->alt = sh->pts[0].z;
             g_xml_doc.pm_count++;
         } else if (sh->num_pts >= 2) {
             g_xml_doc.shape_count++;
