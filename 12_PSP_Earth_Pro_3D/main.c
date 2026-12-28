@@ -699,7 +699,7 @@ int main(void) {
         g_hud_fb = (uint32_t *)(0x44000000u + (uint32_t)fbp0);
 
         if (g_opt_labels) {
-            for (int i = 0; i != G_LABEL_COUNT; ++i) {
+            for (int i = 0; i != ((int)(sizeof(G_LABELS)/sizeof(G_LABELS[0]))); ++i) {
                 if (cam_dist - G_LABELS[i].min_dist > 0.0f) continue;
                 float lx, ly, lz;
                 lonlat_to_xyz(G_LABELS[i].lon, G_LABELS[i].lat, 1.006f, &lx, &ly, &lz);
@@ -718,7 +718,7 @@ int main(void) {
                         int sx2 = vp_x + (vp_w / 2) + (int)((x1 * f / (asp * z2)) * (vp_w * 0.5f));
                         int sy2 = 16 + 120 - (int)((y2 * f / z2) * 120.0f);
                         if (sx2 - vp_x > 0 && 470 - sx2 > 0 && sy2 - 18 > 0 && 250 - sy2 > 0) {
-                            uint32_t col = (G_LABELS[i].kind == 1) ? 0xFF88FFFFu : ((G_LABELS[i].kind == 2) ? 0xFFFFCC66u : 0xFFFFFFFFu);
+                            uint32_t col = (G_LABELS[i].min_dist == 1.25f) ? 0xFFFFCC66u : 0xFFFFFFFFu;
                             hud_rect(sx2 - 1, sy2 - 1, 3, 3, col);
                             hud_text(sx2 + 4, sy2 - 3, G_LABELS[i].name, col);
                         }
