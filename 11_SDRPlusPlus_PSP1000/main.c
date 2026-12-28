@@ -8,17 +8,19 @@
 #include <pspnet_inet.h>
 #include <pspnet_apctl.h>
 #include <psputility.h>
+#include <pspiofilemgr.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <unistd.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
 #include "sdr_dsp.h"
 
-PSP_MODULE_INFO("SDRPlusPlus_PSP", 0, 1, 0);
+PSP_MODULE_INFO("SDRPlusPlus_PSP", 0, 2, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 static volatile int g_exit = 0;
@@ -102,15 +104,82 @@ static uint32_t waterfall_color(float db) {
 static uint32_t g_wf_hist[WF_H][WF_W];
 static int g_wf_head = 0;
 
+typedef struct { const char *label; uint64_t freq; DemodMode mode; } SdrPreset;
+static const SdrPreset PRESETS[6] = {
+    { "100.0 UKW FM",  100000000ULL, DEMOD_WFM },
+    { "101.5 UKW 2",   101500000ULL, DEMOD_WFM },
+    { "121.5 AIR/FLG", 121500000ULL, DEMOD_AM  },
+    { "145.5 2m AFU",  145500000ULL, DEMOD_NFM },
+    { "433.9 ISM/KEY", 433920000ULL, DEMOD_AM  },
+    { "446.0 PMR446",  446006250ULL, DEMOD_NFM }
+};
+#define PRESET_COUNT 6
+
+static void rtl_tcp_send_cmd(int sock, uint8_t cmd, uint32_t param) {
+    if (sock < 0) return;
+    uint8_t pkt[5] = { cmd, (uint8_t)(param >> 24), (uint8_t)(param >> 16), (uint8_t)(param >> 8), (uint8_t)param };
+    send(sock, pkt, 5, 0);
+}
+
+static int rtl_tcp_connect_lan(char *status_out, int out_sz) {
+    if (sceWlanGetSwitchState() != 1) { snprintf(status_out, out_sz, "WLAN-Schalter AUS -> Sim aktiv"); return -1; }
+    static int net_ok = 0;
+    static char my_ip[32] = "192.168.178.50";
+    if (!net_ok) {
+        sceUtilityLoadNetModule(PSP_NET_MODULE_COMMON);
+        sceUtilityLoadNetModule(PSP_NET_MODULE_INET);
+        sceNetInit(128 * 1024, 42, 4 * 1024, 42, 4 * 1024);
+        sceNetInetInit(); sceNetApctlInit(0x8000, 48);
+        for (int p = 1; p <= 10; ++p) if (sceNetApctlConnect(p) >= 0) break;
+        for (int t = 0; t < 40; ++t) {
+            int st = 0; sceNetApctlGetState(&st);
+            if (st == PSP_NET_APCTL_STATE_GOT_IP) {
+                union SceNetApctlInfo info;
+                if (sceNetApctlGetInfo(PSP_NET_APCTL_INFO_IP, &info) >= 0) strncpy(my_ip, info.ip, 31);
+                net_ok = 1; break;
+            }
+            sceKernelDelayThread(200000);
+        }
+    }
+    if (!net_ok) { snprintf(status_out, out_sz, "WLAN Timeout -> Sim aktiv"); return -1; }
+    char prefix[24] = "192.168.178.";
+    char *dot = strrchr(my_ip, '.');
+    if (dot && (dot - my_ip) < 22) { memcpy(prefix, my_ip, (dot - my_ip) + 1); prefix[(dot - my_ip) + 1] = 0; }
+    for (int id = 1; id <= 254; ++id) {
+        char cand[32]; snprintf(cand, sizeof(cand), "%s%d", prefix, id);
+        if (strcmp(cand, my_ip) == 0) continue;
+        int s = socket(AF_INET, SOCK_STREAM, 0);
+        if (s < 0) continue;
+        int fl = fcntl(s, F_GETFL, 0); fcntl(s, F_SETFL, fl | O_NONBLOCK);
+        struct sockaddr_in sa; memset(&sa, 0, sizeof(sa));
+        sa.sin_family = AF_INET; sa.sin_port = htons(1234); sa.sin_addr.s_addr = inet_addr(cand);
+        connect(s, (struct sockaddr *)&sa, sizeof(sa));
+        fd_set wf; FD_ZERO(&wf); FD_SET(s, &wf);
+        struct timeval tv = {0, 12000};
+        if (select(s + 1, NULL, &wf, NULL, &tv) > 0) {
+            int err = 0; socklen_t el = sizeof(err);
+            if (getsockopt(s, SOL_SOCKET, SO_ERROR, &err, &el) == 0 && err == 0) {
+                fcntl(s, F_SETFL, fl);
+                uint8_t dong_hdr[12]; recv(s, dong_hdr, 12, MSG_DONTWAIT);
+                rtl_tcp_send_cmd(s, 0x02, 250000);
+                snprintf(status_out, out_sz, "rtl_tcp LIVE: %s:1234", cand);
+                return s;
+            }
+        }
+        close(s);
+    }
+    snprintf(status_out, out_sz, "Kein rtl_tcp (:1234) im LAN -> Sim");
+    return -1;
+}
+
 static void generate_sim_iq(uint8_t *iq, int pairs, uint64_t freq_hz, float *phase_acc, int frame) {
-    uint64_t stations[3] = { 100000000ULL, 101500000ULL, 145500000ULL };
     int64_t min_off = 999999999LL;
-    for (int s = 0; s < 3; ++s) {
-        int64_t d = (int64_t)freq_hz - (int64_t)stations[s];
+    for (int s = 0; s < PRESET_COUNT; ++s) {
+        int64_t d = (int64_t)freq_hz - (int64_t)PRESETS[s].freq;
         if (llabs(d) < llabs(min_off)) min_off = d;
     }
-    float mod_tone = (frame % 30 < 15) ? 650.0f : 440.0f;
-    float carrier_amp = (llabs(min_off) < 120000LL) ? (0.65f * expf(-(float)llabs(min_off) / 60000.0f)) : 0.02f;
+    float mod_tone = (frame % 30 < 15) ? 680.0f : 440.0f;
+    float carrier_amp = (llabs(min_off) < 120000LL) ? (0.68f * expf(-(float)llabs(min_off) / 60000.0f)) : 0.02f;
     float offset_norm = (float)min_off / 250000.0f;
     if (offset_norm > 0.45f) offset_norm = 0.45f; if (offset_norm < -0.45f) offset_norm = -0.45f;
     for (int i = 0; i < pairs; ++i) {
@@ -136,9 +205,12 @@ int main(void) {
     int aud_ch = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, 512, PSP_AUDIO_FORMAT_MONO);
 
     SdrDspState dsp; sdr_dsp_init(&dsp);
-    uint64_t freq_hz = 100000000ULL;
-    DemodMode mode = DEMOD_WFM;
-    int squelch_db = -85, step_idx = 2, source_mode = 0, rtl_sock = -1, frame = 0;
+    int preset_idx = 0;
+    uint64_t freq_hz = PRESETS[0].freq;
+    DemodMode mode = PRESETS[0].mode;
+    int squelch_db = -85, step_idx = 2, rtl_sock = -1, frame = 0;
+    SceUID rec_fd = -1;
+    uint32_t rec_kb = 0;
     const uint64_t steps[4] = { 1000ULL, 10000ULL, 100000ULL, 1000000ULL };
     const char *step_lbl[4] = { "1 kHz", "10 kHz", "100 kHz", "1 MHz" };
     char net_status[48] = "Interner SDR-Empfaenger";
@@ -154,29 +226,49 @@ int main(void) {
         if (nav && pad.Buttons == prev) { if (++hold > 10 && (hold % 2 == 0)) pr |= nav; } else if (!nav) hold = 0;
         prev = pad.Buttons;
 
-        if (pr & PSP_CTRL_LEFT)  { if (freq_hz > steps[step_idx] + 100000ULL) freq_hz -= steps[step_idx]; }
-        if (pr & PSP_CTRL_RIGHT) { if (freq_hz < 1700000000ULL) freq_hz += steps[step_idx]; }
+        int freq_changed = 0;
+        if (pr & PSP_CTRL_LEFT)  { if (freq_hz > steps[step_idx] + 100000ULL) { freq_hz -= steps[step_idx]; freq_changed = 1; } }
+        if (pr & PSP_CTRL_RIGHT) { if (freq_hz < 1700000000ULL) { freq_hz += steps[step_idx]; freq_changed = 1; } }
         if (pr & PSP_CTRL_UP)    { if (squelch_db < -10) squelch_db += 5; }
         if (pr & PSP_CTRL_DOWN)  { if (squelch_db > -110) squelch_db -= 5; }
         if (pr & PSP_CTRL_TRIANGLE) mode = (DemodMode)((mode + 1) % DEMOD_COUNT);
         if (pr & PSP_CTRL_SQUARE)   step_idx = (step_idx + 1) % 4;
+
+        if (pr & PSP_CTRL_CROSS) {
+            preset_idx = (preset_idx + 1) % PRESET_COUNT;
+            freq_hz = PRESETS[preset_idx].freq;
+            mode = PRESETS[preset_idx].mode;
+            freq_changed = 1;
+        }
+        if (pr & PSP_CTRL_RTRIGGER) {
+            if (rec_fd < 0) {
+                sceIoMkdir("ms0:/SDR", 0777);
+                char rpath[64];
+                snprintf(rpath, sizeof(rpath), "ms0:/SDR/rec_%uMHz.iq", (uint32_t)(freq_hz / 1000000ULL));
+                rec_fd = sceIoOpen(rpath, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+                rec_kb = 0;
+            } else { sceIoClose(rec_fd); rec_fd = -1; }
+        }
         if (pr & PSP_CTRL_SELECT) {
-            source_mode ^= 1;
-            if (source_mode == 1 && sceWlanGetSwitchState() == 1) {
-                sceUtilityLoadNetModule(PSP_NET_MODULE_COMMON);
-                sceUtilityLoadNetModule(PSP_NET_MODULE_INET);
-                sceNetInit(128 * 1024, 42, 4 * 1024, 42, 4 * 1024);
-                sceNetInetInit(); sceNetApctlInit(0x8000, 48);
-                for (int p = 1; p <= 10; ++p) if (sceNetApctlConnect(p) >= 0) break;
-                snprintf(net_status, sizeof(net_status), "WLAN rtl_tcp (Port 1234)");
-            } else {
-                source_mode = 0;
-                if (rtl_sock >= 0) { close(rtl_sock); rtl_sock = -1; }
-                snprintf(net_status, sizeof(net_status), "Interner SDR-Empfaenger");
+            if (rtl_sock >= 0) { close(rtl_sock); rtl_sock = -1; snprintf(net_status, sizeof(net_status), "Interner SDR-Empfaenger"); }
+            else {
+                draw_rect(0, 256, 480, 16, 0xFF2B1C14);
+                draw_text(8, 260, "Scanne WLAN nach rtl_tcp-Server (Port 1234)...", 0xFF55FF55);
+                flip_screen();
+                rtl_sock = rtl_tcp_connect_lan(net_status, sizeof(net_status));
+                if (rtl_sock >= 0) rtl_tcp_send_cmd(rtl_sock, 0x01, (uint32_t)freq_hz);
             }
         }
+        if (freq_changed && rtl_sock >= 0) rtl_tcp_send_cmd(rtl_sock, 0x01, (uint32_t)freq_hz);
 
-        generate_sim_iq(iq_buf, 512, freq_hz, &phase_acc, frame);
+        int got_net = 0;
+        if (rtl_sock >= 0) {
+            int r = recv(rtl_sock, iq_buf, sizeof(iq_buf), MSG_DONTWAIT);
+            if (r == sizeof(iq_buf)) got_net = 1;
+        }
+        if (!got_net) generate_sim_iq(iq_buf, 512, freq_hz, &phase_acc, frame);
+        if (rec_fd >= 0) { sceIoWrite(rec_fd, iq_buf, sizeof(iq_buf)); rec_kb++; }
+
         int peak_db = sdr_demodulate_u8(&dsp, iq_buf, 512, mode, squelch_db, spec_db, pcm_buf);
         if (aud_ch >= 0) sceAudioOutputPanned(aud_ch, PSP_AUDIO_VOLUME_MAX, PSP_AUDIO_VOLUME_MAX, pcm_buf);
 
@@ -185,7 +277,11 @@ int main(void) {
 
         draw_rect(0, 0, 480, 272, 0xFF1A120E);
         draw_rect(0, 0, 480, 26, 0xFF2B1C14);
-        draw_text(10, 9, "SDR++ PSP-1000 EDITION (32MB VFPU)", 0xFFF2C840);
+        draw_text(10, 9, "SDR++ PSP-1000 v2.0 (32MB VFPU)", 0xFFF2C840);
+        if (rec_fd >= 0) {
+            char rec_s[24]; snprintf(rec_s, sizeof(rec_s), "[REC %uKB]", rec_kb);
+            draw_text(255, 9, rec_s, 0xFF3333FF);
+        }
         char fstr[32]; snprintf(fstr, sizeof(fstr), "%4u.%03u MHz", (uint32_t)(freq_hz/1000000ULL), (uint32_t)((freq_hz%1000000ULL)/1000ULL));
         draw_text(350, 9, fstr, 0xFF55FF55);
 
@@ -207,26 +303,30 @@ int main(void) {
         draw_text(358, 36, "RADIO / DEMOD", 0xFFF2C840);
         draw_text(358, 50, DEMOD_NAMES[mode], 0xFFFFFFFF);
         char bw_s[24]; snprintf(bw_s, sizeof(bw_s), "BW: %d Hz", DEMOD_BW_HZ[mode]);
-        draw_text(358, 64, bw_s, 0xFFAAAAAA);
-        draw_text(358, 86, "STEP / TUNING", 0xFFF2C840);
-        draw_text(358, 100, step_lbl[step_idx], 0xFFFFFFFF);
-        draw_text(358, 122, "SQUELCH / RSSI", 0xFFF2C840);
-        char sq_s[24]; snprintf(sq_s, sizeof(sq_s), "SQL: %d dB", squelch_db);
-        draw_text(358, 136, sq_s, 0xFFFFFFFF);
+        draw_text(358, 63, bw_s, 0xFFAAAAAA);
+
+        draw_text(358, 82, "STEP / SQL", 0xFFF2C840);
+        char st_s[28]; snprintf(st_s, sizeof(st_s), "%s | %ddB", step_lbl[step_idx], squelch_db);
+        draw_text(358, 95, st_s, 0xFFFFFFFF);
         char pk_s[24]; snprintf(pk_s, sizeof(pk_s), "SIG: %d dB", peak_db);
-        draw_text(358, 150, pk_s, (peak_db >= squelch_db) ? 0xFF55FF55 : 0xFF888888);
-        draw_text(358, 174, "PRESETS", 0xFFF2C840);
-        draw_text(358, 188, "100.0 UKW FM", 0xFFCCCCCC);
-        draw_text(358, 200, "101.5 UKW 2", 0xFFCCCCCC);
-        draw_text(358, 212, "145.5 2m AFU", 0xFFCCCCCC);
+        draw_text(358, 108, pk_s, (peak_db >= squelch_db) ? 0xFF55FF55 : 0xFF888888);
+
+        draw_text(358, 128, "BANDPLAN [X]", 0xFFF2C840);
+        for (int p = 0; p < PRESET_COUNT; ++p) {
+            int py = 142 + p * 14;
+            if (p == preset_idx) draw_rect(355, py - 2, 116, 12, 0xFF4A3020);
+            draw_text(358, py, PRESETS[p].label, (p == preset_idx) ? 0xFF55FF55 : 0xFFCCCCCC);
+        }
 
         draw_rect(0, 256, 480, 16, 0xFF2B1C14);
-        char foot[80]; snprintf(foot, sizeof(foot), "[L/R]Freq [O/U]SQL [/\\]Mode [[]Step [SEL]WLAN | %s", net_status);
-        draw_text(8, 260, foot, 0xFFCCCCCC);
+        char foot[80]; snprintf(foot, sizeof(foot), "[X]Band [/\\]Mod [[]Step [R]Rec [SEL]LAN | %s", net_status);
+        draw_text(6, 260, foot, 0xFFCCCCCC);
 
         flip_screen();
         frame++;
     }
+    if (rec_fd >= 0) sceIoClose(rec_fd);
+    if (rtl_sock >= 0) close(rtl_sock);
     if (aud_ch >= 0) sceAudioChRelease(aud_ch);
     sceKernelExitGame();
     return 0;
