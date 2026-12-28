@@ -6,7 +6,7 @@ Hardwarenahes Komplettsystem für die **Sony PSP-1000 / 1001** (MIPS R4000, 32 M
 ![Firmware](https://shields.io)
 ![Version](https://shields.io)
 
-## Alle 11 Module im Überblick
+## Alle 12 Module im Überblick
 
 * **1. Custom Firmware (`01_ARK5_Lite32_CFW`)** – Optimiertes ARK-5 mit 256-KB-Cache, deutschem VSH-Menü (443 MHz) und fest integrierten Flash-Plugins.
 * **2. Offline-KI (`02_PSP_KI_Assistent_DE`)** – 90M-Sprachmodell mit VFPU-Beschleunigung, deutscher Sprachausgabe und Wissensdatenbank.
@@ -19,6 +19,7 @@ Hardwarenahes Komplettsystem für die **Sony PSP-1000 / 1001** (MIPS R4000, 32 M
 * **9. Dateimanager (`09_Cx_File_Explorer_2026`)** – Material-Oberfläche mit Speicher-Ring, Papierkorb, WiFi-FTP, DLNA und SMB/CIFS.
 * **10. Speicher-Treiber (`10_DratiniFS_exFAT_PSP1000`)** – Ressourcensparender exFAT- und ExtremeSpeed-Treiber für Karten bis 2 TB.
 - **11. Funk & Spektrum ( 11_SDRPlusPlus_PSP1000 )** – VFPU/GE-beschleunigtes SDR++ mit Wasserfall, WFM/NFM/AM/SSB/CW, I/Q-Rekorder und WLAN-rtl_tcp.
+- **12. 3D-Globus & XML/KML ( 12_PSP_Earth_Pro_3D )** – Google-Earth-Pro-Klon mit 3D-Erdkugel, Luftlinien-Lineal und Viewer fuer eigene .xml/.kml/.svg-Vektorgrafiken.
 
 ## Schnelltasten
 
