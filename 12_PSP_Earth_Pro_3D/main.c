@@ -505,9 +505,11 @@ int main(void) {
 
         int vp_x = g_cfg_sidebar ? 124 : 0;
         int vp_w = g_cfg_sidebar ? 356 : 480;
-        sceGuViewport(2048 - 240 + vp_x + (vp_w / 2), 2048 - 136 + 16 + 120, vp_w, 240);
+        int vp_y = (ui_mode == 1) ? 16 : 0;
+        int vp_h = (ui_mode == 1) ? 240 : 256;
+        sceGuViewport(2048 - 240 + vp_x + (vp_w / 2), 2048 - 136 + vp_y + (vp_h / 2), vp_w, vp_h);
         sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
-        sceGumPerspective(46.0f, (float)vp_w / 240.0f, 0.006f, 25.0f);
+        sceGumPerspective(46.0f, (float)vp_w / (float)vp_h, 0.006f, 25.0f);
         sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
         ScePspFVector3 eye = { 0.0f, 0.0f, cam_dist }, at = { 0.0f, 0.0f, 0.0f }, up = { 0.0f, 1.0f, 0.0f };
         sceGumLookAt(&eye, &at, &up);
@@ -591,10 +593,10 @@ int main(void) {
                     float z2 = cam_dist - (-y1 * sinf(tr) + z1 * cosf(tr));
                     if (z2 - 0.02f > 0.0f) {
                         float f = 1.0f / tanf(23.0f * (M_PI / 180.0f));
-                        float asp = (float)vp_w / 240.0f;
+                        float asp = (float)vp_w / (float)vp_h;
                         int sx2 = vp_x + (vp_w / 2) + (int)((x1 * f / (asp * z2)) * (vp_w * 0.5f));
-                        int sy2 = 16 + 120 - (int)((y2 * f / z2) * 120.0f);
-                        if (sx2 - vp_x > 0 && 468 - sx2 > 0 && sy2 - 18 > 0 && 248 - sy2 > 0) {
+                        int sy2 = vp_y + (vp_h / 2) - (int)((y2 * f / z2) * (vp_h * 0.5f));
+                        if (sx2 - vp_x > 0 && 468 - sx2 > 0 && sy2 - (vp_y + 2) > 0 && 248 - sy2 > 0) {
                             ui_rect(sx2 - 1, sy2 - 1, 3, 3, 0xFF00FFFF);
                             ui_text(sx2 + 4, sy2 - 3, G_PLACES[i].name, 0xFFFFFFFF);
                         }
@@ -603,14 +605,16 @@ int main(void) {
             }
         }
 
-        ui_rect(0, 0, 480, 16, 0xFFE6E6E6);
-        const char *tabs[5] = { "Datei", "Ansicht", "Orte", "Tools", "Einstellungen" };
-        int tx_pos[5] = { 6, 52, 114, 156, 204 };
-        for (int t = 0; t != 5; ++t) {
-            if (ui_mode == 1 && top_tab == t) ui_rect(tx_pos[t] - 3, 1, (int)strlen(tabs[t]) * 7 + 6, 14, 0xFF3366AA);
-            ui_text(tx_pos[t], 4, tabs[t], (ui_mode == 1 && top_tab == t) ? 0xFFFFFFFF : 0xFF1A1A1A);
+        if (ui_mode == 1) {
+            ui_rect(0, 0, 480, 16, 0xFFE6E6E6);
+            const char *tabs[5] = { "Datei", "Ansicht", "Orte", "Tools", "Einstellungen" };
+            int tx_pos[5] = { 6, 52, 114, 156, 204 };
+            for (int t = 0; t != 5; ++t) {
+                if (top_tab == t) ui_rect(tx_pos[t] - 3, 1, (int)strlen(tabs[t]) * 7 + 6, 14, 0xFF3366AA);
+                ui_text(tx_pos[t], 4, tabs[t], (top_tab == t) ? 0xFFFFFFFF : 0xFF1A1A1A);
+            }
+            ui_text(312, 4, "[SEL]Schliessen", 0xFF1B4B8A);
         }
-        ui_text(312, 4, "[SEL]Menue [START]Grafik", 0xFF1B4B8A);
 
         if (ui_mode == 1) {
             int dx = tx_pos[top_tab] - 3;
@@ -631,7 +635,7 @@ int main(void) {
         }
 
         if (g_cfg_sidebar) {
-            ui_panel(0, 16, 124, 240, 0xFFF4F4F4, 0xFF999999);
+            ui_panel(0, vp_y, 124, vp_h, 0xFFF4F4F4, 0xFF999999);
             ui_rect(1, 17, 122, 13, 0xFFD8E4F4); ui_text(5, 20, "Schnellziele [Tri]", 0xFF1B4B8A);
             for (int i = 0; i != 6; ++i) {
                 char sn[18]; strncpy(sn, G_PLACES[i].name, 16); sn[16] = 0;
