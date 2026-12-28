@@ -8,6 +8,7 @@
 #include <psputility.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <malloc.h>
 #include <string.h>
 #include <math.h>
 #include "earth_xml.h"
@@ -24,7 +25,7 @@ static int exit_cb(int a, int b, void *c) { (void)a; (void)b; (void)c; g_exit = 
 static int cb_thread(SceSize a, void *p) { (void)a; (void)p; int id = sceKernelCreateCallback("ExitCB", exit_cb, NULL); sceKernelRegisterExitCallback(id); sceKernelSleepThreadCB(); return 0; }
 
 static unsigned int __attribute__((aligned(16))) g_gu_list[65536];
-static uint32_t *g_earth_tex = (uint32_t *)0x44154000;
+static uint32_t *g_earth_tex = NULL;
 
 typedef struct { float u, v; uint32_t color; float x, y, z; } TexLitVertex;
 typedef struct { uint32_t color; float x, y, z; } ColorVertex;
@@ -69,6 +70,8 @@ static const float P_AS[][2] = { {28,42},{45,45},{60,68},{105,75},{170,66},{142,
 static const float P_AU[][2] = { {114,-22},{130,-12},{145,-15},{153,-28},{146,-38},{130,-32},{115,-34} };
 
 static void build_satellite_texture(void) {
+    if (!g_earth_tex) g_earth_tex = (uint32_t *)memalign(16, 512 * 256 * 4);
+    if (!g_earth_tex) return;
     for (int y = 0; y < 256; ++y) {
         float lat = 90.0f - ((float)y / 255.0f) * 180.0f;
         for (int x = 0; x < 512; ++x) {
