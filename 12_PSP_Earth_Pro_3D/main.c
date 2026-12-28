@@ -645,7 +645,7 @@ int main(void) {
                 g_show_atmo   ? "4. Atmosphaere/All:  [ EIN (Halo + 220 3D-Sterne) ]" : "4. Atmosphaere/All:  [ AUS ]",
                 g_gps_follow  ? "5. PSP-290 USB-GPS:  [ EIN (Live-Position folgen) ]" : "5. PSP-290 USB-GPS:  [ AUS ]",
                 g_show_pins   ? "6. 3D-Pins & ISS:    [ EIN (Orte + ISS-Orbit) ]" : "6. 3D-Pins & ISS:    [ AUS ]"
-            ;
+            };
             for (int i = 0; i < 6; ++i) {
                 int oy = 58 + i * 21;
                 if (i == set_cursor) hud_rect(48, oy - 3, 384, 15, 0xFF4E3422);
