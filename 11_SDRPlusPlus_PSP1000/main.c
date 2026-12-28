@@ -481,8 +481,19 @@ int main(void) {
         else if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_LEFT)) { auto_seek = -1; snprintf(net_status, sizeof(net_status), "Auto-Seek - ..."); }
         else if (pr & PSP_CTRL_LEFT)  { auto_seek = 0; if (freq_hz > steps[step_idx] + 100000ULL) { freq_hz -= steps[step_idx]; freq_changed = 1; } }
         else if (pr & PSP_CTRL_RIGHT) { auto_seek = 0; if (freq_hz < 1700000000ULL) { freq_hz += steps[step_idx]; freq_changed = 1; } }
-        if (pr & PSP_CTRL_UP)    { if (squelch_db < -10) squelch_db += 5; }
-        if (pr & PSP_CTRL_DOWN)  { if (squelch_db > -110) squelch_db -= 5; }
+        if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_UP)) {
+            usb_rtlsdr_set_gain(g_rtl_usb.gain_tenth_db + 35);
+            snprintf(net_status, sizeof(net_status), "Tuner-Gain: %d.%d dB", g_rtl_usb.gain_tenth_db/10, g_rtl_usb.gain_tenth_db%10);
+        } else if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_DOWN)) {
+            usb_rtlsdr_set_gain(g_rtl_usb.gain_tenth_db - 35);
+            snprintf(net_status, sizeof(net_status), "Tuner-Gain: %d.%d dB", g_rtl_usb.gain_tenth_db/10, g_rtl_usb.gain_tenth_db%10);
+        } else if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_RTRIGGER)) {
+            usb_rtlsdr_set_bias_tee(!g_rtl_usb.bias_tee);
+            snprintf(net_status, sizeof(net_status), g_rtl_usb.bias_tee ? "Bias-Tee (4.5V): EIN" : "Bias-Tee: AUS");
+        } else {
+            if (pr & PSP_CTRL_UP)    { if (squelch_db < -10) squelch_db += 5; }
+            if (pr & PSP_CTRL_DOWN)  { if (squelch_db > -110) squelch_db -= 5; }
+        }
         if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_TRIANGLE)) { for (int i = 0; i < FFT_SIZE; ++i) g_peak_hold[i] = -110.0f; }
         else if (pr & PSP_CTRL_TRIANGLE) mode = (DemodMode)((mode + 1) % DEMOD_COUNT);
         if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_SQUARE)) {
