@@ -20,7 +20,7 @@
 #include "earth_xml.h"
 #include "offline_db.h"
 
-PSP_MODULE_INFO("PSPEarthPro", 0, 26, 0);
+PSP_MODULE_INFO("PSPEarthPro", 0, 26, 1);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #ifndef M_PI
@@ -75,12 +75,48 @@ static int g_cfg_rtc       = 1;
 static int g_cfg_relief    = 1;
 static int g_cfg_atmo      = 1;
 static int g_cfg_labels    = 1;
-static int g_cfg_vectors   = 1; /* Autobahnen, Fluesse & Grenzen */
-static int g_cfg_gpx       = 1; /* GPX-Track auf der Karte */
+static int g_cfg_vectors   = 1;
+static int g_cfg_gpx       = 1;
 static int g_cfg_grid      = 0;
 static int g_cfg_dms       = 1;
 static int g_cfg_sidebar   = 0;
+static int g_cfg_clouds    = 1;
+static int g_cfg_lights    = 1;
+static int g_cfg_buildings = 1;
+static int g_cfg_micro     = 1;
+static int g_cfg_camspeed  = 1; /* 0=Sanft, 1=Normal, 2=Schnell */
+static int g_cfg_tab       = 0; /* 0=Grafik, 1=Ebenen, 2=System */
+static int g_cfg_saved_msg = 0;
 static int g_flight_sim    = 0;
+
+static void save_settings_cfg(void) {
+    SceUID fd = sceIoOpen("ms0:/EARTH/settings.cfg", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (fd >= 0) {
+        int vals[16] = {
+            g_cfg_preset, g_cfg_sun, g_cfg_rtc, g_cfg_relief,
+            g_cfg_atmo, g_cfg_labels, g_cfg_vectors, g_cfg_gpx,
+            g_cfg_grid, g_cfg_dms, g_cfg_sidebar, g_cfg_clouds,
+            g_cfg_lights, g_cfg_buildings, g_cfg_micro, g_cfg_camspeed
+        };
+        sceIoWrite(fd, vals, sizeof(vals));
+        sceIoClose(fd);
+        g_cfg_saved_msg = 90;
+    }
+}
+
+static void load_settings_cfg(void) {
+    SceUID fd = sceIoOpen("ms0:/EARTH/settings.cfg", PSP_O_RDONLY, 0);
+    if (fd >= 0) {
+        int vals[16];
+        if (sceIoRead(fd, vals, sizeof(vals)) == (int)sizeof(vals)) {
+            g_cfg_preset = vals[0]; g_cfg_sun = vals[1]; g_cfg_rtc = vals[2]; g_cfg_relief = vals[3];
+            g_cfg_atmo = vals[4]; g_cfg_labels = vals[5]; g_cfg_vectors = vals[6]; g_cfg_gpx = vals[7];
+            g_cfg_grid = vals[8]; g_cfg_dms = vals[9]; g_cfg_sidebar = vals[10]; g_cfg_clouds = vals[11];
+            g_cfg_lights = vals[12]; g_cfg_buildings = vals[13]; g_cfg_micro = vals[14]; g_cfg_camspeed = vals[15];
+        }
+        sceIoClose(fd);
+    }
+}
 static float g_sun_vec[3]  = { 0.0f, 0.22f, 0.97f };
 static float g_cam_pos[3]  = { 0.0f, 0.0f, 2.45f };
 static uint16_t *g_micro_tex = NULL; /* 128x128 RGBA4444 Swizzled */
@@ -458,7 +494,7 @@ static void draw_3d_building_block(float lon, float lat, float dlon, float dlat,
 }
 
 static void render_nextgen_landmarks(float cam_dist) {
-    if (cam_dist > 1.06f) return;
+    if (!g_cfg_buildings || cam_dist > 1.06f) return;
     /* Burg zu Burghausen (Weltlaengste Burganlage: Hauptburg + Vorburgen) */
     draw_3d_building_block(12.8310f, 48.1570f, 0.0018f, 0.0045f, 0.0014f, 0xFF8899B8u, 0xFF556688u);
     draw_3d_building_block(12.8325f, 48.1615f, 0.0014f, 0.0030f, 0.0011f, 0xFF99AAC8u, 0xFF667799u);
@@ -543,7 +579,7 @@ static void draw_streamed_tile_3d(int z, int tx, int ty, uint16_t *tex, float z_
     sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, grid * grid * 6, 0, verts);
 
     /* 2. Pass: Prozedurales Mikro-Detail-Terrain-Mapping im Tiefflug (Zoom 10-12) */
-    if (z >= 10 && g_micro_tex) {
+    if (g_cfg_micro && z >= 10 && g_micro_tex) {
         EarthVertex *mv = (EarthVertex *)sceGuGetMemory((size_t)(grid * grid * 6) * sizeof(EarthVertex));
         memcpy(mv, verts, (size_t)(grid * grid * 6) * sizeof(EarthVertex));
         for (int i = 0; i != grid * grid * 6; ++i) {
@@ -659,6 +695,7 @@ int main(void) {
     if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
 
     float sun_deg = calc_rtc_sun_deg();
+    load_settings_cfg();
     load_orbit_base();
     build_nextgen_textures();
     init_offline_pak();
@@ -748,20 +785,40 @@ int main(void) {
                 }
             }
         } else if (ui_mode == 2) {
-            if (pr & PSP_CTRL_UP)   opt_cur = (opt_cur + 9) % 10;
-            if (pr & PSP_CTRL_DOWN) opt_cur = (opt_cur + 1) % 10;
-            if (pr & PSP_CTRL_CIRCLE) ui_mode = 0;
+            if (pr & PSP_CTRL_LTRIGGER) { g_cfg_tab = (g_cfg_tab + 2) % 3; opt_cur = 0; }
+            if (pr & PSP_CTRL_RTRIGGER) { g_cfg_tab = (g_cfg_tab + 1) % 3; opt_cur = 0; }
+            if (pr & PSP_CTRL_UP)   opt_cur = (opt_cur + 5) % 6;
+            if (pr & PSP_CTRL_DOWN) opt_cur = (opt_cur + 1) % 6;
+            if (pr & PSP_CTRL_CIRCLE) { save_settings_cfg(); ui_mode = 0; }
             if (pr & (PSP_CTRL_CROSS | PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) {
-                if (opt_cur == 0)      { g_cfg_preset = (g_cfg_preset + 1) % 3; rebuild_globe_mesh(sun_deg); }
-                else if (opt_cur == 1) { g_cfg_sun ^= 1; rebuild_globe_mesh(sun_deg); }
-                else if (opt_cur == 2) { g_cfg_rtc ^= 1; if (g_cfg_rtc) { sun_deg = calc_rtc_sun_deg(); rebuild_globe_mesh(sun_deg); } }
-                else if (opt_cur == 3) { g_cfg_relief ^= 1; rebuild_globe_mesh(sun_deg); }
-                else if (opt_cur == 4) g_cfg_atmo ^= 1;
-                else if (opt_cur == 5) g_cfg_labels ^= 1;
-                else if (opt_cur == 6) g_cfg_vectors ^= 1;
-                else if (opt_cur == 7) g_cfg_gpx ^= 1;
-                else if (opt_cur == 8) g_cfg_dms ^= 1;
-                else if (opt_cur == 9) g_cfg_sidebar ^= 1;
+                if (g_cfg_tab == 0) {
+                    if (opt_cur == 0)      { g_cfg_preset = (g_cfg_preset + 1) % 3; rebuild_globe_mesh(sun_deg); }
+                    else if (opt_cur == 1) { g_cfg_sun ^= 1; rebuild_globe_mesh(sun_deg); }
+                    else if (opt_cur == 2) { g_cfg_rtc ^= 1; if (g_cfg_rtc) { sun_deg = calc_rtc_sun_deg(); rebuild_globe_mesh(sun_deg); } }
+                    else if (opt_cur == 3) g_cfg_lights ^= 1;
+                    else if (opt_cur == 4) g_cfg_clouds ^= 1;
+                    else if (opt_cur == 5) g_cfg_atmo ^= 1;
+                } else if (g_cfg_tab == 1) {
+                    if (opt_cur == 0)      { g_cfg_relief ^= 1; rebuild_globe_mesh(sun_deg); }
+                    else if (opt_cur == 1) g_cfg_buildings ^= 1;
+                    else if (opt_cur == 2) g_cfg_micro ^= 1;
+                    else if (opt_cur == 3) g_cfg_vectors ^= 1;
+                    else if (opt_cur == 4) g_cfg_gpx ^= 1;
+                    else if (opt_cur == 5) g_cfg_labels ^= 1;
+                } else {
+                    if (opt_cur == 0)      g_cfg_camspeed = (g_cfg_camspeed + 1) % 3;
+                    else if (opt_cur == 1) g_cfg_dms ^= 1;
+                    else if (opt_cur == 2) g_cfg_sidebar ^= 1;
+                    else if (opt_cur == 3) { g_cfg_rtc = 1; sun_deg = calc_rtc_sun_deg(); rebuild_globe_mesh(sun_deg); }
+                    else if (opt_cur == 4) save_settings_cfg();
+                    else if (opt_cur == 5) {
+                        g_cfg_preset = 1; g_cfg_sun = 1; g_cfg_rtc = 1; g_cfg_relief = 1;
+                        g_cfg_atmo = 1; g_cfg_labels = 1; g_cfg_vectors = 1; g_cfg_gpx = 1;
+                        g_cfg_dms = 1; g_cfg_sidebar = 0; g_cfg_clouds = 1; g_cfg_lights = 1;
+                        g_cfg_buildings = 1; g_cfg_micro = 1; g_cfg_camspeed = 1;
+                        sun_deg = calc_rtc_sun_deg(); rebuild_globe_mesh(sun_deg); save_settings_cfg();
+                    }
+                }
             }
         } else if (ui_mode == 3) {
             if (pr & PSP_CTRL_UP)   place_cur = (place_cur + DB_PLACE_COUNT - 1) % DB_PLACE_COUNT;
@@ -774,7 +831,8 @@ int main(void) {
                 fly_active = 1; ui_mode = 0;
             }
         } else {
-            float spd = (cam_dist - 1.0002f) * 1.35f;
+            float spd_mul = (g_cfg_camspeed == 0) ? 0.55f : ((g_cfg_camspeed == 2) ? 2.10f : 1.00f);
+            float spd = (cam_dist - 1.0002f) * 1.35f * spd_mul;
             if (spd < 0.0005f) spd = 0.0005f;
             int ax = (int)pad.Lx - 128, ay = (int)pad.Ly - 128;
 
@@ -954,7 +1012,7 @@ int main(void) {
         }
 
         /* Pass A: 1024x512 NASA Night City Lights (Additiv auf der Nacht- & Daemmerungsseite) */
-        if (g_cfg_sun && g_lights_tex) {
+        if (g_cfg_sun && g_cfg_lights && g_lights_tex) {
             sceGuEnable(GU_TEXTURE_2D);
             sceGuEnable(GU_BLEND);
             sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0x00FFFFFF);
@@ -996,7 +1054,7 @@ int main(void) {
         }
 
         /* Pass B: Parallax Wolken-Bodenschatten direkt auf der Erdoberflaeche */
-        if (g_cfg_atmo && g_cloud_tex && cam_dist > 1.015f) {
+        if (g_cfg_atmo && g_cfg_clouds && g_cloud_tex && cam_dist > 1.015f) {
             sceGuEnable(GU_TEXTURE_2D);
             sceGuEnable(GU_BLEND);
             sceGuTexMode(GU_PSM_4444, 0, 0, 1);
@@ -1032,7 +1090,7 @@ int main(void) {
         }
 
         /* Dynamische 3D-Wolkenschicht mit bewegtem Jetstream (ab 50 km Sichthoehe) */
-        if (g_cfg_atmo && g_cloud_tex && cam_dist > 1.012f) {
+        if (g_cfg_atmo && g_cfg_clouds && g_cloud_tex && cam_dist > 1.012f) {
             sceGuEnable(GU_TEXTURE_2D);
             sceGuEnable(GU_BLEND);
             sceGuTexMode(GU_PSM_4444, 0, 0, 1);
@@ -1235,30 +1293,55 @@ int main(void) {
             ui_text(5, vp_y + 138,"[R]    Leiste aus", 0xFF333333);
         }
 
+        if (g_cfg_saved_msg > 0) g_cfg_saved_msg--;
         if (ui_mode == 2) {
-            ui_panel(38, 22, 404, 226, 0xFFF2F4F8, 0xFF3366AA);
-            ui_rect(39, 23, 402, 14, 0xFF3366AA);
-            ui_text(46, 26, "Google Earth Pro - Offline & Grafik Setup (10 Optionen)", 0xFFFFFFFF);
-            const char *pnames[3] = { "60 FPS Performance", "Photoreal HD (1.05x)", "Vivid Pro (1.15x)" };
-            char o0[58]; snprintf(o0, sizeof(o0), "1. Grafik-Preset:        [ %s ]", pnames[g_cfg_preset]);
-            const char *opts[10] = {
-                o0,
-                g_cfg_sun     ? "2. Tag/Nacht-Sonne:      [ AKTIV (Terminator) ]" : "2. Tag/Nacht-Sonne:      [ AUS ]",
-                g_cfg_rtc     ? "3. Sonnenstand-Quelle:   [ PSP-Systemuhr (RTC) ]" : "3. Sonnenstand-Quelle:   [ Manuell (L+Links/Rechts) ]",
-                g_cfg_relief  ? "4. 3D-Gebirgs-Relief:    [ AKTIV (Alpen/Himalaya) ]" : "4. 3D-Gebirgs-Relief:    [ AUS ]",
-                g_cfg_atmo    ? "5. Atmosphaeren-Halo:    [ AKTIV (Blauer Lichtsaum) ]" : "5. Atmosphaeren-Halo:    [ AUS ]",
-                g_cfg_labels  ? "6. 3D-Orts- & Gipfel:    [ AKTIV ]" : "6. 3D-Orts- & Gipfel:    [ AUS ]",
-                g_cfg_vectors ? "7. Vektor-Autobahn/Fluss:[ AKTIV (A94/A8/Inn/Grenzen) ]" : "7. Vektor-Autobahn/Fluss:[ AUS ]",
-                g_cfg_gpx     ? "8. GPX-Wandertrack:      [ AKTIV (haiming_inn_runde) ]" : "8. GPX-Wandertrack:      [ AUS ]",
-                g_cfg_dms     ? "9. Koordinaten-Format:   [ Grad, Minuten, Sekunden ]" : "9. Koordinaten-Format:   [ Dezimalgrad ]",
-                g_cfg_sidebar ? "10. Seitenleiste links:  [ Eingeblendet ]" : "10. Seitenleiste links:  [ Ausgeblendet (Vollbild) ]"
-            };
-            for (int i = 0; i != 10; ++i) {
-                int oy = 42 + i * 18;
-                if (i == opt_cur) ui_rect(44, oy - 2, 392, 13, 0xFFCFE4FF);
-                ui_text(50, oy, opts[i], (i == opt_cur) ? 0xFF003388 : 0xFF111111);
+            ui_panel(30, 26, 420, 212, 0xFF141B26, 0xFF4A90E2);
+            ui_rect(31, 27, 418, 18, 0xFF224B82);
+            ui_text(40, 32, "GOOGLE EARTH PRO 2026 - EINSTELLUNGEN", 0xFFFFFFFF);
+            if (g_cfg_saved_msg > 0) ui_text(320, 32, "[GESPEICHERT!]", 0xFF55FF88);
+
+            /* 3 Kategorie-Reiter */
+            const char *ctabs[3] = { "[L] Grafik & Licht", "Welt & Ebenen", "System & Steuerung [R]" };
+            int cx_pos[3] = { 36, 184, 294 };
+            for (int t = 0; t != 3; ++t) {
+                int tw = (int)strlen(ctabs[t]) * 7 + 8;
+                ui_rect(cx_pos[t], 49, tw, 15, (g_cfg_tab == t) ? 0xFF3A7BD5 : 0xFF1E293B);
+                ui_text(cx_pos[t] + 4, 53, ctabs[t], (g_cfg_tab == t) ? 0xFFFFFFFF : 0xFF94A3B8);
             }
-            ui_text(46, 230, "[Hoch/Runter] Waehlen   [X / Links / Rechts] Aendern   [START/O] Ok", 0xFF444444);
+            ui_rect(36, 65, 408, 1, 0xFF3A7BD5);
+
+            const char *labels[3][6] = {
+                { "Farb- & Kontrast-Preset", "Echtzeit Tag/Nacht-Sonne", "Sonnenstand-Steuerung", "NASA Nacht-Stadtlichter", "3D-Wolken & Bodenschatten", "Atmosphaere & Himmel-Fog" },
+                { "3D-Gebirgs-Relief (SRTM)", "3D-Gebaeude & Burgen", "Mikro-Terrain-Detail (256)", "Autobahnen & Fluesse", "GPX-Wandertrack (Inn)", "3D-Orts- & Gipfelnamen" },
+                { "Kamera- & Zoom-Speed", "Koordinaten-Anzeige", "Seitenleiste links", "Sonne auf Jetzt (RTC)", "Einstellungen speichern", "Standardwerte laden" }
+            };
+            const char *pnames[3] = { "60 FPS", "Photoreal", "Vivid Pro" };
+            const char *snames[3] = { "Sanft (0.5x)", "Normal (1.0x)", "Schnell (2.1x)" };
+            const char *vals[3][6] = {
+                { pnames[g_cfg_preset], g_cfg_sun ? "AN" : "AUS", g_cfg_rtc ? "PSP-Uhr" : "Manuell", g_cfg_lights ? "AN" : "AUS", g_cfg_clouds ? "AN" : "AUS", g_cfg_atmo ? "AN" : "AUS" },
+                { g_cfg_relief ? "AN" : "AUS", g_cfg_buildings ? "AN" : "AUS", g_cfg_micro ? "AN" : "AUS", g_cfg_vectors ? "AN" : "AUS", g_cfg_gpx ? "AN" : "AUS", g_cfg_labels ? "AN" : "AUS" },
+                { snames[g_cfg_camspeed], g_cfg_dms ? "Grad/Min/Sek" : "Dezimal", g_cfg_sidebar ? "Ein" : "Aus", "Ausfuehren", "Jetzt sichern", "Zuruecksetzen" }
+            };
+
+            for (int r = 0; r != 6; ++r) {
+                int ry = 74 + r * 22;
+                if (r == opt_cur) {
+                    ui_rect(38, ry - 3, 404, 18, 0xFF233858);
+                    ui_rect(38, ry - 3, 3, 18, 0xFF38BDF8);
+                }
+                ui_text(48, ry + 2, labels[g_cfg_tab][r], (r == opt_cur) ? 0xFFFFFFFF : 0xFFCBD5E1);
+
+                const char *vstr = vals[g_cfg_tab][r];
+                int vw = (int)strlen(vstr) * 7 + 12;
+                int vx = 436 - vw;
+                uint32_t badge_bg = (strcmp(vstr, "AUS") == 0 || strcmp(vstr, "Aus") == 0) ? 0xFF3B2328 : 0xFF1B4332;
+                uint32_t badge_fg = (strcmp(vstr, "AUS") == 0 || strcmp(vstr, "Aus") == 0) ? 0xFFF87171 : 0xFF4ADE80;
+                ui_rect(vx, ry - 1, vw, 14, badge_bg);
+                ui_text(vx + 6, ry + 2, vstr, badge_fg);
+            }
+
+            ui_rect(31, 216, 418, 21, 0xFF0F172A);
+            ui_text(40, 223, "[L/R] Reiter  [Hoch/Runter] Punkt  [X/Links/Rechts] Aendern  [O] Speichern", 0xFF94A3B8);
         }
 
         if (ui_mode == 3) {
