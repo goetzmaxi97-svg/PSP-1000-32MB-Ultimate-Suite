@@ -730,11 +730,11 @@ int main(void) {
                     sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6 * 6 * 6, 0, g_2k_verts[m]);
                 }
                 /* Mikro-Detail-Terrain-Pass (Wald, Fels & Wasserkräuselung im Tiefflug) */
-                if (g_micro_tex && 1.15f - cam_dist > 0.0f) {
+                if (g_detail_tex && 1.15f - cam_dist > 0.0f) {
                     sceGuEnable(GU_BLEND);
                     sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
                     sceGuTexMode(GU_PSM_8888, 0, 0, 1);
-                    sceGuTexImage(0, 128, 128, 128, g_micro_tex);
+                    sceGuTexImage(0, 128, 128, 128, g_detail_tex);
                     sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
                     sceGuTexWrap(GU_REPEAT, GU_REPEAT);
                     for (int m = 0; m != 16; ++m) {
@@ -782,7 +782,7 @@ int main(void) {
             sceGumDrawArray(GU_LINES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, bi, 0, bv);
         }
 
-        float iss_lat = 51.6f * sinf(iss_phase * (M_PI / 180.0f));
+        (void)iss_phase;
         float iss_lon = fmodf(iss_phase * 0.92f + 180.0f, 360.0f) - 180.0f;
         if (g_opt_iss) {
             LineVertex *orb = (LineVertex *)sceGuGetMemory(97 * sizeof(LineVertex));
@@ -922,6 +922,6 @@ int main(void) {
     for (int i = 0; i != 32; ++i) { if (g_globe_tiles[i].m0) free(g_globe_tiles[i].m0); if (g_globe_tiles[i].m1) free(g_globe_tiles[i].m1); if (g_globe_tiles[i].m2) free(g_globe_tiles[i].m2); }
     for (int i = 0; i != 16; ++i) { if (g_bayern_2k[i].m0) free(g_bayern_2k[i].m0); if (g_bayern_2k[i].m1) free(g_bayern_2k[i].m1); if (g_bayern_2k[i].m2) free(g_bayern_2k[i].m2); }
     if (g_night_tile) free(g_night_tile);
-    if (g_micro_tex) free(g_micro_tex);
+    if (g_detail_tex) free(g_detail_tex);
     sceGuTerm(); sceKernelExitGame(); return 0;
 }
