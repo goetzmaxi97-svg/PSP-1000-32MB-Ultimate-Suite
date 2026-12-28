@@ -295,6 +295,24 @@ static int prompt_osk_server_ip(char *ip_out, int max_len) {
         if (st == PSP_UTILITY_DIALOG_VISIBLE) sceUtilityOskUpdate(1);
         else if (st == PSP_UTILITY_DIALOG_QUIT) sceUtilityOskShutdownStart();
         else if (st == PSP_UTILITY_DIALOG_NONE) break;
+        if (show_help) {
+            draw_panel(36, 36, 408, 200, 0xFF1E140E, 0xFFF2C840);
+            draw_text(48, 44, "SDR++ PSP-1000 v6.0 - TASTENBELEGUNG ([START] Schliessen)", 0xFFF2C840);
+            draw_rect(48, 55, 384, 1, 0xFF503828);
+            draw_text(48, 62,  "[Links / Rechts]   Frequenz abstimmen   [Analog] Fein-Tuning", 0xFFFFFFFF);
+            draw_text(48, 76,  "[Hoch / Runter]    Squelch (dB)         [Analog O/U] 2x Zoom", 0xFFFFFFFF);
+            draw_text(48, 90,  "[X] / [L + X]      Bandplan / Eigenes Bookmark speichern", 0xFF55FF55);
+            draw_text(48, 104, "[Dreieck]          Demodulator (WFM/NFM/AM/USB/LSB/CW)", 0xFFFFFFFF);
+            draw_text(48, 118, "[L + Dreieck]      Peak-Hold-Linie zuruecksetzen", 0xFF88E8FF);
+            draw_text(48, 132, "[Quadrat] / [L+[]] Schrittweite / Wasserfall-Farbpalette", 0xFFFFFFFF);
+            draw_text(48, 146, "[L + Links/Rechts] Auto-Seek Frequenz-Scanner starten", 0xFF88E8FF);
+            draw_text(48, 160, "[R] / [O]          16-Bit WAV aufnehmen / .iq abspielen", 0xFFFFFFFF);
+            draw_text(48, 174, "[L]                IrDA S-Meter-Telemetrie-TX ein/aus", 0xFFFFFFFF);
+            draw_text(48, 188, "[SELECT]           WLAN rtl_tcp (:1234) Scan & Verbinden", 0xFF55FF55);
+            draw_text(48, 202, "[L + SELECT]       rtl_tcp Server-IP per Tastatur eingeben", 0xFF55FF55);
+            draw_text(135, 221, "Druecke [START] zum Weiterarbeiten", 0xFFF2C840);
+        }
+
         flip_screen();
     }
     if (data.result == PSP_UTILITY_OSK_RESULT_CHANGED) {
@@ -434,7 +452,7 @@ int main(void) {
 
     load_saved_ip();
     load_bookmarks();
-    int spec_zoom = 1;
+    int spec_zoom = 1, show_help = 0;
     SdrDspState dsp; sdr_dsp_init(&dsp);
     for (int i = 0; i < FFT_SIZE; ++i) g_peak_hold[i] = -110.0f;
     int auto_seek = 0, cpu_mhz = 333;
@@ -469,7 +487,8 @@ int main(void) {
         if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_SQUARE)) {
             g_wf_palette = (g_wf_palette + 1) % 3;
             snprintf(net_status, sizeof(net_status), g_wf_palette == 0 ? "Palette: Klassik" : (g_wf_palette == 1 ? "Palette: Inferno" : "Palette: Matrix"));
-        } else if (pr & PSP_CTRL_SQUARE) step_idx = (step_idx + 1) % 4;
+        } else if (pr & PSP_CTRL_START) show_help ^= 1;
+        if (pr & PSP_CTRL_SQUARE) step_idx = (step_idx + 1) % 4;
         /* Analog-Stick Fein-Tuning (X) & Spektrum-Zoom (Y) */
         int ax = (int)pad.Lx - 128, ay = (int)pad.Ly - 128;
         if (ax > 36)  { freq_hz += (uint64_t)((ax - 36) * 250); freq_changed = 1; }
