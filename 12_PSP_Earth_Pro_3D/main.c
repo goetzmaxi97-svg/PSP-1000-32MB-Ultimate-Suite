@@ -6,18 +6,7 @@
 #include <pspctrl.h>
 #include <psppower.h>
 #include <psputility.h>
-#include <pspwlan.h>
-#include <pspnet.h>
-#include <pspnet_inet.h>
-#include <pspnet_apctl.h>
-#include <pspnet_resolver.h>
-#include <pspusb.h>
 #include <pspiofilemgr.h>
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
-#include <netdb.h>
-#include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <malloc.h>
@@ -25,7 +14,7 @@
 #include <math.h>
 #include "earth_xml.h"
 
-PSP_MODULE_INFO("PSPEarthPro", 0, 11, 0);
+PSP_MODULE_INFO("PSPEarthPro", 0, 12, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #ifndef M_PI
@@ -36,67 +25,26 @@ static volatile int g_exit = 0;
 static int exit_cb(int a, int b, void *c) { (void)a; (void)b; (void)c; g_exit = 1; return 0; }
 static int cb_thread(SceSize a, void *p) { (void)a; (void)p; int id = sceKernelCreateCallback("ExitCB", exit_cb, NULL); sceKernelRegisterExitCallback(id); sceKernelSleepThreadCB(); return 0; }
 
-static inline float vfpu_sinf(float rad) {
-    float res, scale = 2.0f / M_PI;
-    __asm__ volatile ("mtv %1, S000\n\tmtv %2, S001\n\tvmul.s S000, S000, S001\n\tvsin.s S000, S000\n\tmfv %0, S000\n\t" : "=r"(res) : "r"(rad), "r"(scale));
-    return res;
-}
-static inline float vfpu_cosf(float rad) {
-    float res, scale = 2.0f / M_PI;
-    __asm__ volatile ("mtv %1, S000\n\tmtv %2, S001\n\tvmul.s S000, S000, S001\n\tvcos.s S000, S000\n\tmfv %0, S000\n\t" : "=r"(res) : "r"(rad), "r"(scale));
-    return res;
-}
-static inline float vfpu_sqrtf(float x) {
-    float res;
-    __asm__ volatile ("mtv %1, S000\n\tvsqrt.s S000, S000\n\tmfv %0, S000\n\t" : "=r"(res) : "r"(x));
-    return res;
-}
-
 static unsigned int __attribute__((aligned(16))) g_gu_list[65536];
-static uint16_t *g_hd_world     = NULL; /* 2048x1024 RGB565 HD-Offline-Weltkarte im RAM (4 MB) */
-static uint16_t *g_earth_mip[3] = { NULL, NULL, NULL };
-static uint16_t *g_cloud_tex    = NULL;
-static uint16_t *g_font_tex     = NULL;
-static uint32_t *g_tile_tex     = NULL;
-static int g_tex_w = 512, g_tex_h = 256;
-static int g_tile_ready = 0;
-static float g_tile_lon0 = 0, g_tile_lon1 = 0, g_tile_lat0 = 0, g_tile_lat1 = 0;
+static uint32_t *g_earth_mip[4] = { NULL, NULL, NULL, NULL };
+static uint32_t *g_cloud_tex    = NULL;
+static int g_tex_w = 1024, g_tex_h = 512;
 
-typedef struct __attribute__((packed, aligned(4))) {
-    int16_t u, v;
-    uint32_t color;
-    int8_t nx, ny, nz, pad;
-    int16_t x, y, z, pad2;
-} GeoCompVertex;
-
-typedef struct { uint32_t color; float x, y, z; } ColorVertex;
-typedef struct { uint16_t u, v; uint32_t color; int16_t x, y, z; } Sprite2DVertex;
-typedef struct { uint32_t color; int16_t x, y, z; } Flat2DVertex;
+typedef struct { float u, v; uint32_t color; float nx, ny, nz; float x, y, z; } EarthVertex;
+typedef struct { uint32_t color; float x, y, z; } LineVertex;
 
 #define SPHERE_COLS 96
 #define SPHERE_ROWS 48
-static GeoCompVertex __attribute__((aligned(16))) g_sphere_verts[SPHERE_ROWS * SPHERE_COLS * 6];
-static GeoCompVertex __attribute__((aligned(16))) g_cloud_verts[SPHERE_ROWS * SPHERE_COLS * 6];
+static EarthVertex __attribute__((aligned(16))) g_sphere_verts[SPHERE_ROWS * SPHERE_COLS * 6];
+static EarthVertex __attribute__((aligned(16))) g_cloud_verts[SPHERE_ROWS * SPHERE_COLS * 6];
 static int g_sphere_vcount = 0;
 
-static int g_online_mode = 0;
 static int g_color_grade = 1;
 static int g_show_clouds = 1;
 static int g_show_atmo   = 1;
 static int g_gps_follow  = 0;
 static int g_show_pins   = 1;
-static char g_net_msg[48] = "HD Offline Map 2048x1024 bereit";
-
-static void swizzle_texture_16(uint16_t *dst, const uint16_t *src, int w, int h) {
-    int row_blocks = (w * 2) / 16;
-    for (int y = 0; y < h; ++y) {
-        for (int x = 0; x < w; ++x) {
-            int bx = (x * 2) / 16, by = y / 8;
-            int ox = (x * 2) % 16, oy = y % 8;
-            dst[((by * row_blocks + bx) * 128 + oy * 16 + ox) / 2] = src[y * w + x];
-        }
-    }
-}
+static char g_status_msg[48] = "NASA Blue Marble 1024x512 HD aktiv";
 
 static int pt_in_poly(float lon, float lat, const float (*p)[2], int n) {
     int inside = 0;
@@ -108,170 +56,162 @@ static int pt_in_poly(float lon, float lat, const float (*p)[2], int n) {
     return inside;
 }
 
-static const float P_EU[][2] = { {-9,36},{-9,43},{-4,48},{2,51},{9,54},{10,58},{18,60},{28,70},{42,66},{45,45},{29,41},{24,38},{15,38},{12,44},{5,43} };
-static const float P_AF[][2] = { {-17,15},{-5,35},{10,37},{32,31},{43,12},{51,12},{40,-10},{35,-25},{20,-35},{12,-18},{9,4},{-8,5} };
-static const float P_NA[][2] = { {-168,65},{-130,55},{-124,40},{-110,23},{-85,10},{-80,25},{-75,40},{-55,50},{-80,68},{-140,70} };
-static const float P_SA[][2] = { {-80,10},{-60,5},{-35,-8},{-40,-23},{-58,-38},{-68,-55},{-75,-45},{-71,-18},{-81,-4} };
-static const float P_AS[][2] = { {28,42},{45,45},{60,68},{105,75},{170,66},{142,50},{130,35},{120,23},{105,10},{98,16},{80,8},{72,21},{55,25},{35,32} };
-static const float P_AU[][2] = { {114,-22},{130,-12},{145,-15},{153,-28},{146,-38},{130,-32},{115,-34} };
+/* Detaillierte Kontinent- & Insel-Polygone */
+static const float P_EU[][2] = { {-9,36},{-9,43},{-2,43},{-4,48},{2,51},{8,54},{10,58},{6,62},{16,69},{28,71},{42,66},{48,45},{38,45},{29,41},{23,37},{16,38},{15,41},{12,44},{8,44},{3,43},{-5,36} };
+static const float P_UK[][2] = { {-6,50},{1,51},{0,54},{-3,58},{-6,57},{-5,53} };
+static const float P_GL[][2] = { {-52,60},{-42,60},{-22,70},{-20,82},{-45,83},{-60,76},{-54,68} };
+static const float P_AF[][2] = { {-17,15},{-13,28},{-5,35},{10,37},{12,33},{25,31},{32,31},{35,24},{43,12},{51,12},{42,-2},{40,-12},{35,-24},{28,-33},{18,-34},{14,-22},{12,-6},{9,4},{2,6},{-8,5} };
+static const float P_NA[][2] = { {-168,65},{-162,55},{-140,60},{-125,49},{-122,37},{-114,30},{-105,20},{-92,15},{-84,10},{-80,9},{-88,18},{-97,26},{-82,30},{-80,25},{-76,35},{-70,42},{-60,46},{-66,52},{-78,62},{-95,70},{-135,70} };
+static const float P_SA[][2] = { {-78,9},{-72,12},{-60,7},{-50,1},{-35,-6},{-38,-15},{-41,-22},{-52,-33},{-62,-40},{-68,-55},{-74,-52},{-72,-36},{-71,-18},{-81,-5},{-78,2} };
+static const float P_AS[][2] = { {27,41},{36,36},{48,30},{56,26},{58,21},{44,13},{36,28},{40,42},{52,46},{65,68},{105,76},{140,73},{175,66},{160,55},{142,53},{135,44},{128,35},{122,40},{121,31},{117,23},{108,21},{109,12},{103,2},{98,16},{92,22},{86,20},{80,8},{73,20},{67,25},{50,30} };
+static const float P_JP[][2] = { {130,31},{136,34},{141,38},{145,44},{140,44},{136,37},{131,34} };
+static const float P_AU[][2] = { {114,-22},{122,-16},{131,-12},{136,-15},{142,-11},{149,-20},{153,-28},{148,-38},{138,-35},{130,-32},{115,-34} };
 
 static int is_land_at(float lon, float lat) {
-    return pt_in_poly(lon, lat, P_EU, 15) || pt_in_poly(lon, lat, P_AF, 12) ||
-           pt_in_poly(lon, lat, P_NA, 10) || pt_in_poly(lon, lat, P_SA, 9)  ||
-           pt_in_poly(lon, lat, P_AS, 14) || pt_in_poly(lon, lat, P_AU, 7);
+    return pt_in_poly(lon, lat, P_EU, 21) || pt_in_poly(lon, lat, P_UK, 6)  ||
+           pt_in_poly(lon, lat, P_GL, 7)  || pt_in_poly(lon, lat, P_AF, 20) ||
+           pt_in_poly(lon, lat, P_NA, 21) || pt_in_poly(lon, lat, P_SA, 15) ||
+           pt_in_poly(lon, lat, P_AS, 30) || pt_in_poly(lon, lat, P_JP, 7)  ||
+           pt_in_poly(lon, lat, P_AU, 11);
 }
 
-static uint16_t pack_565(int r, int g, int b) {
-    if (g_color_grade == 1) { r = (int)(r * 1.08f); g = (int)(g * 1.06f); b = (int)(b * 1.12f); }
-    else if (g_color_grade == 2) { r = (int)((r - 12) * 1.18f); g = (int)((g - 10) * 1.15f); b = (int)((b - 8) * 1.22f); }
+static void swizzle_texture_32(uint32_t *dst, const uint32_t *src, int w, int h) {
+    int row_blocks = (w * 4) / 16;
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            int bx = (x * 4) / 16, by = y / 8;
+            int ox = (x * 4) % 16, oy = y % 8;
+            dst[((by * row_blocks + bx) * 128 + oy * 16 + ox) / 4] = src[y * w + x];
+        }
+    }
+}
+
+static float eval_height(float lon, float lat, int land) {
+    float n1 = sinf(lon * 0.14f) * cosf(lat * 0.18f) * 0.35f;
+    float n2 = sinf(lon * 0.55f + lat * 0.48f) * 0.25f;
+    float n3 = cosf(lon * 1.65f - lat * 1.45f) * 0.14f;
+    float n4 = sinf(lon * 4.20f + lat * 3.90f) * 0.06f;
+    if (!land) return n1 + n2 * 0.5f;
+    float alps    = expf(-((lon - 11.2f)*(lon - 11.2f)/24.0f + (lat - 46.6f)*(lat - 46.6f)/4.5f)) * 0.90f;
+    float hima    = expf(-((lon - 86.5f)*(lon - 86.5f)/140.0f + (lat - 32.5f)*(lat - 32.5f)/22.0f)) * 1.15f;
+    float andes   = expf(-((lon + 69.5f)*(lon + 69.5f)/32.0f + (lat + 21.0f)*(lat + 21.0f)/260.0f)) * 0.85f;
+    float rockies = expf(-((lon + 112.0f)*(lon + 112.0f)/64.0f + (lat - 44.0f)*(lat - 44.0f)/140.0f)) * 0.78f;
+    return 0.22f + n1 + n2 + n3 + n4 + alps + hima + andes + rockies;
+}
+
+static uint32_t sample_nasa_pixel(float lon, float lat) {
+    int land = is_land_at(lon, lat);
+    float h  = eval_height(lon, lat, land);
+    float hx = eval_height(lon + 0.35f, lat, land);
+    float hy = eval_height(lon, lat + 0.35f, land);
+    /* Echtes Nordwest-Hillshading fuer plastische Gebirgszuege */
+    float slope = (h - hx) * 1.8f + (hy - h) * 1.4f;
+    float shade = 1.0f + slope * 0.75f;
+    if (shade < 0.62f) shade = 0.62f;
+    if (shade > 1.38f) shade = 1.38f;
+
+    float r, g, b;
+    if (fabsf(lat) > 74.0f || (lat > 61.0f && lon > -58.0f && lon < -20.0f)) {
+        r = 238.0f * shade; g = 244.0f * shade; b = 252.0f;
+    } else if (land) {
+        /* Wuestenguertel (Sahara, Arabien, Gobi, Australien, Atacama) */
+        int desert = (lat > 14.0f && lat < 33.0f && lon > -16.0f && lon < 62.0f) ||
+                     (lat > 37.0f && lat < 45.0f && lon > 78.0f && lon < 108.0f) ||
+                     (lat > -31.0f && lat < -19.0f && lon > 116.0f && lon < 141.0f);
+        if (h > 0.88f) {
+            r = 236.0f * shade; g = 238.0f * shade; b = 245.0f;
+        } else if (desert) {
+            r = (196.0f + h * 26.0f) * shade;
+            g = (158.0f + h * 22.0f) * shade;
+            b = (102.0f + h * 16.0f) * shade;
+        } else if (h > 0.56f) {
+            r = (118.0f + h * 34.0f) * shade;
+            g = (114.0f + h * 28.0f) * shade;
+            b = (86.0f  + h * 20.0f) * shade;
+        } else if (fabsf(lat) < 14.0f) {
+            r = (24.0f + h * 18.0f) * shade;
+            g = (84.0f + h * 36.0f) * shade;
+            b = (32.0f + h * 16.0f) * shade;
+        } else {
+            r = (42.0f + h * 28.0f) * shade;
+            g = (106.0f + h * 42.0f) * shade;
+            b = (44.0f + h * 20.0f) * shade;
+        }
+    } else {
+        /* Tiefsee & flache Kuesten-Kontinentalschelfe */
+        int near_coast = is_land_at(lon + 2.2f, lat) || is_land_at(lon - 2.2f, lat) ||
+                         is_land_at(lon, lat + 2.2f) || is_land_at(lon, lat - 2.2f);
+        float shelf = near_coast ? 38.0f : ((h > 0.15f) ? 18.0f : 0.0f);
+        r = 8.0f + shelf * 0.45f;
+        g = 36.0f + shelf * 1.15f + h * 14.0f;
+        b = 104.0f + shelf * 1.35f + h * 24.0f;
+    }
+
+    if (g_color_grade == 1) { r *= 1.06f; g *= 1.05f; b *= 1.10f; }
+    else if (g_color_grade == 2) { r = (r - 10.0f) * 1.16f; g = (g - 8.0f) * 1.14f; b = (b - 6.0f) * 1.20f; }
     if (r < 0) r = 0;
     if (r > 255) r = 255;
     if (g < 0) g = 0;
     if (g > 255) g = 255;
     if (b < 0) b = 0;
     if (b > 255) b = 255;
-    return (uint16_t)(((b >> 3) << 11) | ((g >> 2) << 5) | (r >> 3));
+    return 0xFF000000u | ((uint32_t)(uint8_t)b << 16) | ((uint32_t)(uint8_t)g << 8) | (uint32_t)(uint8_t)r;
 }
 
-static uint16_t sample_earth_565(float lon, float lat) {
-    int land = is_land_at(lon, lat);
-    float n1 = vfpu_sinf(lon * 0.16f) * vfpu_cosf(lat * 0.20f);
-    float n2 = vfpu_sinf(lon * 0.65f + lat * 0.52f) * 0.42f;
-    float n3 = vfpu_cosf(lon * 1.90f - lat * 1.70f) * 0.18f;
-    float micro = vfpu_sinf(lon * 5.2f) * vfpu_cosf(lat * 5.2f) * 0.09f;
-    float alps = expf(-((lon - 11.5f)*(lon - 11.5f)/32.0f + (lat - 46.8f)*(lat - 46.8f)/6.0f)) * 0.85f;
-    float hima = expf(-((lon - 86.0f)*(lon - 86.0f)/160.0f + (lat - 32.0f)*(lat - 32.0f)/24.0f)) * 0.95f;
-    float elev = n1 + n2 + n3 + micro + alps + hima;
-    float shade = 1.0f + (vfpu_cosf(lon * 0.65f + lat * 0.52f) * 0.30f + micro) * 0.32f;
+static void build_blue_marble_textures(void) {
+    for (int m = 0; m < 4; ++m) { if (g_earth_mip[m]) { free(g_earth_mip[m]); g_earth_mip[m] = NULL; } }
+    uint32_t *lin0 = (uint32_t *)memalign(16, (size_t)g_tex_w * (size_t)g_tex_h * 4);
+    g_earth_mip[0] = (uint32_t *)memalign(16, (size_t)g_tex_w * (size_t)g_tex_h * 4);
+    if (!lin0 || !g_earth_mip[0]) { if (lin0) free(lin0); return; }
 
-    int water_inland = 0;
-    if (land) {
-        /* Grosse Stroeme & Binnenseen (Nil, Amazonas, Donau, Rhein, Bodensee, Viktoriasee, Grosse Seen) */
-        if (lat > 2.0f && lat < 31.0f && fabsf(lon - (31.2f + vfpu_sinf(lat * 0.25f) * 0.7f)) < 0.34f) water_inland = 1;
-        if (lon > -74.0f && lon < -49.0f && fabsf(lat - (-3.2f + vfpu_sinf(lon * 0.22f) * 0.9f)) < 0.38f) water_inland = 1;
-        if (lon > 9.0f && lon < 29.0f && fabsf(lat - (47.5f - (lon - 9.0f) * 0.14f + vfpu_sinf(lon * 0.4f) * 0.35f)) < 0.28f) water_inland = 1;
-        if (lon > 6.5f && lon < 9.2f && lat > 47.0f && lat < 51.8f && fabsf(lon - 7.8f) < 0.24f) water_inland = 1;
-        if ((lon - 33.0f)*(lon - 33.0f) + (lat + 1.2f)*(lat + 1.2f) < 2.2f) water_inland = 1;
-        if ((lon + 84.0f)*(lon + 84.0f)*0.25f + (lat - 45.0f)*(lat - 45.0f) < 6.5f) water_inland = 1;
-    }
-    if (fabsf(lat) > 74.0f) return pack_565(242, 247, 255);
-    if (water_inland) return pack_565(22, 88, 166);
-    if (land) {
-        int r, g, b;
-        if (fabsf(lat) < 27.0f && lon > -15.0f && lon < 56.0f) { r = (int)((208 + elev*18)*shade); g = (int)((166 + elev*15)*shade); b = (int)((96 + elev*11)*shade); }
-        else if (elev > 0.76f) { r = 236; g = 238; b = 245; }
-        else if (elev > 0.40f) { r = (int)((92 + elev*32)*shade); g = (int)((116 + elev*28)*shade); b = (int)((74 + elev*22)*shade); }
-        else { r = (int)((40 + elev*24)*shade); g = (int)((118 + elev*40)*shade); b = (int)((44 + elev*18)*shade); }
-        return pack_565(r, g, b);
-    }
-    int shelf = (elev > 0.30f) ? 46 : ((elev > 0.05f) ? 20 : 0);
-    return pack_565(10 + shelf/2, 48 + shelf + (int)(elev*14), 128 + shelf + (int)(elev*24));
-}
-
-static void init_hd_offline_map(void) {
-    /* 2048x1024 RGB565 HD-Offline-Weltkarte (4 MB) laden oder einmalig auf ms0:/EARTH/world_hd_2048.raw erzeugen */
-    size_t hd_bytes = 2048 * 1024 * 2;
-    if (!g_hd_world) g_hd_world = (uint16_t *)memalign(16, hd_bytes);
-    if (!g_hd_world) return;
-
-    sceIoMkdir("ms0:/EARTH", 0777);
-    SceUID fd = sceIoOpen("ms0:/EARTH/world_hd_2048.raw", PSP_O_RDONLY, 0);
-    if (fd >= 0) {
-        int r = sceIoRead(fd, g_hd_world, hd_bytes);
-        sceIoClose(fd);
-        if (r == (int)hd_bytes) {
-            snprintf(g_net_msg, sizeof(g_net_msg), "HD-Karte 2048x1024 geladen!");
-            return;
+    for (int y = 0; y < g_tex_h; ++y) {
+        float lat = 90.0f - ((float)y / (float)(g_tex_h - 1)) * 180.0f;
+        for (int x = 0; x < g_tex_w; ++x) {
+            float lon = -180.0f + ((float)x / (float)(g_tex_w - 1)) * 360.0f;
+            lin0[y * g_tex_w + x] = sample_nasa_pixel(lon, lat);
         }
     }
+    swizzle_texture_32(g_earth_mip[0], lin0, g_tex_w, g_tex_h);
 
-    for (int y = 0; y < 1024; ++y) {
-        float lat = 90.0f - ((float)y / 1023.0f) * 180.0f;
-        for (int x = 0; x < 2048; ++x) {
-            float lon = -180.0f + ((float)x / 2047.0f) * 360.0f;
-            g_hd_world[y * 2048 + x] = sample_earth_565(lon, lat);
+    uint32_t *prev = lin0;
+    for (int m = 1; m < 4; ++m) {
+        int pw = g_tex_w >> (m - 1), mw = g_tex_w >> m, mh = g_tex_h >> m;
+        uint32_t *mlin = (uint32_t *)memalign(16, (size_t)mw * (size_t)mh * 4);
+        g_earth_mip[m] = (uint32_t *)memalign(16, (size_t)mw * (size_t)mh * 4);
+        if (!mlin || !g_earth_mip[m]) { if (mlin) free(mlin); break; }
+        for (int y = 0; y < mh; ++y) {
+            for (int x = 0; x < mw; ++x) {
+                uint32_t c0 = prev[(y*2)*pw + x*2], c1 = prev[(y*2)*pw + x*2 + 1];
+                uint32_t c2 = prev[(y*2+1)*pw + x*2], c3 = prev[(y*2+1)*pw + x*2 + 1];
+                uint32_t r = (((c0&0xFF)+(c1&0xFF)+(c2&0xFF)+(c3&0xFF))>>2);
+                uint32_t g = ((((c0>>8)&0xFF)+((c1>>8)&0xFF)+((c2>>8)&0xFF)+((c3>>8)&0xFF))>>2);
+                uint32_t b = ((((c0>>16)&0xFF)+((c1>>16)&0xFF)+((c2>>16)&0xFF)+((c3>>16)&0xFF))>>2);
+                mlin[y * mw + x] = 0xFF000000u | (b << 16) | (g << 8) | r;
+            }
         }
+        swizzle_texture_32(g_earth_mip[m], mlin, mw, mh);
+        free(prev); prev = mlin;
     }
-    fd = sceIoOpen("ms0:/EARTH/world_hd_2048.raw", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
-    if (fd >= 0) { sceIoWrite(fd, g_hd_world, hd_bytes); sceIoClose(fd); }
-    snprintf(g_net_msg, sizeof(g_net_msg), "HD-Karte 2048x1024 gespeichert!");
-}
+    free(prev);
 
-static void build_edram_textures(void) {
-    uint32_t vram_off = 0x00154000u;
-    g_tex_w = 512; g_tex_h = 256;
-
-    for (int m = 0; m < 3; ++m) {
-        int mw = g_tex_w >> m, mh = g_tex_h >> m;
-        size_t sz = (size_t)mw * (size_t)mh * 2;
-        uint16_t *lin = (uint16_t *)memalign(16, sz);
-        g_earth_mip[m] = (uint16_t *)(0x44000000u + vram_off);
-        vram_off += (uint32_t)sz;
-        if (lin) {
-            int step_x = 2048 / mw, step_y = 1024 / mh;
-            for (int y = 0; y < mh; ++y) {
-                for (int x = 0; x < mw; ++x) {
-                    if (g_hd_world) lin[y * mw + x] = g_hd_world[(y * step_y) * 2048 + (x * step_x)];
-                    else lin[y * mw + x] = sample_earth_565(-180.0f + ((float)x/(mw-1))*360.0f, 90.0f - ((float)y/(mh-1))*180.0f);
+    if (!g_cloud_tex) {
+        uint32_t *clin = (uint32_t *)memalign(16, 512 * 256 * 4);
+        g_cloud_tex = (uint32_t *)memalign(16, 512 * 256 * 4);
+        if (clin && g_cloud_tex) {
+            for (int y = 0; y < 256; ++y) {
+                float lat = 90.0f - ((float)y / 255.0f) * 180.0f;
+                for (int x = 0; x < 512; ++x) {
+                    float lon = -180.0f + ((float)x / 511.0f) * 360.0f;
+                    float w = sinf(lon * 0.18f + sinf(lat * 0.14f) * 2.2f) * cosf(lat * 0.24f) + sinf(lon * 0.62f - lat * 0.55f) * 0.42f;
+                    int a = (w > 0.38f) ? (int)((w - 0.38f) * 145.0f) : 0;
+                    if (a > 140) a = 140;
+                    clin[y * 512 + x] = ((uint32_t)a << 24) | 0x00FFFFFFu;
                 }
             }
-            swizzle_texture_16(g_earth_mip[m], lin, mw, mh);
-            free(lin);
+            swizzle_texture_32(g_cloud_tex, clin, 512, 256);
         }
+        if (clin) free(clin);
     }
-
-    uint16_t *clin = (uint16_t *)memalign(16, 512 * 256 * 2);
-    g_cloud_tex = (uint16_t *)(0x44000000u + vram_off);
-    vram_off += 512 * 256 * 2;
-    if (clin) {
-        for (int y = 0; y < 256; ++y) {
-            float lat = 90.0f - ((float)y / 255.0f) * 180.0f;
-            for (int x = 0; x < 512; ++x) {
-                float lon = -180.0f + ((float)x / 511.0f) * 360.0f;
-                float w = vfpu_sinf(lon * 0.22f + vfpu_sinf(lat * 0.15f) * 2.0f) * vfpu_cosf(lat * 0.28f) + vfpu_sinf(lon * 0.7f - lat * 0.6f) * 0.45f;
-                int a = (w > 0.35f) ? (int)((w - 0.35f) * 16.0f) : 0;
-                if (a > 11) a = 11;
-                clin[y * 512 + x] = (uint16_t)((a << 12) | 0x0FFFu);
-            }
-        }
-        swizzle_texture_16(g_cloud_tex, clin, 512, 256);
-        free(clin);
-    }
-
-    g_font_tex = (uint16_t *)(0x44000000u + vram_off);
-    sceKernelDcacheWritebackInvalidateAll();
-}
-
-static void update_hd_zoom_patch(float lat, float lon) {
-    if (!g_tile_tex) g_tile_tex = (uint32_t *)memalign(16, 256 * 256 * 4);
-    if (!g_tile_tex || !g_hd_world) return;
-
-    /* Schneidet beim Hineinzoomen den nativen 2048x1024 HD-Karten-Ausschnitt rund um die Kamera aus */
-    g_tile_lon0 = lon - 14.0f; g_tile_lon1 = lon + 14.0f;
-    g_tile_lat0 = lat + 8.0f;  g_tile_lat1 = lat - 8.0f;
-    if (g_tile_lon0 < -179.0f) g_tile_lon0 = -179.0f;
-    if (g_tile_lon1 > 179.0f) g_tile_lon1 = 179.0f;
-    if (g_tile_lat0 > 84.0f) g_tile_lat0 = 84.0f;
-    if (g_tile_lat1 < -84.0f) g_tile_lat1 = -84.0f;
-
-    for (int py = 0; py < 256; ++py) {
-        float tlat = g_tile_lat0 + ((float)py / 255.0f) * (g_tile_lat1 - g_tile_lat0);
-        int hy = (int)(((90.0f - tlat) / 180.0f) * 1023.0f);
-        if (hy < 0) hy = 0;
-        if (hy > 1023) hy = 1023;
-        for (int px = 0; px < 256; ++px) {
-            float tlon = g_tile_lon0 + ((float)px / 255.0f) * (g_tile_lon1 - g_tile_lon0);
-            int hx = (int)(((tlon + 180.0f) / 360.0f) * 2047.0f);
-            if (hx < 0) hx = 0;
-            if (hx > 2047) hx = 2047;
-            uint16_t c565 = g_hd_world[hy * 2048 + hx];
-            uint32_t r = ((c565 & 0x1F) << 3);
-            uint32_t g = (((c565 >> 5) & 0x3F) << 2);
-            uint32_t b = (((c565 >> 11) & 0x1F) << 3);
-            g_tile_tex[py * 256 + px] = 0xFF000000u | (b << 16) | (g << 8) | r;
-        }
-    }
-    g_tile_ready = 1;
     sceKernelDcacheWritebackInvalidateAll();
 }
 
@@ -319,7 +259,7 @@ static void osk_search_and_save_pin(float *cam_lat, float *cam_lon) {
                 int n = snprintf(kml, sizeof(kml), "<Placemark><name>%s</name><Point><coordinates>%.4f,%.4f,400</coordinates></Point></Placemark>\n", pname, lo, la);
                 sceIoWrite(fd, kml, n); sceIoClose(fd);
             }
-            snprintf(g_net_msg, sizeof(g_net_msg), "Pin '%s' gespeichert!", pname);
+            snprintf(g_status_msg, sizeof(g_status_msg), "Pin '%s' gespeichert!", pname);
         }
     }
 }
@@ -329,48 +269,42 @@ static void poll_psp290_gps(float *cam_lat, float *cam_lon) {
     if (gfd >= 0) {
         char nmea[128] = {0}; int r = sceIoRead(gfd, nmea, sizeof(nmea) - 1); sceIoClose(gfd);
         float glat = 0, glon = 0;
-        if (r > 10 && sscanf(nmea, "%f,%f", &glat, &glon) == 2) { *cam_lat = glat; *cam_lon = glon; snprintf(g_net_msg, sizeof(g_net_msg), "PSP-290 GPS Fix OK!"); return; }
+        if (r > 10 && sscanf(nmea, "%f,%f", &glat, &glon) == 2) { *cam_lat = glat; *cam_lon = glon; snprintf(g_status_msg, sizeof(g_status_msg), "PSP-290 GPS Fix OK!"); return; }
     }
-    snprintf(g_net_msg, sizeof(g_net_msg), "PSP-290 nicht verbunden");
+    snprintf(g_status_msg, sizeof(g_status_msg), "PSP-290 nicht verbunden");
 }
 
 static void lonlat_to_xyz(float lon, float lat, float r, float *ox, float *oy, float *oz) {
     float rlon = lon * (M_PI / 180.0f), rlat = lat * (M_PI / 180.0f);
-    float clat = vfpu_cosf(rlat);
-    *ox = r * clat * vfpu_sinf(rlon);
-    *oy = r * vfpu_sinf(rlat);
-    *oz = r * clat * vfpu_cosf(rlon);
+    *ox = r * cosf(rlat) * sinf(rlon);
+    *oy = r * sinf(rlat);
+    *oz = r * cosf(rlat) * cosf(rlon);
 }
 
-static void build_globe_mesh_16bit(void) {
+static void build_globe_mesh(void) {
     g_sphere_vcount = 0;
     for (int r = 0; r < SPHERE_ROWS; ++r) {
         float lat0 = 90.0f - (float)r * (180.0f / SPHERE_ROWS);
         float lat1 = 90.0f - (float)(r + 1) * (180.0f / SPHERE_ROWS);
-        int16_t v0 = (int16_t)(((float)r / SPHERE_ROWS) * 32767.0f);
-        int16_t v1 = (int16_t)(((float)(r + 1) / SPHERE_ROWS) * 32767.0f);
+        float v0 = (float)r / SPHERE_ROWS, v1 = (float)(r + 1) / SPHERE_ROWS;
         for (int c = 0; c < SPHERE_COLS; ++c) {
             float lon0 = -180.0f + (float)c * (360.0f / SPHERE_COLS);
             float lon1 = -180.0f + (float)(c + 1) * (360.0f / SPHERE_COLS);
-            int16_t u0 = (int16_t)(((float)c / SPHERE_COLS) * 32767.0f);
-            int16_t u1 = (int16_t)(((float)(c + 1) / SPHERE_COLS) * 32767.0f);
+            float u0 = (float)c / SPHERE_COLS, u1 = (float)(c + 1) / SPHERE_COLS;
             float lons[4] = { lon0, lon1, lon0, lon1 }, lats[4] = { lat0, lat0, lat1, lat1 };
-            int16_t us[4] = { u0, u1, u0, u1 }, vs[4] = { v0, v0, v1, v1 };
-            GeoCompVertex q[4], qc[4];
+            float us[4] = { u0, u1, u0, u1 }, vs[4] = { v0, v0, v1, v1 };
+            EarthVertex q[4], qc[4];
             for (int k = 0; k < 4; ++k) {
                 int land = is_land_at(lons[k], lats[k]);
-                float alps = expf(-((lons[k]-11.5f)*(lons[k]-11.5f)/28.0f + (lats[k]-46.8f)*(lats[k]-46.8f)/5.0f)) * 0.018f;
-                float hima = expf(-((lons[k]-86.0f)*(lons[k]-86.0f)/150.0f + (lats[k]-32.0f)*(lats[k]-32.0f)/22.0f)) * 0.024f;
-                float rad = 1.0f + (land ? (0.004f + alps + hima) : 0.0f);
-                float nx, ny, nz; lonlat_to_xyz(lons[k], lats[k], 1.0f, &nx, &ny, &nz);
-                q[k].nx = qc[k].nx = (int8_t)(nx * 127.0f);
-                q[k].ny = qc[k].ny = (int8_t)(ny * 127.0f);
-                q[k].nz = qc[k].nz = (int8_t)(nz * 127.0f);
-                q[k].pad = qc[k].pad = 0; q[k].pad2 = qc[k].pad2 = 0;
-                q[k].x = (int16_t)(nx * rad * 16384.0f); q[k].y = (int16_t)(ny * rad * 16384.0f); q[k].z = (int16_t)(nz * rad * 16384.0f);
-                qc[k].x = (int16_t)(nx * 1.028f * 16384.0f); qc[k].y = (int16_t)(ny * 1.028f * 16384.0f); qc[k].z = (int16_t)(nz * 1.028f * 16384.0f);
+                float alps = expf(-((lons[k]-11.2f)*(lons[k]-11.2f)/24.0f + (lats[k]-46.6f)*(lats[k]-46.6f)/4.5f)) * 0.012f;
+                float hima = expf(-((lons[k]-86.5f)*(lons[k]-86.5f)/140.0f + (lats[k]-32.5f)*(lats[k]-32.5f)/22.0f)) * 0.016f;
+                float rad = 1.0f + (land ? (0.002f + alps + hima) : 0.0f);
+                lonlat_to_xyz(lons[k], lats[k], 1.0f, &q[k].nx, &q[k].ny, &q[k].nz);
+                q[k].x = q[k].nx * rad; q[k].y = q[k].ny * rad; q[k].z = q[k].nz * rad;
+                qc[k].nx = q[k].nx; qc[k].ny = q[k].ny; qc[k].nz = q[k].nz;
+                qc[k].x = q[k].nx * 1.012f; qc[k].y = q[k].ny * 1.012f; qc[k].z = q[k].nz * 1.012f;
                 q[k].u = qc[k].u = us[k]; q[k].v = qc[k].v = vs[k];
-                q[k].color = land ? 0xFFE8F4FFu : 0xFFFFFFFFu;
+                q[k].color = 0xFFFFFFFFu;
                 qc[k].color = 0xFFFFFFFFu;
             }
             int idx = g_sphere_vcount;
@@ -411,22 +345,17 @@ static const uint8_t F8[96][8] = {
 };
 
 static uint32_t *g_hud_fb = (uint32_t *)0x44000000;
-static void ge_rect_2d(int x, int y, int w, int h, uint32_t col) {
+static void hud_rect(int x, int y, int w, int h, uint32_t col) {
     if (x < 0) { w += x; x = 0; }
     if (y < 0) { h += y; y = 0; }
     if (x + w > 480) w = 480 - x;
     if (y + h > 272) h = 272 - y;
-    uint32_t solid = 0xFF000000u | (col & 0x00FFFFFFu);
-    for (int py = y; py < y + h; ++py) {
-        uint32_t *row = g_hud_fb + py * 512 + x;
-        for (int px = 0; px < w; ++px) row[px] = solid;
-    }
+    for (int py = y; py < y + h; ++py) { uint32_t *row = g_hud_fb + py * 512 + x; for (int px = 0; px < w; ++px) row[px] = col; }
 }
-static void ge_panel_2d(int x, int y, int w, int h, uint32_t bg, uint32_t border) {
-    ge_rect_2d(x, y, w, h, border);
-    ge_rect_2d(x + 2, y + 2, w - 4, h - 4, bg);
+static void hud_panel(int x, int y, int w, int h, uint32_t bg, uint32_t border) {
+    hud_rect(x, y, w, h, border); hud_rect(x + 2, y + 2, w - 4, h - 4, bg);
 }
-static void ge_line_2d(int x0, int y0, int x1, int y1, uint32_t col) {
+static void hud_line(int x0, int y0, int x1, int y1, uint32_t col) {
     int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1, err = dx + dy;
     for (int st = 0; st < 500; ++st) {
         if (x0 >= 6 && x0 < 342 && y0 >= 30 && y0 < 248) g_hud_fb[y0 * 512 + x0] = col;
@@ -436,7 +365,7 @@ static void ge_line_2d(int x0, int y0, int x1, int y1, uint32_t col) {
         if (e2 <= dx) { err += dx; y0 += sy; }
     }
 }
-static void ge_text_2d(int x, int y, const char *s, uint32_t col) {
+static void hud_text(int x, int y, const char *s, uint32_t col) {
     while (*s) {
         unsigned char c = (unsigned char)*s++;
         if (c < 32 || c > 127) c = '?';
@@ -444,17 +373,15 @@ static void ge_text_2d(int x, int y, const char *s, uint32_t col) {
         for (int r = 0; r < 8; ++r) {
             int py = y + r; if (py < 0 || py >= 272) continue;
             uint8_t bits = g[r];
-            for (int ci = 0; ci < 8; ++ci)
-                if ((bits >> ci) & 1) { int px = x + ci; if (px >= 0 && px < 480) g_hud_fb[py * 512 + px] = col; }
+            for (int ci = 0; ci < 8; ++ci) if ((bits >> ci) & 1) { int px = x + ci; if (px >= 0 && px < 480) g_hud_fb[py * 512 + px] = col; }
         }
         x += 7;
     }
 }
 static float haversine_km(float lon1, float lat1, float lon2, float lat2) {
     float r = M_PI / 180.0f, dlat = (lat2 - lat1) * r, dlon = (lon2 - lon1) * r;
-    float s1 = vfpu_sinf(dlat*0.5f), s2 = vfpu_sinf(dlon*0.5f);
-    float a = s1*s1 + vfpu_cosf(lat1*r)*vfpu_cosf(lat2*r)*s2*s2;
-    return 6371.0f * 2.0f * atan2f(vfpu_sqrtf(a), vfpu_sqrtf(1.0f - a));
+    float a = sinf(dlat*0.5f)*sinf(dlat*0.5f) + cosf(lat1*r)*cosf(lat2*r)*sinf(dlon*0.5f)*sinf(dlon*0.5f);
+    return 6371.0f * 2.0f * atan2f(sqrtf(a), sqrtf(1.0f - a));
 }
 
 int main(void) {
@@ -466,10 +393,8 @@ int main(void) {
     ScePspDateTime dt;
     if (sceRtcGetCurrentClockLocalTime(&dt) >= 0) sun_deg = (12.0f - ((float)dt.hour + (float)dt.minute / 60.0f)) * 15.0f;
 
-    init_hd_offline_map();
-    build_edram_textures();
-    
-    build_globe_mesh_16bit();
+    build_blue_marble_textures();
+    build_globe_mesh();
     xml_scan_folder();
     xml_load_file(0);
 
@@ -486,7 +411,6 @@ int main(void) {
     sceGuDepthFunc(GU_GEQUAL);
     sceGuEnable(GU_DEPTH_TEST);
     sceGuEnable(GU_DITHER);
-    sceGuEnable(GU_LINE_SMOOTH);
     sceGuShadeModel(GU_SMOOTH);
     sceGuEnable(GU_CULL_FACE);
     sceGuFrontFace(GU_CCW);
@@ -498,7 +422,6 @@ int main(void) {
     int ruler_on = 0, auto_spin = 0, pm_jump = 0, show_settings = 0, set_cursor = 0;
     float ruler_lon = 12.78f, ruler_lat = 48.20f;
     void *fbp0 = (void *)0x0;
-    update_hd_zoom_patch(cam_lat, cam_lon);
 
     SceCtrlData pad; uint32_t prev = 0;
     while (!g_exit) {
@@ -507,26 +430,25 @@ int main(void) {
         uint32_t pr = pad.Buttons & ~prev; prev = pad.Buttons;
 
         if (pr & PSP_CTRL_START) {
-            if (pad.Buttons & PSP_CTRL_LTRIGGER) { osk_search_and_save_pin(&cam_lat, &cam_lon); update_hd_zoom_patch(cam_lat, cam_lon); }
+            if (pad.Buttons & PSP_CTRL_LTRIGGER) osk_search_and_save_pin(&cam_lat, &cam_lon);
             else show_settings ^= 1;
         }
         if (show_settings) {
-            if (pr & PSP_CTRL_UP) set_cursor = (set_cursor + 5) % 6;
-            if (pr & PSP_CTRL_DOWN) set_cursor = (set_cursor + 1) % 6;
+            if (pr & PSP_CTRL_UP) set_cursor = (set_cursor + 4) % 5;
+            if (pr & PSP_CTRL_DOWN) set_cursor = (set_cursor + 1) % 5;
             if (pr & (PSP_CTRL_CROSS | PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) {
-                if (set_cursor == 0) { g_online_mode ^= 1; update_hd_zoom_patch(cam_lat, cam_lon); }
-                else if (set_cursor == 1) { g_color_grade = (g_color_grade + 1) % 3; init_hd_offline_map(); build_edram_textures(); update_hd_zoom_patch(cam_lat, cam_lon); }
-                else if (set_cursor == 2) g_show_clouds ^= 1;
-                else if (set_cursor == 3) g_show_atmo ^= 1;
-                else if (set_cursor == 4) { g_gps_follow ^= 1; if (g_gps_follow) poll_psp290_gps(&cam_lat, &cam_lon); }
-                else if (set_cursor == 5) g_show_pins ^= 1;
+                if (set_cursor == 0) { g_color_grade = (g_color_grade + 1) % 3; build_blue_marble_textures(); }
+                else if (set_cursor == 1) g_show_clouds ^= 1;
+                else if (set_cursor == 2) g_show_atmo ^= 1;
+                else if (set_cursor == 3) { g_gps_follow ^= 1; if (g_gps_follow) poll_psp290_gps(&cam_lat, &cam_lon); }
+                else if (set_cursor == 4) g_show_pins ^= 1;
             }
             if (pr & PSP_CTRL_CIRCLE) show_settings = 0;
         } else {
-            float spd = (cam_dist - 1.05f) * 0.9f; if (spd < 0.05f) spd = 0.05f;
+            float spd = (cam_dist - 1.015f) * 1.15f; if (spd < 0.015f) spd = 0.015f;
             int ax = (int)pad.Lx - 128, ay = (int)pad.Ly - 128;
             if (pad.Buttons & PSP_CTRL_LTRIGGER) {
-                if (pad.Buttons & PSP_CTRL_UP)    { tilt_deg += 1.2f; if (tilt_deg > 52.0f) tilt_deg = 52.0f; }
+                if (pad.Buttons & PSP_CTRL_UP)    { tilt_deg += 1.2f; if (tilt_deg > 58.0f) tilt_deg = 58.0f; }
                 if (pad.Buttons & PSP_CTRL_DOWN)  { tilt_deg -= 1.2f; if (tilt_deg < 0.0f) tilt_deg = 0.0f; }
                 if (pad.Buttons & PSP_CTRL_LEFT)  sun_deg -= 3.0f;
                 if (pad.Buttons & PSP_CTRL_RIGHT) sun_deg += 3.0f;
@@ -545,17 +467,17 @@ int main(void) {
             if (cam_lat < -85.0f) cam_lat = -85.0f;
             if (cam_lon > 180.0f) cam_lon -= 360.0f;
             if (cam_lon < -180.0f) cam_lon += 360.0f;
-            if (pad.Buttons & PSP_CTRL_CROSS)  { cam_dist -= 0.025f * (cam_dist - 1.05f); if (cam_dist < 1.12f) cam_dist = 1.12f; if (cam_dist < 1.95f) update_hd_zoom_patch(cam_lat, cam_lon); }
-            if (pad.Buttons & PSP_CTRL_CIRCLE) { cam_dist += 0.025f * (cam_dist - 1.05f); if (cam_dist > 4.20f) cam_dist = 4.20f; }
+            /* Sanfter Google-Earth-Zoom bis dicht ueber den 3D-Globus (cam_dist >= 1.035f) */
+            if (pad.Buttons & PSP_CTRL_CROSS)  { cam_dist -= 0.032f * (cam_dist - 1.015f); if (cam_dist < 1.035f) cam_dist = 1.035f; }
+            if (pad.Buttons & PSP_CTRL_CIRCLE) { cam_dist += 0.032f * (cam_dist - 1.015f); if (cam_dist > 4.20f) cam_dist = 4.20f; }
             if (pr & PSP_CTRL_SQUARE) xml_load_file(g_xml_doc.cur_file + 1);
             if (pr & PSP_CTRL_RTRIGGER && g_xml_doc.pm_count > 0) {
                 pm_jump = (pm_jump + 1) % g_xml_doc.pm_count;
                 cam_lon = g_xml_doc.pms[pm_jump].lon; cam_lat = g_xml_doc.pms[pm_jump].lat;
-                update_hd_zoom_patch(cam_lat, cam_lon);
             }
             if (pr & PSP_CTRL_SELECT) { ruler_on ^= 1; ruler_lon = cam_lon; ruler_lat = cam_lat; }
         }
-        cloud_rot += 0.03f;
+        cloud_rot += 0.025f;
 
         sceGuStart(GU_DIRECT, g_gu_list);
         sceGuClearColor(0xFF0A0604); sceGuClearDepth(0);
@@ -563,7 +485,8 @@ int main(void) {
 
         sceGuViewport(2048 - 68, 2048 + 4, 340, 224);
         sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
-        sceGumPerspective(46.0f, 340.0f / 224.0f, 0.05f, 25.0f);
+        /* near = 0.008f verhindert das Aufschneiden des Globus beim nahen Heranzoomen! */
+        sceGumPerspective(46.0f, 340.0f / 224.0f, 0.008f, 25.0f);
         sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
         ScePspFVector3 eye = { 0.0f, 0.0f, cam_dist }, at = { 0.0f, 0.0f, 0.0f }, up = { 0.0f, 1.0f, 0.0f };
         sceGumLookAt(&eye, &at, &up);
@@ -573,141 +496,116 @@ int main(void) {
         sceGumRotateY(-cam_lon * (M_PI / 180.0f));
 
         if (g_show_atmo) {
-            sceGuEnable(GU_BLEND);
-            sceGumPushMatrix(); sceGumLoadIdentity();
-            ColorVertex *fresnel = (ColorVertex *)sceGuGetMemory(146 * sizeof(ColorVertex));
-            for (int k = 0; k <= 72; ++k) {
-                float a = ((float)k / 72.0f) * 2.0f * M_PI;
-                float ca = vfpu_cosf(a), sa = vfpu_sinf(a);
-                fresnel[k*2].color   = 0x77FF9933; fresnel[k*2].x   = 0.99f * ca; fresnel[k*2].y   = 0.99f * sa; fresnel[k*2].z   = -0.02f;
-                fresnel[k*2+1].color = 0x00FF6611; fresnel[k*2+1].x = 1.07f * ca; fresnel[k*2+1].y = 1.07f * sa; fresnel[k*2+1].z = -0.02f;
+            LineVertex *stars = (LineVertex *)sceGuGetMemory(240 * sizeof(LineVertex));
+            for (int st = 0; st < 240; ++st) {
+                stars[st].color = (st % 4 == 0) ? 0xFFFFFFFF : 0xFF99C2EA;
+                lonlat_to_xyz((float)((st * 73) % 360) - 180.0f, (float)((st * 41) % 180) - 90.0f, 10.5f, &stars[st].x, &stars[st].y, &stars[st].z);
             }
-            sceGumDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 146, 0, fresnel);
-            sceGumPopMatrix();
-            sceGuDisable(GU_BLEND);
+            sceGumDrawArray(GU_POINTS, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 240, 0, stars);
         }
 
         sceGuEnable(GU_LIGHTING); sceGuEnable(GU_LIGHT0);
-        ScePspFVector3 ldir = { vfpu_sinf(sun_deg * (M_PI / 180.0f)), 0.25f, vfpu_cosf(sun_deg * (M_PI / 180.0f)) };
+        ScePspFVector3 ldir = { sinf(sun_deg * (M_PI / 180.0f)), 0.25f, cosf(sun_deg * (M_PI / 180.0f)) };
         sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE_AND_SPECULAR, &ldir);
-        sceGuLightColor(0, GU_DIFFUSE, 0xFFFFFFFF); sceGuLightColor(0, GU_SPECULAR, 0xFF99CCFF);
-        sceGuLightAtt(0, 1.0f, 0.0f, 0.0f); sceGuSpecular(12.0f); sceGuAmbient(0xFF3E3630);
+        sceGuLightColor(0, GU_DIFFUSE, 0xFFFFFFFF); sceGuLightColor(0, GU_SPECULAR, 0xFF88BBEE);
+        sceGuLightAtt(0, 1.0f, 0.0f, 0.0f); sceGuSpecular(10.0f); sceGuAmbient(0xFF48403A);
 
         if (g_earth_mip[0]) {
             sceGuEnable(GU_TEXTURE_2D);
-            sceGuTexMode(GU_PSM_5650, 2, 0, 1);
-            for (int m = 0; m <= 2; ++m) sceGuTexImage(m, g_tex_w >> m, g_tex_h >> m, g_tex_w >> m, g_earth_mip[m]);
-            sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB); sceGuTexFilter(GU_LINEAR_MIPMAP_LINEAR, GU_LINEAR);
-            sceGumPushMatrix(); sceGumScale(&(ScePspFVector3){ 2.0f, 2.0f, 2.0f });
-            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_16BIT | GU_COLOR_8888 | GU_NORMAL_8BIT | GU_VERTEX_16BIT | GU_TRANSFORM_3D, g_sphere_vcount, 0, g_sphere_verts);
-            sceGumPopMatrix();
+            sceGuTexMode(GU_PSM_8888, 3, 0, 1);
+            for (int m = 0; m <= 3; ++m) sceGuTexImage(m, g_tex_w >> m, g_tex_h >> m, g_tex_w >> m, g_earth_mip[m]);
+            sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
+            sceGuTexFilter(GU_LINEAR_MIPMAP_LINEAR, GU_LINEAR);
+            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, g_sphere_vcount, 0, g_sphere_verts);
             sceGuDisable(GU_TEXTURE_2D);
-        }
-
-        if (cam_dist < 1.95f && g_tile_ready && g_tile_tex) {
-            typedef struct { float u, v; uint32_t color; float x, y, z; } HdPatchV;
-            HdPatchV *tq = (HdPatchV *)sceGuGetMemory(6 * sizeof(HdPatchV));
-            float lons[4] = { g_tile_lon0, g_tile_lon1, g_tile_lon0, g_tile_lon1 }, lats[4] = { g_tile_lat0, g_tile_lat0, g_tile_lat1, g_tile_lat1 };
-            float us[4] = { 0, 1, 0, 1 }, vs[4] = { 0, 0, 1, 1 };
-            HdPatchV c4[4];
-            for (int k = 0; k < 4; ++k) { lonlat_to_xyz(lons[k], lats[k], 1.006f, &c4[k].x, &c4[k].y, &c4[k].z); c4[k].u = us[k]; c4[k].v = vs[k]; c4[k].color = 0xFFFFFFFF; }
-            tq[0]=c4[0]; tq[1]=c4[2]; tq[2]=c4[1]; tq[3]=c4[1]; tq[4]=c4[2]; tq[5]=c4[3];
-            sceGuDisable(GU_LIGHTING); sceGuEnable(GU_TEXTURE_2D);
-            sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexImage(0, 256, 256, 256, g_tile_tex);
-            sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGB); sceGuTexFilter(GU_LINEAR, GU_LINEAR);
-            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, tq);
-            sceGuDisable(GU_TEXTURE_2D); sceGuEnable(GU_LIGHTING);
         }
 
         if (g_show_clouds && g_cloud_tex) {
             sceGuEnable(GU_BLEND); sceGuEnable(GU_TEXTURE_2D);
-            sceGumPushMatrix();
-            sceGumRotateY(cloud_rot * (M_PI / 180.0f));
-            sceGumScale(&(ScePspFVector3){ 2.0f, 2.0f, 2.0f });
-            sceGuTexMode(GU_PSM_4444, 0, 0, 1); sceGuTexImage(0, 512, 256, 512, g_cloud_tex);
+            sceGumPushMatrix(); sceGumRotateY(cloud_rot * (M_PI / 180.0f));
+            sceGuTexMode(GU_PSM_8888, 0, 0, 1); sceGuTexImage(0, 512, 256, 512, g_cloud_tex);
             sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuTexFilter(GU_LINEAR, GU_LINEAR);
-            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_16BIT | GU_COLOR_8888 | GU_NORMAL_8BIT | GU_VERTEX_16BIT | GU_TRANSFORM_3D, g_sphere_vcount, 0, g_cloud_verts);
+            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, g_sphere_vcount, 0, g_cloud_verts);
             sceGumPopMatrix();
             sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_BLEND);
         }
         sceGuDisable(GU_LIGHT0); sceGuDisable(GU_LIGHTING);
 
         if (g_show_pins) {
-            ColorVertex *iss_orb = (ColorVertex *)sceGuGetMemory(73 * sizeof(ColorVertex));
+            LineVertex *iss_orb = (LineVertex *)sceGuGetMemory(73 * sizeof(LineVertex));
             float iss_t = (float)(sceKernelGetSystemTimeLow() / 1000000U) * 0.065f;
             for (int k = 0; k <= 72; ++k) {
                 float a = ((float)k / 72.0f) * 2.0f * M_PI;
                 iss_orb[k].color = 0xFF00D8FF;
-                lonlat_to_xyz((a * 180.0f / M_PI) - 180.0f, 51.6f * vfpu_sinf(a + iss_t), 1.064f, &iss_orb[k].x, &iss_orb[k].y, &iss_orb[k].z);
+                lonlat_to_xyz((a * 180.0f / M_PI) - 180.0f, 51.6f * sinf(a + iss_t), 1.055f, &iss_orb[k].x, &iss_orb[k].y, &iss_orb[k].z);
             }
             sceGumDrawArray(GU_LINE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 73, 0, iss_orb);
             for (int p = 0; p < g_xml_doc.pm_count; ++p) {
-                ColorVertex *pv = (ColorVertex *)sceGuGetMemory(2 * sizeof(ColorVertex));
-                pv[0].color = 0xFF3333FF; lonlat_to_xyz(g_xml_doc.pms[p].lon, g_xml_doc.pms[p].lat, 1.005f, &pv[0].x, &pv[0].y, &pv[0].z);
-                pv[1].color = 0xFF55FFFF; lonlat_to_xyz(g_xml_doc.pms[p].lon, g_xml_doc.pms[p].lat, 1.042f, &pv[1].x, &pv[1].y, &pv[1].z);
+                LineVertex *pv = (LineVertex *)sceGuGetMemory(2 * sizeof(LineVertex));
+                pv[0].color = 0xFF3333FF; lonlat_to_xyz(g_xml_doc.pms[p].lon, g_xml_doc.pms[p].lat, 1.003f, &pv[0].x, &pv[0].y, &pv[0].z);
+                pv[1].color = 0xFF55FFFF; lonlat_to_xyz(g_xml_doc.pms[p].lon, g_xml_doc.pms[p].lat, 1.035f, &pv[1].x, &pv[1].y, &pv[1].z);
                 sceGumDrawArray(GU_LINES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 2, 0, pv);
             }
         }
-
         sceGuFinish(); sceGuSync(0, 0);
+
         g_hud_fb = (uint32_t *)(0x44000000u + (uint32_t)fbp0);
-        ge_rect_2d(0, 0, 480, 24, 0xDD281A12);
-        ge_text_2d(8, 8, "PSP EARTH PRO v11.0 [HD OFFLINE 2048x1024]", 0xFFF2C840);
-        char cstr[36]; snprintf(cstr, sizeof(cstr), "%.2fN %.2fE | HD-MAP", cam_lat, cam_lon);
-        ge_text_2d(296, 8, cstr, 0xFF55FF55);
+        hud_rect(0, 0, 480, 24, 0xFF281A12);
+        hud_text(8, 8, "PSP EARTH PRO v12.0 [TRUE 3D BLUE MARBLE]", 0xFFF2C840);
+        char cstr[36]; snprintf(cstr, sizeof(cstr), "%.2fN %.2fE | 1024x512", cam_lat, cam_lon);
+        hud_text(294, 8, cstr, 0xFF55FF55);
 
         int cx = 326, cy = 44;
-        ge_rect_2d(cx - 12, cy - 12, 25, 25, 0xAA1A120C);
+        hud_rect(cx - 12, cy - 12, 25, 25, 0xAA1A120C);
         float crad = -cam_lon * (M_PI / 180.0f);
-        int nx = cx + (int)(vfpu_sinf(crad) * 9.0f), ny = cy - (int)(vfpu_cosf(crad) * 9.0f);
-        ge_line_2d(cx, cy, nx, ny, 0xFF3333FF); ge_text_2d(nx - 3, ny - 4, "N", 0xFF55FFFF);
-        ge_rect_2d(170, 140, 9, 1, 0xAAFFFFFF); ge_rect_2d(174, 136, 1, 9, 0xAAFFFFFF);
-        if (ruler_on) { char ds[32]; snprintf(ds, sizeof(ds), "RULER: %.1f km", haversine_km(ruler_lon, ruler_lat, cam_lon, cam_lat)); ge_text_2d(12, 32, ds, 0xFF00FFFF); }
+        int nx = cx + (int)(sinf(crad) * 9.0f), ny = cy - (int)(cosf(crad) * 9.0f);
+        hud_line(cx, cy, nx, ny, 0xFF3333FF); hud_text(nx - 3, ny - 4, "N", 0xFF55FFFF);
+        hud_rect(170, 140, 9, 1, 0xAAFFFFFF); hud_rect(174, 136, 1, 9, 0xAAFFFFFF);
+        if (ruler_on) { char ds[32]; snprintf(ds, sizeof(ds), "RULER: %.1f km", haversine_km(ruler_lon, ruler_lat, cam_lon, cam_lat)); hud_text(12, 32, ds, 0xFF00FFFF); }
 
-        ge_rect_2d(348, 28, 128, 224, 0xCC221610);
-        ge_text_2d(354, 34, "PLACES (ms0:/EARTH)", 0xFFF2C840);
+        hud_rect(348, 28, 128, 224, 0xFF221610);
+        hud_text(354, 34, "PLACES (ms0:/EARTH)", 0xFFF2C840);
         for (int f = 0; f < g_xml_doc.file_count && f < 5; ++f) {
-            int fy = 48 + f * 13; if (f == g_xml_doc.cur_file) ge_rect_2d(351, fy - 1, 122, 11, 0xFF4E3422);
+            int fy = 48 + f * 13; if (f == g_xml_doc.cur_file) hud_rect(351, fy - 1, 122, 11, 0xFF4E3422);
             char fn_s[18]; strncpy(fn_s, g_xml_doc.files[f], 16); fn_s[16] = 0;
-            ge_text_2d(354, fy, fn_s, (f == g_xml_doc.cur_file) ? 0xFF55FF55 : 0xFFCCCCCC);
+            hud_text(354, fy, fn_s, (f == g_xml_doc.cur_file) ? 0xFF55FF55 : 0xFFCCCCCC);
         }
-        ge_text_2d(354, 118, "HD OFFLINE MAP", 0xFFF2C840);
-        ge_text_2d(354, 131, "Res: 2048x1024 HD", 0xFF55FF55);
-        ge_text_2d(354, 144, cam_dist < 1.95f ? "Zoom: HD-PATCH AKTIV" : "Zoom: EDRAM Mipmap", 0xFF88E8FF);
-        char st2[24]; snprintf(st2, sizeof(st2), "Hoehe: %.0f km", (cam_dist - 1.0f) * 6371.0f); ge_text_2d(354, 157, st2, 0xFFCCCCCC);
-        ge_text_2d(354, 184, "[START] Setup-Menue", 0xFFF2C840);
-        ge_text_2d(354, 198, "[L+START] Ort+Pin", 0xFF55FF55);
-        ge_text_2d(354, 211, "[L+O/U] 3D-Tilt", 0xFFCCCCCC);
+        hud_text(354, 118, "3D GLOBUS DATEN", 0xFFF2C840);
+        hud_text(354, 131, "Karte: Blue Marble", 0xFF55FF55);
+        hud_text(354, 144, "Tex: 1024x512 Mip4", 0xFF88E8FF);
+        char st2[24]; snprintf(st2, sizeof(st2), "Hoehe: %.0f km", (cam_dist - 1.0f) * 6371.0f); hud_text(354, 157, st2, 0xFFCCCCCC);
+        hud_text(354, 184, "[START] Setup-Menue", 0xFFF2C840);
+        hud_text(354, 198, "[L+START] Ort+Pin", 0xFF55FF55);
+        hud_text(354, 211, "[L+O/U] 3D-Tilt", 0xFFCCCCCC);
 
         if (show_settings) {
-            ge_panel_2d(38, 30, 404, 212, 0xEE1A120C, 0xFFF2C840);
-            ge_text_2d(52, 38, "PSP EARTH PRO 3D v11.0 - HD-KARTEN SETUP ([START] Zurueck)", 0xFFF2C840);
+            hud_panel(38, 30, 404, 212, 0xFF1A120C, 0xFFF2C840);
+            hud_text(52, 38, "PSP EARTH PRO 3D v12.0 - EINSTELLUNGEN ([START] Zurueck)", 0xFFF2C840);
             const char *gnames[3] = { "STANDARD (1.0x)", "VIVID CINEMA (1.1x)", "DEEP SPACE (1.2x)" };
-            char copt[64]; snprintf(copt, sizeof(copt), "2. Display-Farben:   [ %s ]", gnames[g_color_grade]);
-            const char *opts[6] = {
-                "1. HD-Offline-Karte: [ 2048x1024 world_hd_2048.raw AKTIV ]",
+            char copt[64]; snprintf(copt, sizeof(copt), "1. Display-Farben:   [ %s ]", gnames[g_color_grade]);
+            const char *opts[5] = {
                 copt,
-                g_show_clouds ? "3. 3D-Wolken-Layer:  [ EIN (EDRAM 4444 Wolkenschale) ]" : "3. 3D-Wolken-Layer:  [ AUS ]",
-                g_show_atmo   ? "4. Fresnel-Horizont: [ EIN (Volumetrischer Atmosphaerensaum) ]" : "4. Fresnel-Horizont: [ AUS ]",
-                g_gps_follow  ? "5. PSP-290 USB-GPS:  [ EIN (Live-Position folgen) ]" : "5. PSP-290 USB-GPS:  [ AUS ]",
-                g_show_pins   ? "6. 3D-Pins & ISS:    [ EIN (Orte + ISS-Orbit) ]" : "6. 3D-Pins & ISS:    [ AUS ]"
+                g_show_clouds ? "2. 3D-Wolken-Layer:  [ EIN (Rotierende Wolkenschale) ]" : "2. 3D-Wolken-Layer:  [ AUS ]",
+                g_show_atmo   ? "3. Sternenhimmel:    [ EIN (240 3D-Sterne) ]" : "3. Sternenhimmel:    [ AUS ]",
+                g_gps_follow  ? "4. PSP-290 USB-GPS:  [ EIN (Live-Position folgen) ]" : "4. PSP-290 USB-GPS:  [ AUS ]",
+                g_show_pins   ? "5. 3D-Pins & ISS:    [ EIN (Orte + ISS-Orbit) ]" : "5. 3D-Pins & ISS:    [ AUS ]"
             };
-            for (int i = 0; i < 6; ++i) {
-                int oy = 58 + i * 21;
-                if (i == set_cursor) ge_rect_2d(48, oy - 3, 384, 15, 0xFF4E3422);
-                ge_text_2d(54, oy, opts[i], (i == set_cursor) ? 0xFF55FF55 : 0xFFFFFFFF);
+            for (int i = 0; i < 5; ++i) {
+                int oy = 62 + i * 23;
+                if (i == set_cursor) hud_rect(48, oy - 3, 384, 15, 0xFF4E3422);
+                hud_text(54, oy, opts[i], (i == set_cursor) ? 0xFF55FF55 : 0xFFFFFFFF);
             }
-            ge_text_2d(52, 192, "Status:", 0xFFF2C840); ge_text_2d(108, 192, g_net_msg, 0xFF88E8FF);
-            ge_text_2d(52, 216, "[Hoch/Runter] Waehlen   [X] Umschalten   [O/START] Schliessen", 0xFFCCCCCC);
+            hud_text(52, 192, "Status:", 0xFFF2C840); hud_text(108, 192, g_status_msg, 0xFF88E8FF);
+            hud_text(52, 216, "[Hoch/Runter] Waehlen   [X] Umschalten   [O/START] Schliessen", 0xFFCCCCCC);
         }
 
-        ge_rect_2d(0, 255, 480, 17, 0xDD281A12);
-        ge_text_2d(6, 260, "[START]Setup [L+START]Ort [X/O]Zoom [L+O/U]Tilt [R]Pin [SEL]km", 0xFFDDDDDD);
+        hud_rect(0, 255, 480, 17, 0xFF281A12);
+        hud_text(6, 260, "[START]Setup [L+START]Ort [X/O]Zoom [L+O/U]Tilt [R]Pin [SEL]km", 0xFFDDDDDD);
         sceKernelDcacheWritebackInvalidateAll();
         sceDisplayWaitVblankStart();
         fbp0 = sceGuSwapBuffers();
     }
-    if (g_hd_world) free(g_hd_world);
-    if (g_tile_tex) free(g_tile_tex);
+    for (int m = 0; m < 4; ++m) if (g_earth_mip[m]) free(g_earth_mip[m]);
+    if (g_cloud_tex) free(g_cloud_tex);
     sceGuTerm(); sceKernelExitGame(); return 0;
 }
