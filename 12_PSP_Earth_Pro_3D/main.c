@@ -667,3 +667,6 @@ int main(void) {
     if (g_tile_tex) free(g_tile_tex);
     sceGuTerm(); sceKernelExitGame(); return 0;
 }
+}
+}
+}
