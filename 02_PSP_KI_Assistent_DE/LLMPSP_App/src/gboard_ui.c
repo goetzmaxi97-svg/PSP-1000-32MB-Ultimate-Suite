@@ -1,3 +1,4 @@
+#include <pspdisplay.h>
 #include <psputility.h>
 #include "gboard_ui.h"
 #include "psp_ge_ui.h"
