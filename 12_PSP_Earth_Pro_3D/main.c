@@ -466,7 +466,7 @@ static void build_globe_mesh(float sun_angle_deg) {
             int fy = 48 + f * 13; if (f == g_xml_doc.cur_file) hud_rect(351, fy - 1, 122, 11, 0xFF4E3422);
             char fn_s[18]; strncpy(fn_s, g_xml_doc.files[f], 16); fn_s[16] = 0;
             hud_text(354, fy, fn_s, (f == g_xml_doc.cur_file) ? 0xFF55FF55 : 0xFFCCCCCC);
-        }
+        
         hud_text(354, 118, "STATUS & GRAFIK", 0xFFF2C840);
         hud_text(354, 131, g_online_mode ? "Modus: ONLINE TILES" : "Modus: OFFLINE", g_online_mode ? 0xFF55FF55 : 0xFF88E8FF);
         char qstr[24]; snprintf(qstr, sizeof(qstr), "Tex: %dx%d GE", g_tex_w, g_tex_h); hud_text(354, 144, qstr, 0xFFFFFFFF);
@@ -485,16 +485,16 @@ static void build_globe_mesh(float sun_angle_deg) {
                 g_show_atmo   ? "4. Atmosphaere/All:  [ EIN (Halo + 220 3D-Sterne) ]" : "4. Atmosphaere/All:  [ AUS ]",
                 g_gps_follow  ? "5. PSP-290 USB-GPS:  [ EIN (Live-Position folgen) ]" : "5. PSP-290 USB-GPS:  [ AUS ]",
                 g_show_pins   ? "6. 3D-Pins & ISS:    [ EIN (Orte + ISS-Orbit) ]" : "6. 3D-Pins & ISS:    [ AUS ]"
-            };
+            ;
             for (int i = 0; i < 6; ++i) {
                 int oy = 58 + i * 21;
                 if (i == set_cursor) hud_rect(48, oy - 3, 384, 15, 0xFF4E3422);
                 hud_text(54, oy, opts[i], (i == set_cursor) ? 0xFF55FF55 : 0xFFFFFFFF);
-            }
+            
             hud_text(52, 192, "Status:", 0xFFF2C840);
             hud_text(108, 192, g_net_msg, 0xFF88E8FF);
             hud_text(52, 216, "[Hoch/Runter] Waehlen   [X] Umschalten   [O/START] Schliessen", 0xFFCCCCCC);
-        }
+        
 
         hud_rect(0, 255, 480, 17, 0xFF281A12);
         hud_text(6, 260, "[START]Setup [L+START]Ort [X/O]Zoom [L+O/U]Tilt [R]Pin [SEL]km", 0xFFDDDDDD);
