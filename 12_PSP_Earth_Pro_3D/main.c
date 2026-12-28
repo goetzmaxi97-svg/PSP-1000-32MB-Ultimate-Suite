@@ -410,54 +410,45 @@ static const uint8_t F8[96][8] = {
     {0x18,0x18,0x18,0,0x18,0x18,0x18,0},{0x07,0x0C,0x0C,0x38,0x0C,0x0C,0x07,0},{0x6E,0x3B,0,0,0,0,0,0},{0,0,0,0,0,0,0,0}
 };
 
-static void init_edram_font(void) {
-    if (!g_font_tex) return;
-    memset(g_font_tex, 0, 128 * 64 * 2);
-    for (int ch = 0; ch < 96; ++ch) {
-        int gx = (ch % 16) * 8, gy = (ch / 16) * 8;
-        for (int r = 0; r < 8; ++r) {
-            uint8_t bits = F8[ch][r];
-            for (int c = 0; c < 8; ++c)
-                if ((bits >> c) & 1) g_font_tex[(gy + r) * 128 + (gx + c)] = 0xFFFFu;
-        }
-    }
-    sceKernelDcacheWritebackInvalidateAll();
-}
-
+static uint32_t *g_hud_fb = (uint32_t *)0x44000000;
 static void ge_rect_2d(int x, int y, int w, int h, uint32_t col) {
-    Flat2DVertex *v = (Flat2DVertex *)sceGuGetMemory(2 * sizeof(Flat2DVertex));
-    v[0].color = col; v[0].x = (int16_t)x; v[0].y = (int16_t)y; v[0].z = 0;
-    v[1].color = col; v[1].x = (int16_t)(x + w); v[1].y = (int16_t)(y + h); v[1].z = 0;
-    sceGuDrawArray(GU_SPRITES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2, 0, v);
+    if (x < 0) { w += x; x = 0; }
+    if (y < 0) { h += y; y = 0; }
+    if (x + w > 480) w = 480 - x;
+    if (y + h > 272) h = 272 - y;
+    uint32_t solid = 0xFF000000u | (col & 0x00FFFFFFu);
+    for (int py = y; py < y + h; ++py) {
+        uint32_t *row = g_hud_fb + py * 512 + x;
+        for (int px = 0; px < w; ++px) row[px] = solid;
+    }
 }
 static void ge_panel_2d(int x, int y, int w, int h, uint32_t bg, uint32_t border) {
-    ge_rect_2d(x, y, w, h, border); ge_rect_2d(x + 2, y + 2, w - 4, h - 4, bg);
+    ge_rect_2d(x, y, w, h, border);
+    ge_rect_2d(x + 2, y + 2, w - 4, h - 4, bg);
 }
 static void ge_line_2d(int x0, int y0, int x1, int y1, uint32_t col) {
-    Flat2DVertex *v = (Flat2DVertex *)sceGuGetMemory(2 * sizeof(Flat2DVertex));
-    v[0].color = col; v[0].x = (int16_t)x0; v[0].y = (int16_t)y0; v[0].z = 0;
-    v[1].color = col; v[1].x = (int16_t)x1; v[1].y = (int16_t)y1; v[1].z = 0;
-    sceGuDrawArray(GU_LINES, GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2, 0, v);
+    int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1, err = dx + dy;
+    for (int st = 0; st < 500; ++st) {
+        if (x0 >= 6 && x0 < 342 && y0 >= 30 && y0 < 248) g_hud_fb[y0 * 512 + x0] = col;
+        if (x0 == x1 && y0 == y1) break;
+        int e2 = 2 * err;
+        if (e2 >= dy) { err += dy; x0 += sx; }
+        if (e2 <= dx) { err += dx; y0 += sy; }
+    }
 }
 static void ge_text_2d(int x, int y, const char *s, uint32_t col) {
-    int len = (int)strlen(s);
-    if (len <= 0 || !g_font_tex) return;
-    Sprite2DVertex *v = (Sprite2DVertex *)sceGuGetMemory((size_t)len * 2 * sizeof(Sprite2DVertex));
-    sceGuEnable(GU_TEXTURE_2D); sceGuTexMode(GU_PSM_4444, 0, 0, 0);
-    sceGuTexImage(0, 128, 64, 128, g_font_tex);
-    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuTexFilter(GU_NEAREST, GU_NEAREST);
-    int n = 0;
     while (*s) {
         unsigned char c = (unsigned char)*s++;
         if (c < 32 || c > 127) c = '?';
-        int idx = c - 32;
-        uint16_t u0 = (uint16_t)((idx % 16) * 8), v0 = (uint16_t)((idx / 16) * 8);
-        v[n].u = u0; v[n].v = v0; v[n].color = col; v[n].x = (int16_t)x; v[n].y = (int16_t)y; v[n].z = 0;
-        v[n+1].u = (uint16_t)(u0 + 8); v[n+1].v = (uint16_t)(v0 + 8); v[n+1].color = col; v[n+1].x = (int16_t)(x + 8); v[n+1].y = (int16_t)(y + 8); v[n+1].z = 0;
-        n += 2; x += 7;
+        const uint8_t *g = F8[c - 32];
+        for (int r = 0; r < 8; ++r) {
+            int py = y + r; if (py < 0 || py >= 272) continue;
+            uint8_t bits = g[r];
+            for (int ci = 0; ci < 8; ++ci)
+                if ((bits >> ci) & 1) { int px = x + ci; if (px >= 0 && px < 480) g_hud_fb[py * 512 + px] = col; }
+        }
+        x += 7;
     }
-    sceGuDrawArray(GU_SPRITES, GU_TEXTURE_16BIT | GU_COLOR_8888 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, n, 0, v);
-    sceGuDisable(GU_TEXTURE_2D);
 }
 static float haversine_km(float lon1, float lat1, float lon2, float lat2) {
     float r = M_PI / 180.0f, dlat = (lat2 - lat1) * r, dlon = (lon2 - lon1) * r;
@@ -477,7 +468,7 @@ int main(void) {
 
     init_hd_offline_map();
     build_edram_textures();
-    init_edram_font();
+    
     build_globe_mesh_16bit();
     xml_scan_folder();
     xml_load_file(0);
@@ -506,6 +497,7 @@ int main(void) {
     float cam_lon = 12.78f, cam_lat = 48.20f, cam_dist = 2.65f, tilt_deg = 0.0f;
     int ruler_on = 0, auto_spin = 0, pm_jump = 0, show_settings = 0, set_cursor = 0;
     float ruler_lon = 12.78f, ruler_lat = 48.20f;
+    void *fbp0 = (void *)0x0;
     update_hd_zoom_patch(cam_lat, cam_lon);
 
     SceCtrlData pad; uint32_t prev = 0;
@@ -657,8 +649,8 @@ int main(void) {
             }
         }
 
-        sceGuViewport(2048, 2048, 480, 272);
-        sceGuDisable(GU_DEPTH_TEST); sceGuEnable(GU_BLEND);
+        sceGuFinish(); sceGuSync(0, 0);
+        g_hud_fb = (uint32_t *)(0x44000000u + (uint32_t)fbp0);
         ge_rect_2d(0, 0, 480, 24, 0xDD281A12);
         ge_text_2d(8, 8, "PSP EARTH PRO v11.0 [HD OFFLINE 2048x1024]", 0xFFF2C840);
         char cstr[36]; snprintf(cstr, sizeof(cstr), "%.2fN %.2fE | HD-MAP", cam_lat, cam_lon);
@@ -711,11 +703,9 @@ int main(void) {
 
         ge_rect_2d(0, 255, 480, 17, 0xDD281A12);
         ge_text_2d(6, 260, "[START]Setup [L+START]Ort [X/O]Zoom [L+O/U]Tilt [R]Pin [SEL]km", 0xFFDDDDDD);
-        sceGuDisable(GU_BLEND); sceGuEnable(GU_DEPTH_TEST);
-
-        sceGuFinish(); sceGuSync(0, 0);
+        sceKernelDcacheWritebackInvalidateAll();
         sceDisplayWaitVblankStart();
-        sceGuSwapBuffers();
+        fbp0 = sceGuSwapBuffers();
     }
     if (g_hd_world) free(g_hd_world);
     if (g_tile_tex) free(g_tile_tex);
