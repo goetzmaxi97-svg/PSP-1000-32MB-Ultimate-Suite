@@ -522,13 +522,13 @@ int main(void) {
             if (abs(ax) > 28) { g_spec_cursor += ax / 24; if (g_spec_cursor < 4) g_spec_cursor = 4; if (g_spec_cursor > WF_W - 4) g_spec_cursor = WF_W - 4; }
             if (pr & PSP_CTRL_START) {
                 int64_t df = ((int64_t)(g_spec_cursor - WF_W / 2) * 250000LL) / WF_W;
-                freq_hz = (uint64_t)((int64_t)freq_hz + df); freq_changed = 1; show_help ^= 1;
+                freq_hz = (uint64_t)((int64_t)freq_hz + df); freq_changed = 1;
             }
         } else {
-        if (ax > 36)  { freq_hz += (uint64_t)((ax - 36) * 250); freq_changed = 1; }
-        if (ax < -36 && freq_hz > 200000ULL) { freq_hz -= (uint64_t)((-ax - 36) * 250); freq_changed = 1; }
-        if (ay < -50) spec_zoom = 2;
-        else if (ay > 50) spec_zoom = 1;
+            if (ax > 36)  { freq_hz += (uint64_t)((ax - 36) * 250); freq_changed = 1; }
+            if (ax < -36 && freq_hz > 200000ULL) { freq_hz -= (uint64_t)((-ax - 36) * 250); freq_changed = 1; }
+            if (ay < -50) spec_zoom = 2;
+            else if (ay > 50) spec_zoom = 1;
         }
 
         if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_CROSS)) {
