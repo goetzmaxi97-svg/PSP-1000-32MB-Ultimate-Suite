@@ -9,7 +9,7 @@ desk = subprocess.check_output(["powershell.exe", "-NoProfile", "-Command", "[En
 DESKTOP = subprocess.check_output(["wslpath", desk]).decode().strip()
 
 MODEL_ID = "tiiuae/Falcon-H1-Tiny-90M-Instruct"
-DATA_PATH = os.path.join(DESKTOP, "psp_master_babylm_finetune.jsonl")
+DATA_PATH = "/mnt/c/PSP_AI/PSP-1000-32MB-Ultimate-Suite/02_PSP_KI_Assistent_DE/Wissensbank_und_Training/psp_spezial_training_de.jsonl"
 MERGED_DIR = Path.home() / "falcon_90m_de_merged"
 
 print(f"Lade {MODEL_ID} auf {torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU'}...")
@@ -46,7 +46,7 @@ ds = Dataset.from_list(rows)
 
 args = TrainingArguments(
     output_dir=str(Path.home() / "falcon_90m_lora_out"),
-    num_train_epochs=2,
+    num_train_epochs=3,
     per_device_train_batch_size=16,
     gradient_accumulation_steps=2,
     learning_rate=2e-4,
