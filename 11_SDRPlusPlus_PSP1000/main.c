@@ -571,7 +571,7 @@ int main(void) {
         }
 
         int got_src = 0;
-        if (use_usb_sdr && usb_rtlsdr_read_iq(iq_buf, sizeof(iq_buf)) == sizeof(iq_buf)) got_src = 1;
+        if (use_usb_sdr && usb_rtlsdr_read_iq(iq_buf, sizeof(iq_buf)) == sizeof(iq_buf)) { got_src = 1; strncpy(net_status, g_rtl_usb.chip_info, sizeof(net_status)-1); }
         else if (rtl_sock >= 0 && recv(rtl_sock, iq_buf, sizeof(iq_buf), MSG_DONTWAIT) == sizeof(iq_buf)) got_src = 1;
         else if (play_fd >= 0) {
             if (sceIoRead(play_fd, iq_buf, sizeof(iq_buf)) == sizeof(iq_buf)) got_src = 1;

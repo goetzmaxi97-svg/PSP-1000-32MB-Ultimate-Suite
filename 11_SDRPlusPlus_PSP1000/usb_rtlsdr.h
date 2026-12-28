@@ -59,12 +59,16 @@ typedef struct {
     uint8_t bulk_ring[2][RTL_BULK_BLK] __attribute__((aligned(64)));
     int ring_rd_buf;
     int ring_rd_off;
+    uint32_t bytes_accum;
+    uint32_t last_tick_us;
+    uint32_t kbps;
+    int v4_upconv_active;
     char chip_info[44];
 } RtlUsbDevice;
 
 static RtlUsbDevice g_rtl_usb = {
     0, 0, 0, -1, TUNER_NONE, 250000, 100000000ULL, 280, 0,
-    {{0}}, 0, RTL_BULK_BLK, "USB-RTL: Aus"
+    {{0}}, 0, RTL_BULK_BLK, 0, 0, 0, 0, "USB-RTL: Aus"
 };
 
 static const uint8_t R82XX_INIT[27] = {
@@ -213,9 +217,21 @@ static void usb_rtlsdr_set_gain(int gain_tenth_db) {
 /* R820T2 / R828D PLL-Abstimmung + Bridge-Kommando */
 static void usb_rtlsdr_set_freq(uint64_t freq_hz) {
     g_rtl_usb.center_freq = freq_hz;
+    uint64_t tune_hz = freq_hz;
+    /* RTL-SDR Blog V4 (R828D): Automatischer +28.8 MHz Upconverter fuer Kurzwelle (< 28.8 MHz) */
+    if (g_rtl_usb.tuner == TUNER_R828D && freq_hz < 28800000ULL) {
+        tune_hz = freq_hz + 28800000ULL;
+        g_rtl_usb.v4_upconv_active = 1;
+    } else {
+        g_rtl_usb.v4_upconv_active = 0;
+    }
     if (g_rtl_usb.connected) {
+        if (g_rtl_usb.tuner == TUNER_R828D) {
+            uint8_t gpio_v = rtl_read_reg(BLK_SYS, REG_GPO);
+            rtl_write_reg(BLK_SYS, REG_GPO, g_rtl_usb.v4_upconv_active ? (gpio_v | 0x20) : (gpio_v & ~0x20), 1);
+        }
         uint32_t vco_min = 1770000;
-        uint32_t f_khz = (uint32_t)(freq_hz / 1000ULL);
+        uint32_t f_khz = (uint32_t)(tune_hz / 1000ULL);
         uint8_t mix_div = 2, div_num = 0;
         while (mix_div <= 64 && (f_khz * mix_div) < vco_min) { mix_div <<= 1; div_num++; }
         uint32_t vco_freq = f_khz * mix_div;
@@ -310,6 +326,16 @@ static int usb_rtlsdr_read_iq(uint8_t *out_buf, int len) {
     }
     memcpy(out_buf, &g_rtl_usb.bulk_ring[g_rtl_usb.ring_rd_buf][g_rtl_usb.ring_rd_off], len);
     g_rtl_usb.ring_rd_off += len;
+    g_rtl_usb.bytes_accum += (uint32_t)len;
+    uint32_t now_us = sceKernelGetSystemTimeLow();
+    if (g_rtl_usb.last_tick_us == 0) g_rtl_usb.last_tick_us = now_us;
+    else if ((uint32_t)(now_us - g_rtl_usb.last_tick_us) >= 1000000U) {
+        g_rtl_usb.kbps = g_rtl_usb.bytes_accum / 1024U;
+        g_rtl_usb.bytes_accum = 0;
+        g_rtl_usb.last_tick_us = now_us;
+        snprintf(g_rtl_usb.chip_info, sizeof(g_rtl_usb.chip_info), "USB:%s %uKB/s%s",
+                 TUNER_NAMES[g_rtl_usb.tuner], g_rtl_usb.kbps, g_rtl_usb.v4_upconv_active ? " +UP" : "");
+    }
     return len;
 }
 
