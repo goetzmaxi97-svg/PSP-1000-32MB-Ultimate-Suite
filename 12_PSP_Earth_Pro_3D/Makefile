@@ -8,7 +8,7 @@ ASFLAGS = $(CFLAGS)
 LIBS = -lpspgu -lpspgum_vfpu -lpspvfpu -lpsprtc -lpsppower -lpsputility -lpspwlan -lpspnet -lpspnet_inet -lpspnet_apctl -lpspnet_resolver -lpspusb -lm
 
 EXTRA_TARGETS = EBOOT.PBP
-PSP_EBOOT_TITLE = Google Earth Pro 3D v22.0 (Offline World PAK Streamer)
+PSP_EBOOT_TITLE = Google Earth Pro 3D v23.0 (Offline Vectors + GPX + 42 POIs)
 PSP_EBOOT_ICON = ICON0.PNG
 PSP_EBOOT_PIC1 = PIC1.PNG
 PSP_LARGE_MEMORY = 1
