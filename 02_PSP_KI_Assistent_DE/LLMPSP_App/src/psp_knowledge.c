@@ -19,6 +19,22 @@ static unsigned int wdb_count = 0;
 static SceUID wdb_fd = -1;
 static int wdb_init_done = 0;
 
+static void to_lower_ascii(const char *in, char *out, size_t max_len) {
+    size_t o = 0;
+    for (size_t i = 0; in[i] && o + 3 < max_len; ++i) {
+        unsigned char c = (unsigned char)in[i];
+        unsigned char n = (unsigned char)in[i + 1];
+        if (c == 0xC3 && n) {
+            if (n == 0xA4 || n == 0x84) { out[o++] = 'a'; out[o++] = 'e'; i++; continue; }
+            if (n == 0xB6 || n == 0x96) { out[o++] = 'o'; out[o++] = 'e'; i++; continue; }
+            if (n == 0xBC || n == 0x9C) { out[o++] = 'u'; out[o++] = 'e'; i++; continue; }
+            if (n == 0x9F)              { out[o++] = 's'; out[o++] = 's'; i++; continue; }
+        }
+        out[o++] = (char)tolower(c);
+    }
+    out[o] = '\0';
+}
+
 static void ensure_wdb_index(void) {
     if (wdb_init_done) return;
     wdb_init_done = 1;
@@ -53,25 +69,71 @@ static void ensure_wdb_index(void) {
     }
 }
 
-static void to_lower_ascii(const char *in, char *out, size_t max_len) {
-    size_t o = 0;
-    for (size_t i = 0; in[i] && o + 3 < max_len; ++i) {
-        unsigned char c = (unsigned char)in[i];
-        unsigned char n = (unsigned char)in[i + 1];
-        if (c == 0xC3 && n) {
-            if (n == 0xA4 || n == 0x84) { out[o++] = 'a'; out[o++] = 'e'; i++; continue; }
-            if (n == 0xB6 || n == 0x96) { out[o++] = 'o'; out[o++] = 'e'; i++; continue; }
-            if (n == 0xBC || n == 0x9C) { out[o++] = 'u'; out[o++] = 'e'; i++; continue; }
-            if (n == 0x9F)              { out[o++] = 's'; out[o++] = 's'; i++; continue; }
+static int handle_user_memory(const char *query, const char *q_norm, char *out, size_t max_len) {
+    if (strncmp(q_norm, "merke:", 6) == 0 || strncmp(q_norm, "lerne:", 6) == 0) {
+        const char *body = query + 6;
+        while (*body == ' ') body++;
+        const char *eq = strchr(body, '=');
+        if (!eq) eq = strstr(body, "->");
+        if (eq && eq > body) {
+            char q_part[96], a_part[256];
+            size_t ql = (size_t)(eq - body);
+            if (ql >= sizeof(q_part)) ql = sizeof(q_part) - 1;
+            memcpy(q_part, body, ql);
+            q_part[ql] = '\0';
+            while (ql > 0 && q_part[ql - 1] == ' ') q_part[--ql] = '\0';
+
+            const char *ap = (*eq == '=') ? (eq + 1) : (eq + 2);
+            while (*ap == ' ') ap++;
+            snprintf(a_part, sizeof(a_part), "%s", ap);
+
+            char k_norm[96];
+            to_lower_ascii(q_part, k_norm, sizeof(k_norm));
+
+            SceUID fd = sceIoOpen("user_wissen.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
+            if (fd < 0) fd = sceIoOpen("ms0:/PSP/GAME/CAT_01_KI-Assistent/user_wissen.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
+            if (fd >= 0) {
+                char line[368];
+                int n = snprintf(line, sizeof(line), "%s|%s\n", k_norm, a_part);
+                if (n > 0) sceIoWrite(fd, line, (size_t)n);
+                sceIoClose(fd);
+                snprintf(out, max_len, "Gemerkt! Wenn du nach '%s' fragst, antworte ich ab sofort: %s", q_part, a_part);
+                return 1;
+            }
         }
-        out[o++] = (char)tolower(c);
+        snprintf(out, max_len, "Nutze zum Speichern das Format: Merke: Deine Frage = Deine Antwort");
+        return 1;
     }
-    out[o] = '\0';
+
+    SceUID fd = sceIoOpen("user_wissen.txt", PSP_O_RDONLY, 0777);
+    if (fd < 0) fd = sceIoOpen("ms0:/PSP/GAME/CAT_01_KI-Assistent/user_wissen.txt", PSP_O_RDONLY, 0777);
+    if (fd >= 0) {
+        static char ubuf[4096];
+        int rd = sceIoRead(fd, ubuf, sizeof(ubuf) - 1);
+        sceIoClose(fd);
+        if (rd > 0) {
+            ubuf[rd] = '\0';
+            char *line = ubuf;
+            while (line && *line) {
+                char *nl = strchr(line, '\n');
+                if (nl) *nl = '\0';
+                char *sep = strchr(line, '|');
+                if (sep) {
+                    *sep = '\0';
+                    if (strlen(line) >= 3 && strstr(q_norm, line) != NULL) {
+                        snprintf(out, max_len, "%s", sep + 1);
+                        return 1;
+                    }
+                }
+                line = nl ? (nl + 1) : NULL;
+            }
+        }
+    }
+    return 0;
 }
 
-/* Live-Hardware-Telemetrie & Physik-/Frequenz-Rechner direkt im Offline-Chat */
 static int try_live_system_or_math(const char *q_norm, char *out, size_t max_len) {
-    if (strstr(q_norm, "akku") || strstr(q_norm, "batterie") || strstr(q_norm, "spannung") || strstr(q_norm, "temperatur")) {
+    if (strstr(q_norm, "akku") || strstr(q_norm, "batterie") || (strstr(q_norm, "spannung") && strstr(q_norm, "psp"))) {
         int pct = scePowerGetBatteryLifePercent();
         int mv  = scePowerGetBatteryVolt();
         int tmp = scePowerGetBatteryTemp();
@@ -80,7 +142,7 @@ static int try_live_system_or_math(const char *q_norm, char *out, size_t max_len
                  pct, mv, tmp, chg ? "Wird geladen" : "Akkubetrieb");
         return 1;
     }
-    if (strstr(q_norm, "takt") || strstr(q_norm, "cpu") || strstr(q_norm, "mhz") && strstr(q_norm, "psp")) {
+    if ((strstr(q_norm, "takt") || strstr(q_norm, "cpu")) && (strstr(q_norm, "psp") || strstr(q_norm, "mhz"))) {
         int cpu = scePowerGetCpuClockFrequency();
         int bus = scePowerGetBusClockFrequency();
         snprintf(out, max_len, "PSP-1000 Systemtakt: CPU %d MHz | BUS %d MHz | Wissensbank: %u Eintraege aktiv.",
@@ -108,7 +170,90 @@ static int try_live_system_or_math(const char *q_norm, char *out, size_t max_len
             }
         }
     }
+    const char *pct_pos = strstr(q_norm, "% von ");
+    if (pct_pos) {
+        const char *p1 = pct_pos;
+        while (p1 > q_norm && (isdigit((unsigned char)p1[-1]) || p1[-1] == '.')) p1--;
+        float pct_v = strtof(p1, NULL);
+        float base_v = strtof(pct_pos + 6, NULL);
+        if (base_v != 0.0f) {
+            snprintf(out, max_len, "%.2f%% von %.2f ergeben exakt %.2f.", pct_v, base_v, (pct_v / 100.0f) * base_v);
+            return 1;
+        }
+    }
+    if (strstr(q_norm, "ps in kw") || strstr(q_norm, "kw in ps")) {
+        const char *p = q_norm;
+        while (*p && !isdigit((unsigned char)*p)) p++;
+        if (*p) {
+            float val = strtof(p, NULL);
+            if (strstr(q_norm, "ps in kw")) snprintf(out, max_len, "%.1f PS entsprechen %.2f Kilowatt (kW).", val, val * 0.735499f);
+            else snprintf(out, max_len, "%.1f kW entsprechen %.1f PS (Pferdestaerken).", val, val * 1.35962f);
+            return 1;
+        }
+    }
+    if (strstr(q_norm, "celsius in fahrenheit") || strstr(q_norm, "fahrenheit in celsius")) {
+        const char *p = q_norm;
+        while (*p && !isdigit((unsigned char)*p) && *p != '-') p++;
+        if (*p) {
+            float val = strtof(p, NULL);
+            if (strstr(q_norm, "celsius in fahrenheit")) snprintf(out, max_len, "%.1f Grad Celsius sind %.1f Grad Fahrenheit.", val, val * 1.8f + 32.0f);
+            else snprintf(out, max_len, "%.1f Grad Fahrenheit sind %.1f Grad Celsius.", val, (val - 32.0f) / 1.8f);
+            return 1;
+        }
+    }
+    const char *v_pos = strchr(q_norm, 'v');
+    const char *a_pos = strchr(q_norm, 'a');
+    if (v_pos && a_pos && v_pos > q_norm && a_pos > v_pos && isdigit((unsigned char)v_pos[-1]) && isdigit((unsigned char)a_pos[-1])) {
+        const char *pv = v_pos; while (pv > q_norm && (isdigit((unsigned char)pv[-1]) || pv[-1] == '.')) pv--;
+        const char *pa = a_pos; while (pa > v_pos && (isdigit((unsigned char)pa[-1]) || pa[-1] == '.')) pa--;
+        float u = strtof(pv, NULL), i = strtof(pa, NULL);
+        if (u > 0.0f && i > 0.0f) {
+            snprintf(out, max_len, "Bei %.2f V und %.2f A betraegt die Leistung %.2f Watt und der Widerstand %.2f Ohm.", u, i, u * i, u / i);
+            return 1;
+        }
+    }
+    const char *p = q_norm;
+    while (*p && !isdigit((unsigned char)*p)) p++;
+    if (*p) {
+        char *op = NULL;
+        float x = strtof(p, &op);
+        while (op && *op == ' ') op++;
+        if (op && (*op == '+' || *op == '-' || *op == '*' || *op == '/')) {
+            char sign = *op++;
+            while (*op == ' ') op++;
+            if (isdigit((unsigned char)*op)) {
+                float y = strtof(op, NULL);
+                float res = (sign == '+') ? (x + y) : ((sign == '-') ? (x - y) : ((sign == '*') ? (x * y) : (y != 0.0f ? x / y : 0.0f)));
+                snprintf(out, max_len, "Ergebnis: %.4g %c %.4g = %.4f", x, sign, y, res);
+                return 1;
+            }
+        }
+    }
     return 0;
+}
+
+static const char *map_synonym(const char *w) {
+    if (strcmp(w, "stromstaerke") == 0 || strcmp(w, "ampere") == 0) return "strom";
+    if (strcmp(w, "volt") == 0) return "spannung";
+    if (strcmp(w, "laptop") == 0 || strcmp(w, "rechner") == 0 || strcmp(w, "pc") == 0) return "computer";
+    if (strcmp(w, "batterie") == 0) return "akku";
+    if (strcmp(w, "gipfel") == 0 || strcmp(w, "gebirge") == 0) return "berg";
+    if (strcmp(w, "konsole") == 0 || strcmp(w, "playstation") == 0) return "psp";
+    if (strcmp(w, "radio") == 0 || strcmp(w, "amateurfunk") == 0) return "funk";
+    if (strcmp(w, "sd") == 0 || strcmp(w, "speicherkarte") == 0) return "flash";
+    return w;
+}
+
+static int trigram_bonus(const char *word, const char *keys) {
+    size_t wl = strlen(word);
+    if (wl < 4) return 0;
+    int hits = 0;
+    char bg[4] = { 0, 0, 0, 0 };
+    for (size_t i = 0; i + 2 < wl; ++i) {
+        bg[0] = word[i]; bg[1] = word[i + 1]; bg[2] = word[i + 2];
+        if (strstr(keys, bg) != NULL) hits++;
+    }
+    return (hits >= (int)(wl - 3)) ? 3 : 0;
 }
 
 static int search_wissen_bin(const char *query, char *out, size_t max_len, int min_score) {
@@ -118,6 +263,7 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
     char q_norm[256];
     to_lower_ascii(query, q_norm, sizeof(q_norm));
 
+    if (handle_user_memory(query, q_norm, out, max_len)) return 1;
     if (try_live_system_or_math(q_norm, out, max_len)) return 1;
     if (wdb_fd < 0 || wdb_count == 0) return 0;
 
@@ -143,6 +289,8 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
                     strcmp(q_words[q_count], "eine") != 0 &&
                     strcmp(q_words[q_count], "warum") != 0 &&
                     strcmp(q_words[q_count], "erklaere") != 0) {
+                    const char *syn = map_synonym(q_words[q_count]);
+                    if (syn != q_words[q_count]) snprintf(q_words[q_count], 24, "%s", syn);
                     q_count++;
                 }
             }
@@ -166,17 +314,18 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
             if (hit != NULL) {
                 int left_ok = (hit == wdb_cache[idx].keys) || !isalnum((unsigned char)hit[-1]);
                 int right_ok = !isalnum((unsigned char)hit[wl]);
-                if (left_ok && right_ok) score += (int)wl + 4;
-                else if (wl >= 4) score += (int)wl + 1;
+                if (left_ok && right_ok) score += (int)wl + 5;
+                else if (wl >= 4) score += (int)wl + 2;
                 matched_words++;
             } else if (wl >= 6) {
-                /* Deutscher Wortstamm-Abgleich (erste 5 Zeichen, z.B. Frequenzen -> Frequenz) */
                 char stem[8];
                 memcpy(stem, q_words[w], 5);
                 stem[5] = '\0';
                 if (strstr(wdb_cache[idx].keys, stem) != NULL) {
                     score += 4;
                     matched_words++;
+                } else {
+                    score += trigram_bonus(q_words[w], wdb_cache[idx].keys);
                 }
             }
         }
