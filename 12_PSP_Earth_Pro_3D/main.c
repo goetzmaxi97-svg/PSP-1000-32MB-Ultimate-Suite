@@ -47,7 +47,6 @@ typedef struct { uint32_t key; uint32_t stamp; uint16_t *tex; } LruSlot;
 static LruSlot g_lru[LRU_SLOTS];
 static uint32_t g_lru_clock = 1;
 static int g_tiles_loaded_tick = 0;
-        g_cloud_drift += 0.00012f; if (g_cloud_drift > 1.0f) g_cloud_drift -= 1.0f;
 
 /* Offline-Vektoren (Autobahnen, Fluesse, Grenzen) & GPX-Track */
 #define MAX_VEC_POLYS 24
@@ -607,6 +606,7 @@ int main(void) {
     SceCtrlData pad; uint32_t prev = 0;
     while (!g_exit) {
         g_tiles_loaded_tick = 0;
+        g_cloud_drift += 0.00012f; if (g_cloud_drift > 1.0f) g_cloud_drift -= 1.0f;
         sceCtrlSetSamplingCycle(0); sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
         sceCtrlPeekBufferPositive(&pad, 1);
         uint32_t pr = pad.Buttons & ~prev; prev = pad.Buttons;
