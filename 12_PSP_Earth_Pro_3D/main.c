@@ -20,7 +20,7 @@
 #include "earth_xml.h"
 #include "offline_db.h"
 
-PSP_MODULE_INFO("PSPEarthPro", 0, 25, 0);
+PSP_MODULE_INFO("PSPEarthPro", 0, 26, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #ifndef M_PI
@@ -86,6 +86,9 @@ static float g_cam_pos[3]  = { 0.0f, 0.0f, 2.45f };
 static uint16_t *g_micro_tex = NULL; /* 128x128 RGBA4444 Swizzled */
 static uint16_t *g_cloud_tex = NULL; /* 256x128 RGBA4444 Swizzled */
 static float g_cloud_drift   = 0.0f;
+static float g_water_phase   = 0.0f;
+static uint16_t *g_micro_m1  = NULL; /* 128x128 Mipmap Level 1 */
+static uint16_t *g_lights_tex = NULL; /* 1024x512 NASA Night City Lights (1 MB) */
 
 static void load_offline_vectors_and_gpx(void) {
     SceUID fd = sceIoOpen("ms0:/EARTH/offline_vectors.bin", PSP_O_RDONLY, 0);
@@ -149,6 +152,8 @@ static void init_offline_pak(void) {
     g_pak_index = (PakEntry *)memalign(16, idx_bytes);
     if (!g_pak_index || sceIoRead(g_pak_fd, g_pak_index, idx_bytes) != (int)idx_bytes) {
         if (g_micro_tex) free(g_micro_tex);
+    if (g_micro_m1) free(g_micro_m1);
+    if (g_lights_tex) free(g_lights_tex);
     if (g_cloud_tex) free(g_cloud_tex);
     if (g_pak_index) free(g_pak_index);
         g_pak_index = NULL; sceIoClose(g_pak_fd); g_pak_fd = -1;
@@ -193,23 +198,102 @@ static void swizzle_16(uint16_t *dst, const uint16_t *src, int w, int h) {
             dst[(((y / 8) * rb + (x * 2) / 16) * 128 + (y % 8) * 16 + ((x * 2) % 16)) / 2] = src[y * w + x];
 }
 
-static void build_nextgen_textures(void) {
-    uint16_t *m_lin = (uint16_t *)memalign(16, 128 * 128 * 2);
-    g_micro_tex = (uint16_t *)memalign(16, 128 * 128 * 2);
-    if (m_lin && g_micro_tex) {
-        for (int y = 0; y != 128; ++y) {
-            for (int x = 0; x != 128; ++x) {
-                float fx = (float)x * 0.3927f, fy = (float)y * 0.3927f;
-                float n = sinf(fx * 2.0f) * cosf(fy * 2.0f) + 0.5f * sinf((fx + fy) * 4.0f) + 0.25f * cosf((fx - fy) * 8.0f);
-                int lum = 11 + (int)(n * 2.2f);
-                if (lum < 7) lum = 7; if (lum > 15) lum = 15;
-                /* RGBA4444: leicht warmes Mikro-Korn */
-                m_lin[y * 128 + x] = (uint16_t)((0x3u << 12) | ((uint16_t)lum << 8) | ((uint16_t)lum << 4) | (uint16_t)lum);
+static void paint_city_cluster(uint16_t *buf, int w, int h, float lon, float lat, float rad_deg, int intensity) {
+    int cx = (int)(((lon + 180.0f) / 360.0f) * (float)w);
+    int cy = (int)(((90.0f - lat) / 180.0f) * (float)h);
+    int r_px = (int)((rad_deg / 360.0f) * (float)w);
+    if (r_px < 2) r_px = 2;
+    for (int dy = -r_px; dy <= r_px; ++dy) {
+        int py = cy + dy;
+        if (py < 0 || py >= h) continue;
+        for (int dx = -r_px; dx <= r_px; ++dx) {
+            int px = (cx + dx + w) % w;
+            float d2 = (float)(dx*dx + dy*dy) / (float)(r_px*r_px);
+            if (d2 > 1.0f) continue;
+            float falloff = (1.0f - d2) * (1.0f - d2);
+            float sparkle = 0.65f + 0.35f * sinf((float)(px * 19 + py * 37));
+            int a = (int)((float)intensity * falloff * sparkle);
+            if (a > 15) a = 15;
+            uint16_t old = buf[py * w + px];
+            int oa = (old >> 12) & 0xF;
+            if (a > oa) {
+                /* Warmes Gold-Orange (R=15, G=12, B=5) in RGBA4444 */
+                buf[py * w + px] = (uint16_t)(((uint16_t)a << 12) | (0x5u << 8) | (0xCu << 4) | 0xFu);
             }
         }
-        swizzle_16(g_micro_tex, m_lin, 128, 128);
+    }
+}
+
+static void build_nextgen_textures(void) {
+    /* 1. 256x256 Mikro-Terrain-Textur + 128x128 Hardware-Mipmap */
+    uint16_t *m_lin = (uint16_t *)memalign(16, 256 * 256 * 2);
+    g_micro_tex = (uint16_t *)memalign(16, 256 * 256 * 2);
+    g_micro_m1  = (uint16_t *)memalign(16, 128 * 128 * 2);
+    if (m_lin && g_micro_tex && g_micro_m1) {
+        for (int y = 0; y != 256; ++y) {
+            for (int x = 0; x != 256; ++x) {
+                float fx = (float)x * 0.19635f, fy = (float)y * 0.19635f;
+                float n = sinf(fx * 2.0f) * cosf(fy * 2.0f) + 0.5f * sinf((fx + fy) * 4.0f) + 0.25f * cosf((fx - fy) * 8.0f);
+                int lum = 11 + (int)(n * 2.4f);
+                if (lum < 6) lum = 6;
+                if (lum > 15) lum = 15;
+                m_lin[y * 256 + x] = (uint16_t)((0x3u << 12) | ((uint16_t)lum << 8) | ((uint16_t)lum << 4) | (uint16_t)lum);
+            }
+        }
+        swizzle_16(g_micro_tex, m_lin, 256, 256);
+        uint16_t *m1_lin = (uint16_t *)memalign(16, 128 * 128 * 2);
+        if (m1_lin) {
+            for (int y = 0; y != 128; ++y)
+                for (int x = 0; x != 128; ++x)
+                    m1_lin[y * 128 + x] = m_lin[(y * 2) * 256 + (x * 2)];
+            swizzle_16(g_micro_m1, m1_lin, 128, 128);
+            free(m1_lin);
+        }
     }
     if (m_lin) free(m_lin);
+
+    /* 2. 1024x512 NASA Black Marble Night City Lights (1 MB RGBA4444) */
+    uint16_t *l_lin = (uint16_t *)memalign(16, 1024 * 512 * 2);
+    g_lights_tex = (uint16_t *)memalign(16, 1024 * 512 * 2);
+    if (l_lin && g_lights_tex) {
+        memset(l_lin, 0, 1024 * 512 * 2);
+        static const float CITIES[][4] = {
+            { 11.58f, 48.14f, 2.2f, 15.0f }, /* Muenchen & Oberbayern */
+            { 12.83f, 48.21f, 1.4f, 13.0f }, /* Inntal / Haiming / Burghausen / Salzburg */
+            { 16.37f, 48.21f, 2.4f, 15.0f }, /* Wien & Donautal */
+            {  7.00f, 51.45f, 3.2f, 15.0f }, /* Rhein-Ruhr / Koeln / Frankfurt */
+            { 13.40f, 52.52f, 2.6f, 15.0f }, /* Berlin */
+            {  9.99f, 53.55f, 2.0f, 14.0f }, /* Hamburg */
+            {  2.35f, 48.86f, 2.8f, 15.0f }, /* Paris */
+            { -0.13f, 51.51f, 2.8f, 15.0f }, /* London */
+            {  9.19f, 45.46f, 3.0f, 15.0f }, /* Mailand & Po-Ebene */
+            { 12.50f, 41.90f, 2.2f, 14.0f }, /* Rom */
+            { -3.70f, 40.42f, 2.2f, 14.0f }, /* Madrid */
+            { 28.98f, 41.01f, 2.5f, 15.0f }, /* Istanbul */
+            { 37.62f, 55.75f, 3.2f, 15.0f }, /* Moskau */
+            { 31.24f, 30.04f, 2.8f, 15.0f }, /* Kairo & Nil-Delta */
+            { 55.27f, 25.20f, 2.4f, 15.0f }, /* Dubai & Persischer Golf */
+            { 77.21f, 28.61f, 3.8f, 15.0f }, /* Delhi & Ganges-Ebene */
+            { 72.88f, 19.08f, 2.6f, 14.0f }, /* Mumbai */
+            {116.41f, 39.90f, 3.6f, 15.0f }, /* Peking */
+            {121.47f, 31.23f, 3.6f, 15.0f }, /* Shanghai */
+            {114.17f, 22.32f, 2.8f, 15.0f }, /* Hongkong / Pearl River */
+            {126.98f, 37.57f, 2.4f, 15.0f }, /* Seoul */
+            {139.69f, 35.69f, 3.2f, 15.0f }, /* Tokio */
+            {-74.01f, 40.71f, 4.2f, 15.0f }, /* New York / BosWash */
+            {-87.63f, 41.88f, 3.4f, 14.0f }, /* Chicago / Great Lakes */
+            {-118.24f,34.05f, 3.2f, 15.0f }, /* Los Angeles */
+            {-122.42f,37.77f, 2.4f, 14.0f }, /* San Francisco */
+            {-99.13f, 19.43f, 2.6f, 14.0f }, /* Mexiko-Stadt */
+            {-46.63f,-23.55f, 3.0f, 15.0f }, /* Sao Paulo / Rio */
+            {151.21f,-33.87f, 2.2f, 14.0f }  /* Sydney */
+        };
+        for (int i = 0; i != 29; ++i) {
+            paint_city_cluster(l_lin, 1024, 512, CITIES[i][0], CITIES[i][1], CITIES[i][2], (int)CITIES[i][3]);
+        }
+        swizzle_16(g_lights_tex, l_lin, 1024, 512);
+    }
+    if (l_lin) free(l_lin);
 
     uint16_t *c_lin = (uint16_t *)memalign(16, 256 * 128 * 2);
     g_cloud_tex = (uint16_t *)memalign(16, 256 * 128 * 2);
@@ -384,9 +468,15 @@ static void render_nextgen_landmarks(float cam_dist) {
     /* Muenchen: Olympiaturm & Frauenkirche */
     draw_3d_building_block(11.5535f, 48.1745f, 0.0010f, 0.0010f, 0.0028f, 0xFFFFFFFFu, 0xFFAAAAAAu);
     draw_3d_building_block(11.5736f, 48.1386f, 0.0018f, 0.0014f, 0.0018f, 0xFF447755u, 0xFF776655u);
-    /* Watzmann & Zugspitze Gipfelbauten / Gipfelkreuze */
+    /* Watzmann & Zugspitze Gipfelbauten */
     draw_3d_building_block(12.9222f, 47.5542f, 0.0012f, 0.0012f, 0.0016f, 0xFF00E5FFu, 0xFF0099CCu);
     draw_3d_building_block(10.9853f, 47.4211f, 0.0012f, 0.0012f, 0.0018f, 0xFF00E5FFu, 0xFF0099CCu);
+    /* Schloss Herrenchiemsee & Festung Hohensalzburg */
+    draw_3d_building_block(12.3980f, 47.8605f, 0.0018f, 0.0014f, 0.0010f, 0xFF88D8FFu, 0xFF55A8DDu);
+    draw_3d_building_block(13.0475f, 47.7950f, 0.0016f, 0.0016f, 0.0014f, 0xFFCCCCCCu, 0xFF888888u);
+    /* Berliner Fernsehturm & Pariser Eiffelturm */
+    draw_3d_building_block(13.4094f, 52.5208f, 0.0009f, 0.0009f, 0.0032f, 0xFFFFFFFFu, 0xFF99AABB);
+    draw_3d_building_block( 2.2945f, 48.8584f, 0.0014f, 0.0014f, 0.0030f, 0xFF88BBEEu, 0xFF557799u);
 }
 
 static void draw_streamed_tile_3d(int z, int tx, int ty, uint16_t *tex, float z_lift) {
@@ -462,11 +552,14 @@ static void draw_streamed_tile_3d(int z, int tx, int ty, uint16_t *tex, float z_
             mv[i].color = 0x55FFFFFFu;
         }
         sceGuEnable(GU_BLEND);
-        sceGuTexMode(GU_PSM_4444, 0, 0, 1);
-        sceGuTexImage(0, 128, 128, 128, g_micro_tex);
+        sceGuTexMode(GU_PSM_4444, g_micro_m1 ? 1 : 0, 0, 1);
+        sceGuTexImage(0, 256, 256, 256, g_micro_tex);
+        if (g_micro_m1) sceGuTexImage(1, 128, 128, 128, g_micro_m1);
+        sceGuTexFilter(g_micro_m1 ? GU_LINEAR_MIPMAP_LINEAR : GU_LINEAR, GU_LINEAR);
         sceGuTexWrap(GU_REPEAT, GU_REPEAT);
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, grid * grid * 6, 0, mv);
         sceGuTexWrap(GU_CLAMP, GU_CLAMP);
+        sceGuTexFilter(GU_LINEAR, GU_LINEAR);
         sceGuTexMode(GU_PSM_5650, 0, 0, 1);
         sceGuDisable(GU_BLEND);
     }
@@ -607,6 +700,7 @@ int main(void) {
     while (!g_exit) {
         g_tiles_loaded_tick = 0;
         g_cloud_drift += 0.00012f; if (g_cloud_drift > 1.0f) g_cloud_drift -= 1.0f;
+        g_water_phase += 0.08f;
         sceCtrlSetSamplingCycle(0); sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
         sceCtrlPeekBufferPositive(&pad, 1);
         uint32_t pr = pad.Buttons & ~prev; prev = pad.Buttons;
@@ -859,6 +953,84 @@ int main(void) {
             sceGuDisable(GU_TEXTURE_2D);
         }
 
+        /* Pass A: 1024x512 NASA Night City Lights (Additiv auf der Nacht- & Daemmerungsseite) */
+        if (g_cfg_sun && g_lights_tex) {
+            sceGuEnable(GU_TEXTURE_2D);
+            sceGuEnable(GU_BLEND);
+            sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0x00FFFFFF);
+            sceGuTexMode(GU_PSM_4444, 0, 0, 1);
+            sceGuTexImage(0, 1024, 512, 1024, g_lights_tex);
+            sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
+            sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+            EarthVertex *lv = (EarthVertex *)sceGuGetMemory(16 * 32 * 6 * sizeof(EarthVertex));
+            int li = 0;
+            for (int r = 0; r != 16; ++r) {
+                float la0 = 90.0f - (float)r * (180.0f / 16.0f), la1 = 90.0f - (float)(r + 1) * (180.0f / 16.0f);
+                float v0 = (float)r / 16.0f, v1 = (float)(r + 1) / 16.0f;
+                for (int c = 0; c != 32; ++c) {
+                    float lo0 = -180.0f + (float)c * (360.0f / 32.0f), lo1 = -180.0f + (float)(c + 1) * (360.0f / 32.0f);
+                    float u0 = (float)c / 32.0f, u1 = (float)(c + 1) / 32.0f;
+                    float lons[4] = { lo0, lo1, lo0, lo1 }, lats[4] = { la0, la0, la1, la1 };
+                    float us[4] = { u0, u1, u0, u1 }, vs[4] = { v0, v0, v1, v1 };
+                    EarthVertex q[4];
+                    for (int k = 0; k != 4; ++k) {
+                        float nx, ny, nz;
+                        lonlat_to_xyz(lons[k], lats[k], 1.0f, &nx, &ny, &nz);
+                        float rad = get_relief_r(lons[k], lats[k]) + 0.0029f;
+                        q[k].x = nx * rad; q[k].y = ny * rad; q[k].z = nz * rad;
+                        q[k].u = us[k]; q[k].v = vs[k];
+                        float nd = nx*g_sun_vec[0] + ny*g_sun_vec[1] + nz*g_sun_vec[2];
+                        int na = (nd < 0.05f) ? (int)((0.05f - nd) * 420.0f) : 0;
+                        if (na > 235) na = 235;
+                        q[k].color = ((uint32_t)na << 24) | 0x0055BBFFu;
+                    }
+                    lv[li]=q[0]; lv[li+1]=q[2]; lv[li+2]=q[1];
+                    lv[li+3]=q[1]; lv[li+4]=q[2]; lv[li+5]=q[3];
+                    li += 6;
+                }
+            }
+            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 16 * 32 * 6, 0, lv);
+            sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+            sceGuDisable(GU_BLEND);
+            sceGuDisable(GU_TEXTURE_2D);
+        }
+
+        /* Pass B: Parallax Wolken-Bodenschatten direkt auf der Erdoberflaeche */
+        if (g_cfg_atmo && g_cloud_tex && cam_dist > 1.015f) {
+            sceGuEnable(GU_TEXTURE_2D);
+            sceGuEnable(GU_BLEND);
+            sceGuTexMode(GU_PSM_4444, 0, 0, 1);
+            sceGuTexImage(0, 256, 128, 256, g_cloud_tex);
+            sceGuTexWrap(GU_REPEAT, GU_CLAMP);
+            sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
+            int s_alpha = (cam_dist > 1.15f) ? 0x48 : (int)(((cam_dist - 1.015f) / 0.135f) * 72.0f);
+            uint32_t s_col = ((uint32_t)s_alpha << 24) | 0x00100C08u;
+            EarthVertex *sv = (EarthVertex *)sceGuGetMemory(16 * 32 * 6 * sizeof(EarthVertex));
+            int si = 0;
+            for (int r = 0; r != 16; ++r) {
+                float la0 = 90.0f - (float)r * (180.0f / 16.0f), la1 = 90.0f - (float)(r + 1) * (180.0f / 16.0f);
+                float v0 = ((float)r / 16.0f) + 0.008f, v1 = ((float)(r + 1) / 16.0f) + 0.008f;
+                for (int c = 0; c != 32; ++c) {
+                    float lo0 = -180.0f + (float)c * (360.0f / 32.0f), lo1 = -180.0f + (float)(c + 1) * (360.0f / 32.0f);
+                    float u0 = ((float)c / 32.0f) + g_cloud_drift - 0.008f, u1 = ((float)(c + 1) / 32.0f) + g_cloud_drift - 0.008f;
+                    float lons[4] = { lo0, lo1, lo0, lo1 }, lats[4] = { la0, la0, la1, la1 };
+                    float us[4] = { u0, u1, u0, u1 }, vs[4] = { v0, v0, v1, v1 };
+                    EarthVertex q[4];
+                    for (int k = 0; k != 4; ++k) {
+                        lonlat_to_xyz(lons[k], lats[k], 1.0030f, &q[k].x, &q[k].y, &q[k].z);
+                        q[k].u = us[k]; q[k].v = vs[k]; q[k].color = s_col;
+                    }
+                    sv[si]=q[0]; sv[si+1]=q[2]; sv[si+2]=q[1];
+                    sv[si+3]=q[1]; sv[si+4]=q[2]; sv[si+5]=q[3];
+                    si += 6;
+                }
+            }
+            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 16 * 32 * 6, 0, sv);
+            sceGuTexWrap(GU_CLAMP, GU_CLAMP);
+            sceGuDisable(GU_BLEND);
+            sceGuDisable(GU_TEXTURE_2D);
+        }
+
         /* Dynamische 3D-Wolkenschicht mit bewegtem Jetstream (ab 50 km Sichthoehe) */
         if (g_cfg_atmo && g_cloud_tex && cam_dist > 1.012f) {
             sceGuEnable(GU_TEXTURE_2D);
@@ -906,14 +1078,33 @@ int main(void) {
             for (int v = 0; v != g_vec_count; ++v) {
                 int cnt = g_vecs[v].count;
                 if (cnt < 2) continue;
-                uint32_t col = (g_vecs[v].ptype == 1) ? 0xFF2288FFu : ((g_vecs[v].ptype == 2) ? 0xFFFFCC33u : 0xFF00E5FFu);
-                LineVertex *lv = (LineVertex *)sceGuGetMemory((size_t)cnt * sizeof(LineVertex));
-                for (int k = 0; k != cnt; ++k) {
-                    float rad = get_relief_r(g_vecs[v].lon[k], g_vecs[v].lat[k]) + 0.0032f;
-                    lv[k].color = col;
-                    lonlat_to_xyz(g_vecs[v].lon[k], g_vecs[v].lat[k], rad, &lv[k].x, &lv[k].y, &lv[k].z);
+                if (g_vecs[v].ptype == 2) {
+                    /* Schimmerndes 3D-Wasserband (Inn, Salzach, Donau, Isar, Alz, Rhein) */
+                    float w_half = (cam_dist < 1.05f) ? 0.0022f : 0.0055f;
+                    LineVertex *wv = (LineVertex *)sceGuGetMemory((size_t)(cnt * 2) * sizeof(LineVertex));
+                    for (int k = 0; k != cnt; ++k) {
+                        float shim = 0.78f + 0.22f * sinf(g_water_phase + (float)k * 1.3f);
+                        uint8_t cr = (uint8_t)(48.0f * shim);
+                        uint8_t cg = (uint8_t)(195.0f * shim);
+                        uint8_t cb = (uint8_t)(255.0f * shim);
+                        uint32_t wcol = 0xEE000000u | ((uint32_t)cb << 16) | ((uint32_t)cg << 8) | (uint32_t)cr;
+                        float rad = get_relief_r(g_vecs[v].lon[k], g_vecs[v].lat[k]) + 0.0031f;
+                        wv[k*2].color = wcol;
+                        lonlat_to_xyz(g_vecs[v].lon[k] - w_half, g_vecs[v].lat[k], rad, &wv[k*2].x, &wv[k*2].y, &wv[k*2].z);
+                        wv[k*2+1].color = wcol;
+                        lonlat_to_xyz(g_vecs[v].lon[k] + w_half, g_vecs[v].lat[k], rad, &wv[k*2+1].x, &wv[k*2+1].y, &wv[k*2+1].z);
+                    }
+                    sceGumDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, cnt * 2, 0, wv);
+                } else {
+                    uint32_t col = (g_vecs[v].ptype == 1) ? 0xFF2288FFu : 0xFF00E5FFu;
+                    LineVertex *lv = (LineVertex *)sceGuGetMemory((size_t)cnt * sizeof(LineVertex));
+                    for (int k = 0; k != cnt; ++k) {
+                        float rad = get_relief_r(g_vecs[v].lon[k], g_vecs[v].lat[k]) + 0.0033f;
+                        lv[k].color = col;
+                        lonlat_to_xyz(g_vecs[v].lon[k], g_vecs[v].lat[k], rad, &lv[k].x, &lv[k].y, &lv[k].z);
+                    }
+                    sceGumDrawArray(GU_LINE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, cnt, 0, lv);
                 }
-                sceGumDrawArray(GU_LINE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, cnt, 0, lv);
             }
         }
 
