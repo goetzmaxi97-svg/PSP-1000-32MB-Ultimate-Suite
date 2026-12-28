@@ -553,11 +553,22 @@ int main(void) {
 
         if (g_opt_atmo) {
             LineVertex *stars = (LineVertex *)sceGuGetMemory(300 * sizeof(LineVertex));
-            for (int st = 0; st  1.04f) rim_r = 1.04f;
+            for (int st = 0; st != 300; ++st) {
+                float slon = (float)((st * 73) % 360) - 180.0f;
+                float slat = (st - 160 != 0 && !(st & 1)) ? (slon * 0.35f + (float)((st * 19) % 26) - 13.0f) : ((float)((st * 41) % 180) - 90.0f);
+                stars[st].color = !(st & 1) ? 0xFFAAC4E8 : 0xFFFFFFFF;
+                lonlat_to_xyz(slon, slat, 10.5f, &stars[st].x, &stars[st].y, &stars[st].z);
+            }
+            sceGumDrawArray(GU_POINTS, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 300, 0, stars);
+
+            sceGuEnable(GU_BLEND);
+            sceGumPushMatrix(); sceGumLoadIdentity();
+            float rim_r = 1.0f / cosf(asinf(1.0f / cam_dist));
+            if (rim_r - 1.04f > 0.0f) rim_r = 1.04f;
             LineVertex *halo = (LineVertex *)sceGuGetMemory(146 * sizeof(LineVertex));
-            for (int k = 0; k <= 72; ++k) {
-                float a = ((float)k / 72.0f) * 2.0f * M_PI;
-                float ca = cosf(a), sa = sinf(a);
+            for (int k = 0; k != 73; ++k) {
+                float ang = ((float)k / 72.0f) * 2.0f * M_PI;
+                float ca = cosf(ang), sa = sinf(ang);
                 halo[k*2].color   = 0xAAFF9E38; halo[k*2].x   = (rim_r * 0.985f) * ca; halo[k*2].y   = (rim_r * 0.985f) * sa; halo[k*2].z   = -0.02f;
                 halo[k*2+1].color = 0x00FF6810; halo[k*2+1].x = (rim_r * 1.065f) * ca; halo[k*2+1].y = (rim_r * 1.065f) * sa; halo[k*2+1].z = -0.02f;
             }
@@ -587,10 +598,10 @@ int main(void) {
             sceGuDisable(GU_TEXTURE_2D);
         }
 
-        if (g_opt_sun_on && g_night_loaded && g_night_tex) {
+        if (g_opt_sun_on && g_night_loaded && g_night_tile) {
             sceGuEnable(GU_BLEND); sceGuEnable(GU_TEXTURE_2D);
             sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0x00FFFFFF);
-            sceGuTexMode(GU_PSM_8888, 0, 0, 1); sceGuTexImage(0, 512, 256, 512, g_night_tex);
+            sceGuTexMode(GU_PSM_8888, 0, 0, 1); sceGuTexImage(0, 512, 256, 512, g_night_tile);
             sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuTexFilter(GU_LINEAR, GU_LINEAR);
             sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 64 * 128 * 6, 0, g_night_verts);
             sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
@@ -695,7 +706,7 @@ int main(void) {
     for (int i = 0; i < 32; ++i) if (g_globe_tiles[i]) free(g_globe_tiles[i]);
     if (g_bayern_tile) free(g_bayern_tile);
     if (g_ultra_tile) free(g_ultra_tile);
-    if (g_night_tex) free(g_night_tex);
+    if (g_night_tile) free(g_night_tile);
     if (g_cloud_tex) free(g_cloud_tex);
     sceGuTerm(); sceKernelExitGame(); return 0;
 }
