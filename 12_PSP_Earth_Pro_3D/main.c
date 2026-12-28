@@ -564,3 +564,160 @@ int main(void) {
             if (pr & PSP_CTRL_SELECT) { ruler_on ^= 1; ruler_lon = cam_lon; ruler_lat = cam_lat; }
         }
         cloud_rot += 0.03f;
+
+        sceGuStart(GU_DIRECT, g_gu_list);
+        sceGuClearColor(0xFF0A0604); sceGuClearDepth(0);
+        sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
+
+        sceGuViewport(2048 - 68, 2048 + 4, 340, 224);
+        sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
+        sceGumPerspective(46.0f, 340.0f / 224.0f, 0.05f, 25.0f);
+        sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
+        ScePspFVector3 eye = { 0.0f, 0.0f, cam_dist }, at = { 0.0f, 0.0f, 0.0f }, up = { 0.0f, 1.0f, 0.0f };
+        sceGumLookAt(&eye, &at, &up);
+        sceGumRotateX(-tilt_deg * (M_PI / 180.0f));
+        sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+        sceGumRotateX(cam_lat * (M_PI / 180.0f));
+        sceGumRotateY(-cam_lon * (M_PI / 180.0f));
+
+        if (g_show_atmo) {
+            sceGuEnable(GU_BLEND);
+            sceGumPushMatrix(); sceGumLoadIdentity();
+            ColorVertex *fresnel = (ColorVertex *)sceGuGetMemory(146 * sizeof(ColorVertex));
+            for (int k = 0; k <= 72; ++k) {
+                float a = ((float)k / 72.0f) * 2.0f * M_PI;
+                float ca = vfpu_cosf(a), sa = vfpu_sinf(a);
+                fresnel[k*2].color   = 0x77FF9933; fresnel[k*2].x   = 0.99f * ca; fresnel[k*2].y   = 0.99f * sa; fresnel[k*2].z   = -0.02f;
+                fresnel[k*2+1].color = 0x00FF6611; fresnel[k*2+1].x = 1.07f * ca; fresnel[k*2+1].y = 1.07f * sa; fresnel[k*2+1].z = -0.02f;
+            }
+            sceGumDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 146, 0, fresnel);
+            sceGumPopMatrix();
+            sceGuDisable(GU_BLEND);
+        }
+
+        sceGuEnable(GU_LIGHTING); sceGuEnable(GU_LIGHT0);
+        ScePspFVector3 ldir = { vfpu_sinf(sun_deg * (M_PI / 180.0f)), 0.25f, vfpu_cosf(sun_deg * (M_PI / 180.0f)) };
+        sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE_AND_SPECULAR, &ldir);
+        sceGuLightColor(0, GU_DIFFUSE, 0xFFFFFFFF); sceGuLightColor(0, GU_SPECULAR, 0xFF99CCFF);
+        sceGuLightAtt(0, 1.0f, 0.0f, 0.0f); sceGuSpecular(12.0f); sceGuAmbient(0xFF3E3630);
+
+        if (g_earth_mip[0]) {
+            sceGuEnable(GU_TEXTURE_2D);
+            sceGuTexMode(GU_PSM_5650, 2, 0, 1);
+            for (int m = 0; m <= 2; ++m) sceGuTexImage(m, g_tex_w >> m, g_tex_h >> m, g_tex_w >> m, g_earth_mip[m]);
+            sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB); sceGuTexFilter(GU_LINEAR_MIPMAP_LINEAR, GU_LINEAR);
+            sceGumPushMatrix(); sceGumScale(&(ScePspFVector3){ 2.0f, 2.0f, 2.0f });
+            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_16BIT | GU_COLOR_8888 | GU_NORMAL_8BIT | GU_VERTEX_16BIT | GU_TRANSFORM_3D, g_sphere_vcount, 0, g_sphere_verts);
+            sceGumPopMatrix();
+            sceGuDisable(GU_TEXTURE_2D);
+        }
+
+        if (cam_dist < 1.95f && g_tile_ready && g_tile_tex) {
+            typedef struct { float u, v; uint32_t color; float x, y, z; } HdPatchV;
+            HdPatchV *tq = (HdPatchV *)sceGuGetMemory(6 * sizeof(HdPatchV));
+            float lons[4] = { g_tile_lon0, g_tile_lon1, g_tile_lon0, g_tile_lon1 }, lats[4] = { g_tile_lat0, g_tile_lat0, g_tile_lat1, g_tile_lat1 };
+            float us[4] = { 0, 1, 0, 1 }, vs[4] = { 0, 0, 1, 1 };
+            HdPatchV c4[4];
+            for (int k = 0; k < 4; ++k) { lonlat_to_xyz(lons[k], lats[k], 1.006f, &c4[k].x, &c4[k].y, &c4[k].z); c4[k].u = us[k]; c4[k].v = vs[k]; c4[k].color = 0xFFFFFFFF; }
+            tq[0]=c4[0]; tq[1]=c4[2]; tq[2]=c4[1]; tq[3]=c4[1]; tq[4]=c4[2]; tq[5]=c4[3];
+            sceGuDisable(GU_LIGHTING); sceGuEnable(GU_TEXTURE_2D);
+            sceGuTexMode(GU_PSM_8888, 0, 0, 0); sceGuTexImage(0, 256, 256, 256, g_tile_tex);
+            sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGB); sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, tq);
+            sceGuDisable(GU_TEXTURE_2D); sceGuEnable(GU_LIGHTING);
+        }
+
+        if (g_show_clouds && g_cloud_tex) {
+            sceGuEnable(GU_BLEND); sceGuEnable(GU_TEXTURE_2D);
+            sceGumPushMatrix();
+            sceGumRotateY(cloud_rot * (M_PI / 180.0f));
+            sceGumScale(&(ScePspFVector3){ 2.0f, 2.0f, 2.0f });
+            sceGuTexMode(GU_PSM_4444, 0, 0, 1); sceGuTexImage(0, 512, 256, 512, g_cloud_tex);
+            sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_16BIT | GU_COLOR_8888 | GU_NORMAL_8BIT | GU_VERTEX_16BIT | GU_TRANSFORM_3D, g_sphere_vcount, 0, g_cloud_verts);
+            sceGumPopMatrix();
+            sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_BLEND);
+        }
+        sceGuDisable(GU_LIGHT0); sceGuDisable(GU_LIGHTING);
+
+        if (g_show_pins) {
+            ColorVertex *iss_orb = (ColorVertex *)sceGuGetMemory(73 * sizeof(ColorVertex));
+            float iss_t = (float)(sceKernelGetSystemTimeLow() / 1000000U) * 0.065f;
+            for (int k = 0; k <= 72; ++k) {
+                float a = ((float)k / 72.0f) * 2.0f * M_PI;
+                iss_orb[k].color = 0xFF00D8FF;
+                lonlat_to_xyz((a * 180.0f / M_PI) - 180.0f, 51.6f * vfpu_sinf(a + iss_t), 1.064f, &iss_orb[k].x, &iss_orb[k].y, &iss_orb[k].z);
+            }
+            sceGumDrawArray(GU_LINE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 73, 0, iss_orb);
+            for (int p = 0; p < g_xml_doc.pm_count; ++p) {
+                ColorVertex *pv = (ColorVertex *)sceGuGetMemory(2 * sizeof(ColorVertex));
+                pv[0].color = 0xFF3333FF; lonlat_to_xyz(g_xml_doc.pms[p].lon, g_xml_doc.pms[p].lat, 1.005f, &pv[0].x, &pv[0].y, &pv[0].z);
+                pv[1].color = 0xFF55FFFF; lonlat_to_xyz(g_xml_doc.pms[p].lon, g_xml_doc.pms[p].lat, 1.042f, &pv[1].x, &pv[1].y, &pv[1].z);
+                sceGumDrawArray(GU_LINES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 2, 0, pv);
+            }
+        }
+
+        sceGuViewport(2048, 2048, 480, 272);
+        sceGuDisable(GU_DEPTH_TEST); sceGuEnable(GU_BLEND);
+        ge_rect_2d(0, 0, 480, 24, 0xDD281A12);
+        ge_text_2d(8, 8, "PSP EARTH PRO v11.0 [HD OFFLINE 2048x1024]", 0xFFF2C840);
+        char cstr[36]; snprintf(cstr, sizeof(cstr), "%.2fN %.2fE | HD-MAP", cam_lat, cam_lon);
+        ge_text_2d(296, 8, cstr, 0xFF55FF55);
+
+        int cx = 326, cy = 44;
+        ge_rect_2d(cx - 12, cy - 12, 25, 25, 0xAA1A120C);
+        float crad = -cam_lon * (M_PI / 180.0f);
+        int nx = cx + (int)(vfpu_sinf(crad) * 9.0f), ny = cy - (int)(vfpu_cosf(crad) * 9.0f);
+        ge_line_2d(cx, cy, nx, ny, 0xFF3333FF); ge_text_2d(nx - 3, ny - 4, "N", 0xFF55FFFF);
+        ge_rect_2d(170, 140, 9, 1, 0xAAFFFFFF); ge_rect_2d(174, 136, 1, 9, 0xAAFFFFFF);
+        if (ruler_on) { char ds[32]; snprintf(ds, sizeof(ds), "RULER: %.1f km", haversine_km(ruler_lon, ruler_lat, cam_lon, cam_lat)); ge_text_2d(12, 32, ds, 0xFF00FFFF); }
+
+        ge_rect_2d(348, 28, 128, 224, 0xCC221610);
+        ge_text_2d(354, 34, "PLACES (ms0:/EARTH)", 0xFFF2C840);
+        for (int f = 0; f < g_xml_doc.file_count && f < 5; ++f) {
+            int fy = 48 + f * 13; if (f == g_xml_doc.cur_file) ge_rect_2d(351, fy - 1, 122, 11, 0xFF4E3422);
+            char fn_s[18]; strncpy(fn_s, g_xml_doc.files[f], 16); fn_s[16] = 0;
+            ge_text_2d(354, fy, fn_s, (f == g_xml_doc.cur_file) ? 0xFF55FF55 : 0xFFCCCCCC);
+        }
+        ge_text_2d(354, 118, "HD OFFLINE MAP", 0xFFF2C840);
+        ge_text_2d(354, 131, "Res: 2048x1024 HD", 0xFF55FF55);
+        ge_text_2d(354, 144, cam_dist < 1.95f ? "Zoom: HD-PATCH AKTIV" : "Zoom: EDRAM Mipmap", 0xFF88E8FF);
+        char st2[24]; snprintf(st2, sizeof(st2), "Hoehe: %.0f km", (cam_dist - 1.0f) * 6371.0f); ge_text_2d(354, 157, st2, 0xFFCCCCCC);
+        ge_text_2d(354, 184, "[START] Setup-Menue", 0xFFF2C840);
+        ge_text_2d(354, 198, "[L+START] Ort+Pin", 0xFF55FF55);
+        ge_text_2d(354, 211, "[L+O/U] 3D-Tilt", 0xFFCCCCCC);
+
+        if (show_settings) {
+            ge_panel_2d(38, 30, 404, 212, 0xEE1A120C, 0xFFF2C840);
+            ge_text_2d(52, 38, "PSP EARTH PRO 3D v11.0 - HD-KARTEN SETUP ([START] Zurueck)", 0xFFF2C840);
+            const char *gnames[3] = { "STANDARD (1.0x)", "VIVID CINEMA (1.1x)", "DEEP SPACE (1.2x)" };
+            char copt[64]; snprintf(copt, sizeof(copt), "2. Display-Farben:   [ %s ]", gnames[g_color_grade]);
+            const char *opts[6] = {
+                "1. HD-Offline-Karte: [ 2048x1024 world_hd_2048.raw AKTIV ]",
+                copt,
+                g_show_clouds ? "3. 3D-Wolken-Layer:  [ EIN (EDRAM 4444 Wolkenschale) ]" : "3. 3D-Wolken-Layer:  [ AUS ]",
+                g_show_atmo   ? "4. Fresnel-Horizont: [ EIN (Volumetrischer Atmosphaerensaum) ]" : "4. Fresnel-Horizont: [ AUS ]",
+                g_gps_follow  ? "5. PSP-290 USB-GPS:  [ EIN (Live-Position folgen) ]" : "5. PSP-290 USB-GPS:  [ AUS ]",
+                g_show_pins   ? "6. 3D-Pins & ISS:    [ EIN (Orte + ISS-Orbit) ]" : "6. 3D-Pins & ISS:    [ AUS ]"
+            };
+            for (int i = 0; i < 6; ++i) {
+                int oy = 58 + i * 21;
+                if (i == set_cursor) ge_rect_2d(48, oy - 3, 384, 15, 0xFF4E3422);
+                ge_text_2d(54, oy, opts[i], (i == set_cursor) ? 0xFF55FF55 : 0xFFFFFFFF);
+            }
+            ge_text_2d(52, 192, "Status:", 0xFFF2C840); ge_text_2d(108, 192, g_net_msg, 0xFF88E8FF);
+            ge_text_2d(52, 216, "[Hoch/Runter] Waehlen   [X] Umschalten   [O/START] Schliessen", 0xFFCCCCCC);
+        }
+
+        ge_rect_2d(0, 255, 480, 17, 0xDD281A12);
+        ge_text_2d(6, 260, "[START]Setup [L+START]Ort [X/O]Zoom [L+O/U]Tilt [R]Pin [SEL]km", 0xFFDDDDDD);
+        sceGuDisable(GU_BLEND); sceGuEnable(GU_DEPTH_TEST);
+
+        sceGuFinish(); sceGuSync(0, 0);
+        sceDisplayWaitVblankStart();
+        sceGuSwapBuffers();
+    }
+    if (g_hd_world) free(g_hd_world);
+    if (g_tile_tex) free(g_tile_tex);
+    sceGuTerm(); sceKernelExitGame(); return 0;
+}
