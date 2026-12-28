@@ -449,8 +449,10 @@ static void ui_refresh(void) {
     ui_state.status = status_text;
     falcon_ui_compose(&ui_state, ui_grid);
 
+    u32 chat_th_bg = 0xFF141313u, chat_th_card = 0xFF282624u, chat_th_key = 0xFF2E2C2Au, chat_th_acc = 0xFFE8731Au;
+    settings_get_theme_colors(&chat_th_bg, &chat_th_card, &chat_th_key, &chat_th_acc);
     if (!ui_shadow_valid) {
-        ui_fill_rect(0, 0, 480, 272, 0xFF0C0A08u);
+        ui_fill_rect(0, 0, 480, 272, chat_th_bg);
         gboard_mark_dirty();
         last_min = -1;
     }
@@ -463,6 +465,10 @@ static void ui_refresh(void) {
         }
     }
 
+    int active_speaker = 0; /* 1 = DU (rechts), 2 = KI (links) */
+    int row_h_step = falcon_ui_row_y(UI_ROW_CHAT + 1) - falcon_ui_row_y(UI_ROW_CHAT);
+    if (row_h_step < 9) row_h_step = 9;
+    int max_bub_chars = (cfg_bubble_width == 0) ? 38 : ((cfg_bubble_width == 2) ? 54 : 46);
     for (row = 0; row < UI_ROWS; ++row) {
         int y;
         u32 row_color = 0xFFF2F5F8u, bg_color = 0xFF0C0A08u;
@@ -546,46 +552,80 @@ static void ui_refresh(void) {
             memcpy(ui_shadow[row], ui_grid[row], UI_COLS + 1);
             continue;
         }
-        u32 gem_bg = 0xFF141313u, gem_card = 0xFF2C2A28u;
-        settings_get_theme_colors(&gem_bg, &gem_card, NULL, NULL); /* Tiefdunkles Gemini-Schwarz #131314 */
-        if (strncmp(ui_grid[row], "> DU:", 5) == 0) {
-            const char *msg = ui_grid[row] + 5;
-            while (*msg == ' ') msg++;
-            int mlen = (int)strlen(msg);
-            psp_ge_fill_rect(0, y - 2, 480, 13, gem_bg);
-            if (mlen > 0) {
-                if (mlen > 48) mlen = 48;
-                int bw = mlen * 7 + 16;
-                if (bw < 36) bw = 36;
-                int bx = 468 - bw;
-                chat_round_rect(bx, y - 2, bw, 13, gem_card);
-                pspDebugScreenSetBackColor(gem_card);
-                for (int ci = 0; ci < mlen; ++ci) {
-                    pspDebugScreenPutChar(bx + 8 + ci * 7, y + 1, 0xFFF2F5F8u, (unsigned char)msg[ci]);
-                }
+        u32 gem_bg = chat_th_bg, gem_card = chat_th_card, gem_acc = chat_th_acc;
+        if (strncmp(ui_grid[row], "----", 4) == 0 || strncmp(ui_grid[row], "====", 4) == 0) {
+            active_speaker = 0;
+            psp_ge_fill_rect(0, y - 2, 480, row_h_step, gem_bg);
+            pspDebugScreenSetBackColor(gem_bg);
+            if (cfg_show_disclaimer) {
+                const char *disc = "KI-Antworten koennen Fehler enthalten.";
+                for (int ci = 0; disc[ci]; ++ci) pspDebugScreenPutChar(26 + ci * 7, y, 0xFF777B80u, (unsigned char)disc[ci]);
+            }
+            if (cfg_show_footer_bar) {
+                draw_chat_footer_icons(378, y, 0xFF9AA0A6u, gem_bg);
             }
             memcpy(ui_shadow[row], ui_grid[row], UI_COLS + 1);
             continue;
-        } else if (strncmp(ui_grid[row], "< KI:", 5) == 0) {
-            /* Gemini-Antwort direkt auf dem dunklen Hintergrund */
-            const char *ans = ui_grid[row] + 5;
-            while (*ans == ' ') ans++;
-            psp_ge_fill_rect(0, y - 1, 480, 11, gem_bg);
-            gboard_render_emojis_in_text(14, y, ans, 0xFFE8EAEDu, gem_bg);
+        }
+
+        int is_du_head = (strncmp(ui_grid[row], "> DU:", 5) == 0);
+        int is_ki_head = (strncmp(ui_grid[row], "< KI:", 5) == 0);
+        if (is_du_head) active_speaker = 1;
+        else if (is_ki_head) active_speaker = 2;
+
+        const char *txt_ptr = ui_grid[row];
+        if (is_du_head || is_ki_head) {
+            txt_ptr += 5;
+            while (*txt_ptr == ' ') txt_ptr++;
+        } else {
+            while (*txt_ptr == ' ') txt_ptr++;
+        }
+
+        int tlen = (int)strlen(txt_ptr);
+        while (tlen > 0 && txt_ptr[tlen - 1] == ' ') tlen--;
+
+        psp_ge_fill_rect(0, y - 2, 480, row_h_step, gem_bg);
+        if (tlen == 0) {
+            active_speaker = 0;
             memcpy(ui_shadow[row], ui_grid[row], UI_COLS + 1);
             continue;
-        } else if (strncmp(ui_grid[row], "----", 4) == 0 || strncmp(ui_grid[row], "====", 4) == 0) {
-            /* Unter der Antwort: Hinweis + 5 Gemini-Aktions-Icons (Kopieren, Teilen, Daumen, :) */
-            psp_ge_fill_rect(0, y - 1, 480, 11, gem_bg);
-            pspDebugScreenSetBackColor(gem_bg);
-            const char *disc = "KI-Antworten koennen Fehler enthalten.";
-            for (int ci = 0; disc[ci]; ++ci) pspDebugScreenPutChar(14 + ci * 7, y, 0xFF777B80u, (unsigned char)disc[ci]);
-            draw_chat_footer_icons(378, y, 0xFF9AA0A6u, gem_bg);
+        }
+
+        if (tlen > max_bub_chars) tlen = max_bub_chars;
+        char line_clean[64];
+        memcpy(line_clean, txt_ptr, (size_t)tlen);
+        line_clean[tlen] = ' ';
+
+        if (active_speaker == 1) {
+            /* Nutzer-Sprechblase rechtsbuendig mit farbigem Randstreifen */
+            int bw = tlen * 7 + 18;
+            if (bw < 40) bw = 40;
+            int bx = 470 - bw;
+            chat_round_rect(bx, y - 2, bw, row_h_step, gem_card);
+            psp_ge_fill_rect(bx + bw - 3, y - 1, 2, row_h_step - 2, gem_acc);
+            pspDebugScreenSetBackColor(gem_card);
+            for (int ci = 0; ci < tlen; ++ci) {
+                pspDebugScreenPutChar(bx + 8 + ci * 7, y + 1, 0xFFFFFFFFu, (unsigned char)line_clean[ci]);
+            }
             memcpy(ui_shadow[row], ui_grid[row], UI_COLS + 1);
             continue;
         } else {
-            bg_color = gem_bg; row_color = 0xFFE3E5E8u;
-            psp_ge_fill_rect(0, y - 1, 480, 10, bg_color);
+            /* KI-Sprechblase linksbuendig mit KI-Badge & linkem Akzentstreifen */
+            if (is_ki_head) {
+                chat_round_rect(8, y - 2, 16, 11, gem_acc);
+                pspDebugScreenSetBackColor(gem_acc);
+                pspDebugScreenPutChar(10, y, 0xFF101010u, 'K');
+                pspDebugScreenPutChar(17, y, 0xFF101010u, 'I');
+            }
+            int bx = 28;
+            int bw = tlen * 7 + 16;
+            if (bw < 44) bw = 44;
+            u32 ki_bub_bg = (gem_card & 0xFEFEFEu) >> 1 | 0xFF101010u;
+            chat_round_rect(bx, y - 2, bw, row_h_step, ki_bub_bg);
+            psp_ge_fill_rect(bx + 1, y - 1, 2, row_h_step - 2, gem_acc);
+            gboard_render_emojis_in_text(bx + 8, y + 1, line_clean, 0xFFE8EAEDu, ki_bub_bg);
+            memcpy(ui_shadow[row], ui_grid[row], UI_COLS + 1);
+            continue;
         }
 
         gboard_render_emojis_in_text(14, y, ui_grid[row], row_color, bg_color);
