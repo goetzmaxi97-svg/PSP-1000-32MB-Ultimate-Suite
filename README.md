@@ -14,6 +14,6 @@ Komplettpaket mit 14 nativen Modulen fuer die Sony PSP-1000 / 1001 (MIPS R4000, 
 9. **09_Cx_File_Explorer_2026** – Dateimanager mit WiFi-FTP, SMB und DLNA.
 10. **10_DratiniFS_exFAT_PSP1000** – exFAT-Treiber fuer Speicherkarten bis 2 TB.
 11. **11_SDRPlusPlus_PSP1000** – SDR-Empfaenger v9.0 mit VFPU-FFT, Wasserfall, Stereo, ADS-B, CSV-Scan und USB-RTL2832U.
-12. **12_PSP_Earth_Pro_3D** – 3D-Globus v4.0 mit Satellitentextur, Echtzeit-Sonne, ISS-Orbit und XML/KML-Viewer.
+12. **12_PSP_Earth_Pro_3D** – 3D-Globus v10.0 (Maximum Silicon) mit 16-Bit 96x48 Mesh, EDRAM-Mipmaps, GE-2D Glas-HUD, Fresnel-Horizont 12_PSP_Earth_Pro_3D** – 3D-Globus v4.0 mit Satellitentextur, Echtzeit-Sonne, ISS-Orbit und XML/KML-Viewer. OSK-Pins.
 13. **13_PSP_Oscilloscope** – 2-Kanal-Oszilloskop (Headset-ADC) und Funktionsgenerator.
 14. **14_PSP_Hardware_Lab** – Akku-Syscon-Diagnose (`mV`, `°C`) und Analog-Stick-Kalibrator.
