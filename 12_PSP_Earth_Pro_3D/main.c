@@ -20,7 +20,7 @@
 #include "earth_xml.h"
 #include "offline_db.h"
 
-PSP_MODULE_INFO("PSPEarthPro", 0, 24, 0);
+PSP_MODULE_INFO("PSPEarthPro", 0, 25, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #ifndef M_PI
@@ -47,6 +47,7 @@ typedef struct { uint32_t key; uint32_t stamp; uint16_t *tex; } LruSlot;
 static LruSlot g_lru[LRU_SLOTS];
 static uint32_t g_lru_clock = 1;
 static int g_tiles_loaded_tick = 0;
+        g_cloud_drift += 0.00012f; if (g_cloud_drift > 1.0f) g_cloud_drift -= 1.0f;
 
 /* Offline-Vektoren (Autobahnen, Fluesse, Grenzen) & GPX-Track */
 #define MAX_VEC_POLYS 24
@@ -83,6 +84,9 @@ static int g_cfg_sidebar   = 0;
 static int g_flight_sim    = 0;
 static float g_sun_vec[3]  = { 0.0f, 0.22f, 0.97f };
 static float g_cam_pos[3]  = { 0.0f, 0.0f, 2.45f };
+static uint16_t *g_micro_tex = NULL; /* 128x128 RGBA4444 Swizzled */
+static uint16_t *g_cloud_tex = NULL; /* 256x128 RGBA4444 Swizzled */
+static float g_cloud_drift   = 0.0f;
 
 static void load_offline_vectors_and_gpx(void) {
     SceUID fd = sceIoOpen("ms0:/EARTH/offline_vectors.bin", PSP_O_RDONLY, 0);
@@ -145,7 +149,9 @@ static void init_offline_pak(void) {
     size_t idx_bytes = (size_t)g_pak_count * sizeof(PakEntry);
     g_pak_index = (PakEntry *)memalign(16, idx_bytes);
     if (!g_pak_index || sceIoRead(g_pak_fd, g_pak_index, idx_bytes) != (int)idx_bytes) {
-        if (g_pak_index) free(g_pak_index);
+        if (g_micro_tex) free(g_micro_tex);
+    if (g_cloud_tex) free(g_cloud_tex);
+    if (g_pak_index) free(g_pak_index);
         g_pak_index = NULL; sceIoClose(g_pak_fd); g_pak_fd = -1;
     }
 }
@@ -186,6 +192,46 @@ static void swizzle_16(uint16_t *dst, const uint16_t *src, int w, int h) {
     for (int y = 0; y != h; ++y)
         for (int x = 0; x != w; ++x)
             dst[(((y / 8) * rb + (x * 2) / 16) * 128 + (y % 8) * 16 + ((x * 2) % 16)) / 2] = src[y * w + x];
+}
+
+static void build_nextgen_textures(void) {
+    uint16_t *m_lin = (uint16_t *)memalign(16, 128 * 128 * 2);
+    g_micro_tex = (uint16_t *)memalign(16, 128 * 128 * 2);
+    if (m_lin && g_micro_tex) {
+        for (int y = 0; y != 128; ++y) {
+            for (int x = 0; x != 128; ++x) {
+                float fx = (float)x * 0.3927f, fy = (float)y * 0.3927f;
+                float n = sinf(fx * 2.0f) * cosf(fy * 2.0f) + 0.5f * sinf((fx + fy) * 4.0f) + 0.25f * cosf((fx - fy) * 8.0f);
+                int lum = 11 + (int)(n * 2.2f);
+                if (lum < 7) lum = 7; if (lum > 15) lum = 15;
+                /* RGBA4444: leicht warmes Mikro-Korn */
+                m_lin[y * 128 + x] = (uint16_t)((0x3u << 12) | ((uint16_t)lum << 8) | ((uint16_t)lum << 4) | (uint16_t)lum);
+            }
+        }
+        swizzle_16(g_micro_tex, m_lin, 128, 128);
+    }
+    if (m_lin) free(m_lin);
+
+    uint16_t *c_lin = (uint16_t *)memalign(16, 256 * 128 * 2);
+    g_cloud_tex = (uint16_t *)memalign(16, 256 * 128 * 2);
+    if (c_lin && g_cloud_tex) {
+        for (int y = 0; y != 128; ++y) {
+            float lat = 1.5708f - ((float)y / 127.0f) * 3.14159f;
+            float jet = 0.75f + 0.25f * cosf(lat * 3.0f);
+            for (int x = 0; x != 256; ++x) {
+                float lon = ((float)x / 256.0f) * 6.28318f;
+                float swirl = sinf(lon * 3.0f + sinf(lat * 4.0f) * 1.4f) * cosf(lat * 5.0f + cosf(lon * 2.0f));
+                float fine  = 0.5f * sinf(lon * 9.0f - lat * 7.0f) + 0.25f * cosf(lon * 17.0f + lat * 13.0f);
+                float d = (swirl + fine) * jet;
+                int a = (d > 0.12f) ? (int)((d - 0.12f) * 14.0f) : 0;
+                if (a > 11) a = 11;
+                c_lin[y * 256 + x] = (uint16_t)(((uint16_t)a << 12) | 0x0FFFu);
+            }
+        }
+        swizzle_16(g_cloud_tex, c_lin, 256, 128);
+    }
+    if (c_lin) free(c_lin);
+    sceKernelDcacheWritebackInvalidateAll();
 }
 
 static void load_orbit_base(void) {
@@ -238,7 +284,10 @@ static uint32_t eval_bright_light(float nx, float ny, float nz, float sx, float 
     }
     float ndotl = nx * sx + ny * sy + nz * sz;
     if (ndotl > 0.06f) {
-        float lit = (0.80f + 0.20f * ndotl) * boost; if (lit > 1.0f) lit = 1.0f;
+        float x = (0.76f + 0.28f * ndotl) * boost;
+        /* ACES Filmic S-Curve fuer sattes Kontrast- & Lichtspektrum */
+        float lit = (x * (2.51f * x + 0.03f)) / (x * (2.43f * x + 0.59f) + 0.14f);
+        if (lit > 1.0f) lit = 1.0f;
         uint8_t lv = (uint8_t)(lit * 255.0f);
         return 0xFF000000u | ((uint32_t)lv << 16) | ((uint32_t)lv << 8) | (uint32_t)lv;
     } else if (ndotl > -0.15f) {
@@ -291,6 +340,54 @@ static void rebuild_globe_mesh(float sun_deg) {
         }
     }
     sceKernelDcacheWritebackInvalidateAll();
+}
+
+/* Extrudierte 3D-Gebaeudebloecke & Wahrzeichen (Dach + 4 schattierte Waende) */
+static void draw_3d_building_block(float lon, float lat, float dlon, float dlat, float h_rad, uint32_t col_roof, uint32_t col_wall) {
+    float r0 = get_relief_r(lon, lat);
+    float r1 = r0 + h_rad;
+    float c[4][2] = { {lon - dlon, lat - dlat}, {lon + dlon, lat - dlat}, {lon + dlon, lat + dlat}, {lon - dlon, lat + dlat} };
+    float b[4][3], t[4][3];
+    for (int i = 0; i != 4; ++i) {
+        lonlat_to_xyz(c[i][0], c[i][1], r0, &b[i][0], &b[i][1], &b[i][2]);
+        lonlat_to_xyz(c[i][0], c[i][1], r1, &t[i][0], &t[i][1], &t[i][2]);
+    }
+    LineVertex *v = (LineVertex *)sceGuGetMemory(30 * sizeof(LineVertex));
+    int vi = 0;
+    /* Dach (2 Dreiecke) */
+    int ridx[6] = { 0, 1, 2, 0, 2, 3 };
+    for (int k = 0; k != 6; ++k) {
+        int id = ridx[k];
+        v[vi].color = col_roof; v[vi].x = t[id][0]; v[vi].y = t[id][1]; v[vi].z = t[id][2]; vi++;
+    }
+    /* 4 Waende (je 2 Dreiecke) */
+    for (int w = 0; w != 4; ++w) {
+        int wn = (w + 1) & 3;
+        uint32_t wc = (w & 1) ? col_wall : ((col_wall & 0xFEFEFEu) >> 1 | 0xFF000000u);
+        v[vi].color = wc; v[vi].x = b[w][0];  v[vi].y = b[w][1];  v[vi].z = b[w][2];  vi++;
+        v[vi].color = wc; v[vi].x = b[wn][0]; v[vi].y = b[wn][1]; v[vi].z = b[wn][2]; vi++;
+        v[vi].color = wc; v[vi].x = t[wn][0]; v[vi].y = t[wn][1]; v[vi].z = t[wn][2]; vi++;
+        v[vi].color = wc; v[vi].x = b[w][0];  v[vi].y = b[w][1];  v[vi].z = b[w][2];  vi++;
+        v[vi].color = wc; v[vi].x = t[wn][0]; v[vi].y = t[wn][1]; v[vi].z = t[wn][2]; vi++;
+        v[vi].color = wc; v[vi].x = t[w][0];  v[vi].y = t[w][1];  v[vi].z = t[w][2];  vi++;
+    }
+    sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 30, 0, v);
+}
+
+static void render_nextgen_landmarks(float cam_dist) {
+    if (cam_dist > 1.06f) return;
+    /* Burg zu Burghausen (Weltlaengste Burganlage: Hauptburg + Vorburgen) */
+    draw_3d_building_block(12.8310f, 48.1570f, 0.0018f, 0.0045f, 0.0014f, 0xFF8899B8u, 0xFF556688u);
+    draw_3d_building_block(12.8325f, 48.1615f, 0.0014f, 0.0030f, 0.0011f, 0xFF99AAC8u, 0xFF667799u);
+    /* Haiming am Inn: Ortskern / Kirche & Inn-Staustufe */
+    draw_3d_building_block(12.8250f, 48.2140f, 0.0015f, 0.0015f, 0.0009f, 0xFFDDDDDDu, 0xFF999999u);
+    draw_3d_building_block(12.8380f, 48.2210f, 0.0035f, 0.0010f, 0.0007f, 0xFFBBBBBBu, 0xFF777777u);
+    /* Muenchen: Olympiaturm & Frauenkirche */
+    draw_3d_building_block(11.5535f, 48.1745f, 0.0010f, 0.0010f, 0.0028f, 0xFFFFFFFFu, 0xFFAAAAAAu);
+    draw_3d_building_block(11.5736f, 48.1386f, 0.0018f, 0.0014f, 0.0018f, 0xFF447755u, 0xFF776655u);
+    /* Watzmann & Zugspitze Gipfelbauten / Gipfelkreuze */
+    draw_3d_building_block(12.9222f, 47.5542f, 0.0012f, 0.0012f, 0.0016f, 0xFF00E5FFu, 0xFF0099CCu);
+    draw_3d_building_block(10.9853f, 47.4211f, 0.0012f, 0.0012f, 0.0018f, 0xFF00E5FFu, 0xFF0099CCu);
 }
 
 static void draw_streamed_tile_3d(int z, int tx, int ty, uint16_t *tex, float z_lift) {
@@ -355,6 +452,25 @@ static void draw_streamed_tile_3d(int z, int tx, int ty, uint16_t *tex, float z_
     }
     sceGuTexImage(0, 256, 256, 256, tex);
     sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, grid * grid * 6, 0, verts);
+
+    /* 2. Pass: Prozedurales Mikro-Detail-Terrain-Mapping im Tiefflug (Zoom 10-12) */
+    if (z >= 10 && g_micro_tex) {
+        EarthVertex *mv = (EarthVertex *)sceGuGetMemory((size_t)(grid * grid * 6) * sizeof(EarthVertex));
+        memcpy(mv, verts, (size_t)(grid * grid * 6) * sizeof(EarthVertex));
+        for (int i = 0; i != grid * grid * 6; ++i) {
+            mv[i].u *= 8.0f;
+            mv[i].v *= 8.0f;
+            mv[i].color = 0x55FFFFFFu;
+        }
+        sceGuEnable(GU_BLEND);
+        sceGuTexMode(GU_PSM_4444, 0, 0, 1);
+        sceGuTexImage(0, 128, 128, 128, g_micro_tex);
+        sceGuTexWrap(GU_REPEAT, GU_REPEAT);
+        sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, grid * grid * 6, 0, mv);
+        sceGuTexWrap(GU_CLAMP, GU_CLAMP);
+        sceGuTexMode(GU_PSM_5650, 0, 0, 1);
+        sceGuDisable(GU_BLEND);
+    }
 }
 
 static const uint8_t F8[96][8] = {
@@ -452,6 +568,7 @@ int main(void) {
 
     float sun_deg = calc_rtc_sun_deg();
     load_orbit_base();
+    build_nextgen_textures();
     init_offline_pak();
     load_offline_vectors_and_gpx();
     rebuild_globe_mesh(sun_deg);
@@ -629,7 +746,23 @@ int main(void) {
             sceGuEnable(GU_FOG);
             sceGuFog(0.015f, 0.36f, sky_col);
         } else {
-            sceGuDisable(GU_FOG);
+            sceGuDisable(GU_LINE_SMOOTH);
+        /* Sonnen-Lens-Flare am Horizont */
+        if (g_cfg_sun && g_cfg_atmo) {
+            sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0x00FFFFFF);
+            LineVertex *flare = (LineVertex *)sceGuGetMemory(18 * sizeof(LineVertex));
+            float sx = g_sun_vec[0] * 6.5f, sy = g_sun_vec[1] * 6.5f, sz = g_sun_vec[2] * 6.5f;
+            for (int k = 0; k != 18; ++k) {
+                float a = ((float)k / 18.0f) * 2.0f * M_PI;
+                float r = (k & 1) ? 0.45f : 0.08f;
+                flare[k].color = (k & 1) ? 0x2266CCFFu : 0xCCAAEEFFu;
+                flare[k].x = sx + cosf(a) * r; flare[k].y = sy + sinf(a) * r; flare[k].z = sz;
+            }
+            sceGumDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 18, 0, flare);
+            sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+        }
+        sceGuDisable(GU_BLEND);
+        sceGuDisable(GU_FOG);
         }
 
         int vp_x = g_cfg_sidebar ? 124 : 0;
@@ -726,6 +859,49 @@ int main(void) {
             sceGuDisable(GU_TEXTURE_2D);
         }
 
+        /* Dynamische 3D-Wolkenschicht mit bewegtem Jetstream (ab 50 km Sichthoehe) */
+        if (g_cfg_atmo && g_cloud_tex && cam_dist > 1.012f) {
+            sceGuEnable(GU_TEXTURE_2D);
+            sceGuEnable(GU_BLEND);
+            sceGuTexMode(GU_PSM_4444, 0, 0, 1);
+            sceGuTexImage(0, 256, 128, 256, g_cloud_tex);
+            sceGuTexWrap(GU_REPEAT, GU_CLAMP);
+            sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
+            sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+            int c_alpha = (cam_dist > 1.15f) ? 0x99 : (int)(((cam_dist - 1.012f) / 0.138f) * 153.0f);
+            uint32_t c_col = ((uint32_t)c_alpha << 24) | 0x00FFFFFFu;
+            EarthVertex *cv = (EarthVertex *)sceGuGetMemory(16 * 32 * 6 * sizeof(EarthVertex));
+            int ci = 0;
+            for (int r = 0; r != 16; ++r) {
+                float la0 = 90.0f - (float)r * (180.0f / 16.0f), la1 = 90.0f - (float)(r + 1) * (180.0f / 16.0f);
+                float v0 = (float)r / 16.0f, v1 = (float)(r + 1) / 16.0f;
+                for (int c = 0; c != 32; ++c) {
+                    float lo0 = -180.0f + (float)c * (360.0f / 32.0f), lo1 = -180.0f + (float)(c + 1) * (360.0f / 32.0f);
+                    float u0 = ((float)c / 32.0f) + g_cloud_drift, u1 = ((float)(c + 1) / 32.0f) + g_cloud_drift;
+                    float lons[4] = { lo0, lo1, lo0, lo1 }, lats[4] = { la0, la0, la1, la1 };
+                    float us[4] = { u0, u1, u0, u1 }, vs[4] = { v0, v0, v1, v1 };
+                    EarthVertex q[4];
+                    for (int k = 0; k != 4; ++k) {
+                        lonlat_to_xyz(lons[k], lats[k], 1.0075f, &q[k].x, &q[k].y, &q[k].z);
+                        q[k].u = us[k]; q[k].v = vs[k]; q[k].color = c_col;
+                    }
+                    cv[ci]=q[0]; cv[ci+1]=q[2]; cv[ci+2]=q[1];
+                    cv[ci+3]=q[1]; cv[ci+4]=q[2]; cv[ci+5]=q[3];
+                    ci += 6;
+                }
+            }
+            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 16 * 32 * 6, 0, cv);
+            sceGuTexWrap(GU_CLAMP, GU_CLAMP);
+            sceGuDisable(GU_BLEND);
+            sceGuDisable(GU_TEXTURE_2D);
+        }
+
+        /* Extrudierte 3D-Gebaeudebloecke & Wahrzeichen im Tiefflug */
+        render_nextgen_landmarks(cam_dist);
+
+        /* Hardware-Kantenglaettung (Subpixel-Antialiasing) fuer Autobahnen, Fluesse & GPX */
+        sceGuEnable(GU_LINE_SMOOTH);
+        sceGuEnable(GU_BLEND);
         if (g_cfg_vectors) {
             for (int v = 0; v != g_vec_count; ++v) {
                 int cnt = g_vecs[v].count;

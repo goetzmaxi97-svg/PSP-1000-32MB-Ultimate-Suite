@@ -8,7 +8,7 @@ ASFLAGS = $(CFLAGS)
 LIBS = -lpspgu -lpspgum_vfpu -lpspvfpu -lpsprtc -lpsppower -lpsputility -lpspwlan -lpspnet -lpspnet_inet -lpspnet_apctl -lpspnet_resolver -lpspusb -lm
 
 EXTRA_TARGETS = EBOOT.PBP
-PSP_EBOOT_TITLE = Google Earth Pro 3D v24.0 (Photorealistic Offline Edition)
+PSP_EBOOT_TITLE = Google Earth Pro 3D v25.0 (Next-Gen 2026 Edition)
 PSP_EBOOT_ICON = ICON0.PNG
 PSP_EBOOT_PIC1 = PIC1.PNG
 PSP_LARGE_MEMORY = 1
