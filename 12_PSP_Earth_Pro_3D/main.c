@@ -20,7 +20,7 @@
 #include "earth_xml.h"
 #include "offline_db.h"
 
-PSP_MODULE_INFO("PSPEarthPro", 0, 23, 0);
+PSP_MODULE_INFO("PSPEarthPro", 0, 24, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #ifndef M_PI
@@ -81,6 +81,8 @@ static int g_cfg_grid      = 0;
 static int g_cfg_dms       = 1;
 static int g_cfg_sidebar   = 0;
 static int g_flight_sim    = 0;
+static float g_sun_vec[3]  = { 0.0f, 0.22f, 0.97f };
+static float g_cam_pos[3]  = { 0.0f, 0.0f, 2.45f };
 
 static void load_offline_vectors_and_gpx(void) {
     SceUID fd = sceIoOpen("ms0:/EARTH/offline_vectors.bin", PSP_O_RDONLY, 0);
@@ -214,10 +216,13 @@ static void lonlat_to_xyz(float lon, float lat, float r, float *ox, float *oy, f
 
 static float get_relief_r(float lon, float lat) {
     if (!g_cfg_relief) return 1.0f;
-    float alps = expf(-((lon - 11.2f)*(lon - 11.2f)/22.0f + (lat - 46.6f)*(lat - 46.6f)/4.2f)) * 0.011f;
-    float hima = expf(-((lon - 86.5f)*(lon - 86.5f)/130.0f + (lat - 32.5f)*(lat - 32.5f)/20.0f)) * 0.016f;
-    float andes= expf(-((lon + 69.5f)*(lon + 69.5f)/28.0f + (lat + 21.0f)*(lat + 21.0f)/240.0f)) * 0.010f;
-    return 1.0f + alps + hima + andes;
+    float alps  = expf(-((lon - 11.2f)*(lon - 11.2f)/22.0f + (lat - 46.6f)*(lat - 46.6f)/4.2f)) * 0.011f;
+    float watz  = expf(-((lon - 12.92f)*(lon - 12.92f)/0.08f + (lat - 47.55f)*(lat - 47.55f)/0.05f)) * 0.0045f;
+    float zugsp = expf(-((lon - 10.98f)*(lon - 10.98f)/0.09f + (lat - 47.42f)*(lat - 47.42f)/0.05f)) * 0.0050f;
+    float ridge = (sinf(lon * 14.0f) * cosf(lat * 16.0f)) * 0.0014f * expf(-((lon - 11.5f)*(lon - 11.5f)/30.0f + (lat - 46.8f)*(lat - 46.8f)/5.0f));
+    float hima  = expf(-((lon - 86.5f)*(lon - 86.5f)/130.0f + (lat - 32.5f)*(lat - 32.5f)/20.0f)) * 0.017f;
+    float andes = expf(-((lon + 69.5f)*(lon + 69.5f)/28.0f + (lat + 21.0f)*(lat + 21.0f)/240.0f)) * 0.010f;
+    return 1.0f + alps + watz + zugsp + ridge + hima + andes;
 }
 
 static int estimate_elev_m(float lon, float lat) {
@@ -251,6 +256,7 @@ static void rebuild_globe_mesh(float sun_deg) {
     float sx = sinf(srad), sy = 0.22f, sz = cosf(srad);
     float slen = sqrtf(sx*sx + sy*sy + sz*sz);
     sx /= slen; sy /= slen; sz /= slen;
+    g_sun_vec[0] = sx; g_sun_vec[1] = sy; g_sun_vec[2] = sz;
     float boost = (g_cfg_preset == 2) ? 1.15f : ((g_cfg_preset == 1) ? 1.05f : 1.0f);
 
     for (int ty = 0; ty != 4; ++ty) {
@@ -294,23 +300,53 @@ static void draw_streamed_tile_3d(int z, int tx, int ty, uint16_t *tex, float z_
     float lat0 = atanf(sinhf(M_PI * (1.0f - 2.0f * (float)ty / n))) * (180.0f / M_PI);
     float lat1 = atanf(sinhf(M_PI * (1.0f - 2.0f * (float)(ty + 1) / n))) * (180.0f / M_PI);
 
-    EarthVertex *verts = (EarthVertex *)sceGuGetMemory(4 * 4 * 6 * sizeof(EarthVertex));
+    int grid = (z >= 8) ? 8 : 4;
+    float boost = (g_cfg_preset == 2) ? 1.15f : ((g_cfg_preset == 1) ? 1.05f : 1.0f);
+    EarthVertex *verts = (EarthVertex *)sceGuGetMemory((size_t)(grid * grid * 6) * sizeof(EarthVertex));
     int vi = 0;
-    for (int r = 0; r != 4; ++r) {
-        float la0 = lat0 + ((float)r / 4.0f) * (lat1 - lat0);
-        float la1 = lat0 + ((float)(r + 1) / 4.0f) * (lat1 - lat0);
-        float v0 = (float)r / 4.0f, v1 = (float)(r + 1) / 4.0f;
-        for (int c = 0; c != 4; ++c) {
-            float lo0 = lon0 + ((float)c / 4.0f) * (lon1 - lon0);
-            float lo1 = lon0 + ((float)(c + 1) / 4.0f) * (lon1 - lon0);
-            float u0 = (float)c / 4.0f, u1 = (float)(c + 1) / 4.0f;
+    for (int r = 0; r != grid; ++r) {
+        float la0 = lat0 + ((float)r / (float)grid) * (lat1 - lat0);
+        float la1 = lat0 + ((float)(r + 1) / (float)grid) * (lat1 - lat0);
+        float v0 = (float)r / (float)grid, v1 = (float)(r + 1) / (float)grid;
+        for (int c = 0; c != grid; ++c) {
+            float lo0 = lon0 + ((float)c / (float)grid) * (lon1 - lon0);
+            float lo1 = lon0 + ((float)(c + 1) / (float)grid) * (lon1 - lon0);
+            float u0 = (float)c / (float)grid, u1 = (float)(c + 1) / (float)grid;
             float lons[4] = { lo0, lo1, lo0, lo1 }, lats[4] = { la0, la0, la1, la1 };
             float us[4] = { u0, u1, u0, u1 }, vs[4] = { v0, v0, v1, v1 };
             EarthVertex q[4];
             for (int k = 0; k != 4; ++k) {
-                float rad = get_relief_r(lons[k], lats[k]) + z_lift;
-                lonlat_to_xyz(lons[k], lats[k], rad, &q[k].x, &q[k].y, &q[k].z);
-                q[k].u = us[k]; q[k].v = vs[k]; q[k].color = 0xFFFFFFFFu;
+                float nx, ny, nz;
+                lonlat_to_xyz(lons[k], lats[k], 1.0f, &nx, &ny, &nz);
+                float r_c = get_relief_r(lons[k], lats[k]);
+                float rad = r_c + z_lift;
+                q[k].x = nx * rad; q[k].y = ny * rad; q[k].z = nz * rad;
+                q[k].u = us[k]; q[k].v = vs[k];
+
+                /* Hangneigungs-Normalenvektor (Hillshading) + Echtzeit-Sonne + Specular Glint */
+                float slp_x = (get_relief_r(lons[k] + 0.03f, lats[k]) - r_c) * 18.0f;
+                float slp_y = (get_relief_r(lons[k], lats[k] + 0.03f) - r_c) * 18.0f;
+                float hnx = nx - slp_x, hny = ny - slp_y, hnz = nz;
+                uint32_t base_col = eval_bright_light(hnx, hny, hnz, g_sun_vec[0], g_sun_vec[1], g_sun_vec[2], boost);
+
+                /* Physikalischer Specular-Glanzpunkt auf Ozeanen & Seen */
+                if (g_cfg_sun && r_c <= 1.0005f) {
+                    float vx = g_cam_pos[0] - q[k].x, vy = g_cam_pos[1] - q[k].y, vz = g_cam_pos[2] - q[k].z;
+                    float vlen = sqrtf(vx*vx + vy*vy + vz*vz) + 0.0001f;
+                    vx /= vlen; vy /= vlen; vz /= vlen;
+                    float hx = vx + g_sun_vec[0], hy = vy + g_sun_vec[1], hz = vz + g_sun_vec[2];
+                    float hlen = sqrtf(hx*hx + hy*hy + hz*hz) + 0.0001f;
+                    float ndoth = (nx*hx + ny*hy + nz*hz) / hlen;
+                    if (ndoth > 0.88f) {
+                        float spec = (ndoth - 0.88f) / 0.12f;
+                        int add = (int)(spec * spec * 55.0f);
+                        int cr = (base_col & 0xFF) + add; if (cr > 255) cr = 255;
+                        int cg = ((base_col >> 8) & 0xFF) + add; if (cg > 255) cg = 255;
+                        int cb = ((base_col >> 16) & 0xFF) + (add >> 1); if (cb > 255) cb = 255;
+                        base_col = 0xFF000000u | ((uint32_t)cb << 16) | ((uint32_t)cg << 8) | (uint32_t)cr;
+                    }
+                }
+                q[k].color = base_col;
             }
             verts[vi]=q[0]; verts[vi+1]=q[2]; verts[vi+2]=q[1];
             verts[vi+3]=q[1]; verts[vi+4]=q[2]; verts[vi+5]=q[3];
@@ -318,7 +354,7 @@ static void draw_streamed_tile_3d(int z, int tx, int ty, uint16_t *tex, float z_
         }
     }
     sceGuTexImage(0, 256, 256, 256, tex);
-    sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 4 * 4 * 6, 0, verts);
+    sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, grid * grid * 6, 0, verts);
 }
 
 static const uint8_t F8[96][8] = {
@@ -564,9 +600,37 @@ int main(void) {
             }
         }
 
+        lonlat_to_xyz(cam_lon, cam_lat, cam_dist, &g_cam_pos[0], &g_cam_pos[1], &g_cam_pos[2]);
+
+        float sky_blend = 0.0f;
+        if (g_cfg_atmo && cam_dist < 1.15f && tilt_deg > 10.0f) {
+            sky_blend = ((1.15f - cam_dist) / 0.14f) * ((tilt_deg - 10.0f) / 52.0f);
+            if (sky_blend > 1.0f) sky_blend = 1.0f;
+        }
+        uint32_t sky_col = 0xFF0A0604u;
+        if (sky_blend > 0.01f) {
+            float sun_here = 1.0f;
+            if (g_cfg_sun) {
+                float cd[3]; lonlat_to_xyz(cam_lon, cam_lat, 1.0f, &cd[0], &cd[1], &cd[2]);
+                float nd = cd[0]*g_sun_vec[0] + cd[1]*g_sun_vec[1] + cd[2]*g_sun_vec[2];
+                sun_here = (nd > 0.05f) ? 1.0f : ((nd > -0.20f) ? ((nd + 0.20f) / 0.25f) : 0.18f);
+            }
+            uint8_t sr = (uint8_t)(10.0f + sky_blend * (95.0f * sun_here + (1.0f - sun_here) * 35.0f));
+            uint8_t sg = (uint8_t)(6.0f  + sky_blend * (158.0f * sun_here + (1.0f - sun_here) * 18.0f));
+            uint8_t sb = (uint8_t)(4.0f  + sky_blend * (235.0f * sun_here + (1.0f - sun_here) * 58.0f));
+            sky_col = 0xFF000000u | ((uint32_t)sb << 16) | ((uint32_t)sg << 8) | (uint32_t)sr;
+        }
+
         sceGuStart(GU_DIRECT, g_gu_list);
-        sceGuClearColor(0xFF0A0604); sceGuClearDepth(0);
+        sceGuClearColor(sky_col); sceGuClearDepth(0);
         sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
+
+        if (sky_blend > 0.05f) {
+            sceGuEnable(GU_FOG);
+            sceGuFog(0.015f, 0.36f, sky_col);
+        } else {
+            sceGuDisable(GU_FOG);
+        }
 
         int vp_x = g_cfg_sidebar ? 124 : 0;
         int vp_w = g_cfg_sidebar ? 356 : 480;
@@ -583,6 +647,7 @@ int main(void) {
         sceGumRotateX(cam_lat * (M_PI / 180.0f));
         sceGumRotateY(-cam_lon * (M_PI / 180.0f));
 
+        if (sky_blend < 0.45f) {
         LineVertex *stars = (LineVertex *)sceGuGetMemory(240 * sizeof(LineVertex));
         for (int st = 0; st != 240; ++st) {
             float slon = (float)((st * 73) % 360) - 180.0f;
@@ -591,6 +656,7 @@ int main(void) {
             lonlat_to_xyz(slon, slat, 10.5f, &stars[st].x, &stars[st].y, &stars[st].z);
         }
         sceGumDrawArray(GU_POINTS, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 240, 0, stars);
+        }
 
         if (g_cfg_atmo) {
             sceGuEnable(GU_BLEND);
@@ -710,6 +776,7 @@ int main(void) {
                 sceGumDrawArray(GU_LINE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 37, 0, gv);
             }
         }
+        sceGuDisable(GU_FOG);
         sceGuFinish(); sceGuSync(0, 0);
 
         g_fb16 = (uint16_t *)(0x44000000u + (uint32_t)fbp0);
