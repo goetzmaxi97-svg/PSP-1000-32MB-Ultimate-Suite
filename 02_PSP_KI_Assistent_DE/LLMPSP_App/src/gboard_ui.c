@@ -127,7 +127,7 @@ int gboard_is_hidden(void) { return kb_hidden; }
 void gboard_set_hidden(int hidden) {
     kb_hidden = hidden ? 1 : 0;
     if (kb_hidden) { gb_row = -2; gb_col = 0; }
-    else { gb_row = 1; gb_col = 3; }
+    else { gb_row = 1; gb_col = 5; }
     gb_dirty = 1;
 }
 int gboard_get_engine_mode(void) { return active_engine_mode; }
@@ -149,6 +149,32 @@ static int row_len(int r) {
 
 void gboard_toggle_mode(int mode) { gb_dirty = 1; gb_mode = mode; if (gb_col >= row_len(gb_row)) gb_col = row_len(gb_row) - 1; }
 
+static int key_center_x(int r, int c) {
+    if (r == -4) return 24 + c * 18;
+    if (r == -3) return 24;
+    if (r == -2) return (c == 0) ? 200 : ((c == 1) ? 31 : 451);
+    if (r == -1) return 80 + c * 160;
+    if (r == 0 || r == 1) return 25 + c * 43;
+    if (r == 2) {
+        if (c == 0) return 34;
+        if (c == 8) return 446;
+        return 88 + (c - 1) * 50;
+    }
+    static const int r3_cx[7] = { 20, 60, 104, 230, 354, 392, 444 };
+    return (c >= 0 && c < 7) ? r3_cx[c] : 230;
+}
+
+static int best_col_for_x(int r, int target_x) {
+    int cnt = row_len(r);
+    int best_c = 0, best_d = 9999;
+    for (int c = 0; c < cnt; ++c) {
+        int d = key_center_x(r, c) - target_x;
+        if (d < 0) d = -d;
+        if (d < best_d) { best_d = d; best_c = c; }
+    }
+    return best_c;
+}
+
 void gboard_move(int dx, int dy) {
     gb_dirty = 1;
     if (model_picker_open) { (void)dx; model_picker_idx = (model_picker_idx + dy + model_total) % model_total; return; }
@@ -160,17 +186,23 @@ void gboard_move(int dx, int dy) {
         return;
     }
 
-    int prev_row = gb_row;
-    if (dy != 0) {
-        gb_row += dy;
-        if (kb_hidden) {
-            if (gb_row < -4) gb_row = -2;
-            if (gb_row > -2) gb_row = -4;
-        } else {
-            if (gb_row < -4) gb_row = 3;
-            if (gb_row > 3)  gb_row = -4;
-            if (prev_row == -1 && gb_row == -2 && gb_col >= 2) gb_col = 2;
+    if (kb_hidden) {
+        if (dy > 0) {
+            kb_hidden = 0;
+            gb_row = 1;
+            gb_col = 5;
+            return;
         }
+        if (dy < 0) {
+            gb_row += dy;
+            if (gb_row < -4) gb_row = -2;
+        }
+    } else if (dy != 0) {
+        int cur_x = key_center_x(gb_row, gb_col);
+        gb_row += dy;
+        if (gb_row < -3) gb_row = 3;
+        if (gb_row > 3)  gb_row = -1;
+        gb_col = best_col_for_x(gb_row, cur_x);
     }
     int max_c = row_len(gb_row);
     if (gb_col >= max_c) gb_col = max_c - 1;
@@ -385,7 +417,7 @@ void gboard_render(const char *current_prompt) {
         last_scale = cfg_ui_scale;
         last_theme = cfg_theme_idx;
     }
-    int is_big = (cfg_ui_scale == 1);
+    int is_big = 1;
     int card_y = kb_hidden ? (is_big ? 228 : 236) : (is_big ? 136 : 154);
     gb_rect(0, card_y - 2, 480, kb_hidden ? 38 : 120, th_bg);
 
@@ -550,59 +582,7 @@ void gboard_render_emojis_in_text(int x, int y, const char *line, u32 fg, u32 bg
 
 
 int gboard_open_sony_osk(char *prompt_buf, size_t max_len) {
-    if (!prompt_buf || max_len < 8) return 0;
-    unsigned short intext[256] = {0}, outtext[256] = {0}, desc[32] = {0};
-    const char *d = "Frage eingeben:";
-    for (int i = 0; d[i] && i < 31; ++i) desc[i] = (unsigned char)d[i];
-    for (size_t i = 0; prompt_buf[i] && i < 255; ++i) intext[i] = (unsigned char)prompt_buf[i];
-
-    SceUtilityOskData data;
-    memset(&data, 0, sizeof(data));
-    data.language = PSP_UTILITY_OSK_LANGUAGE_DEFAULT;
-    data.lines = 1;
-    data.unk_24 = 1;
-    data.inputtype = PSP_UTILITY_OSK_INPUTTYPE_ALL;
-    data.desc = desc;
-    data.intext = intext;
-    data.outtextlength = 256;
-    data.outtextlimit = (int)(max_len < 255 ? max_len - 1 : 255);
-    data.outtext = outtext;
-
-    SceUtilityOskParams params;
-    memset(&params, 0, sizeof(params));
-    params.base.size = sizeof(params);
-    params.base.language = PSP_SYSTEMPARAM_LANGUAGE_GERMAN;
-    params.base.buttonSwap = PSP_UTILITY_ACCEPT_CROSS;
-    params.base.graphicsThread = 17;
-    params.base.accessThread = 19;
-    params.base.fontThread = 18;
-    params.base.soundThread = 16;
-    params.datacount = 1;
-    params.data = &data;
-
-    if (sceUtilityOskInitStart(&params) < 0) return 0;
-    while (1) {
-        int st = sceUtilityOskGetStatus();
-        if (st == PSP_UTILITY_DIALOG_VISIBLE) sceUtilityOskUpdate(1);
-        else if (st == PSP_UTILITY_DIALOG_QUIT) sceUtilityOskShutdownStart();
-        else if (st == PSP_UTILITY_DIALOG_NONE) break;
-        sceDisplayWaitVblankStart();
-    }
-    if (data.result == PSP_UTILITY_OSK_RESULT_CHANGED) {
-        size_t o = 0;
-        for (size_t i = 0; outtext[i] && o + 2 < max_len; ++i) {
-            unsigned short ch = outtext[i];
-            if (ch == 0x00E4 || ch == 0x00C4) { prompt_buf[o++] = 'a'; prompt_buf[o++] = 'e'; }
-            else if (ch == 0x00F6 || ch == 0x00D6) { prompt_buf[o++] = 'o'; prompt_buf[o++] = 'e'; }
-            else if (ch == 0x00FC || ch == 0x00DC) { prompt_buf[o++] = 'u'; prompt_buf[o++] = 'e'; }
-            else if (ch == 0x00DF) { prompt_buf[o++] = 's'; prompt_buf[o++] = 's'; }
-            else if (ch < 128) { prompt_buf[o++] = (char)ch; }
-        }
-        prompt_buf[o] = '\0';
-        gboard_update_suggestions(prompt_buf);
-        gb_dirty = 1;
-        return 1;
-    }
-    gb_dirty = 1;
+    (void)prompt_buf; (void)max_len;
+    kb_hidden = 0; gb_dirty = 1;
     return 0;
 }

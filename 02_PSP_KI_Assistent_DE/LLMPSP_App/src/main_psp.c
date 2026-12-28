@@ -1651,17 +1651,15 @@ int main(int argc, char **argv) {
 
         static int analog_cd = 0;
         if (analog_cd > 0) analog_cd--;
-        if (cfg_analog_turbo && analog_cd == 0) {
+        if ((pad.Buttons & PSP_CTRL_LTRIGGER) && analog_cd == 0) {
             int adx = 0, ady = 0;
-            if (pad.Lx < 68) adx = -1;
-            else if (pad.Lx > 188) adx = 1;
-            if (pad.Ly < 68) ady = -1;
-            else if (pad.Ly > 188) ady = 1;
+            if (pad.Lx < 64) adx = -1;
+            else if (pad.Lx > 192) adx = 1;
+            if (pad.Ly < 64) ady = -1;
+            else if (pad.Ly > 192) ady = 1;
             if (adx != 0 || ady != 0) {
                 gboard_move(adx, ady);
-                int dist = (adx != 0) ? (pad.Lx < 128 ? 128 - pad.Lx : pad.Lx - 128)
-                                      : (pad.Ly < 128 ? 128 - pad.Ly : pad.Ly - 128);
-                analog_cd = (dist > 110) ? 3 : 6;
+                analog_cd = 6;
             }
         }
 
@@ -1808,6 +1806,23 @@ int main(int argc, char **argv) {
             }
         }
 
+        static uint32_t dpad_last_dir = 0;
+        static int dpad_hold_ticks = 0;
+        uint32_t cur_dir = pad.Buttons & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT | PSP_CTRL_UP | PSP_CTRL_DOWN);
+        if (cur_dir != 0) {
+            if (cur_dir != dpad_last_dir) {
+                dpad_last_dir = cur_dir;
+                dpad_hold_ticks = 0;
+            } else {
+                dpad_hold_ticks++;
+                if (dpad_hold_ticks >= 14 && ((dpad_hold_ticks - 14) % 4 == 0)) {
+                    pressed |= cur_dir;
+                }
+            }
+        } else {
+            dpad_last_dir = 0;
+            dpad_hold_ticks = 0;
+        }
         if (pressed & PSP_CTRL_LEFT)  { gboard_move(-1, 0); }
         if (pressed & PSP_CTRL_RIGHT) { gboard_move(1, 0); }
         if (pressed & PSP_CTRL_UP)    { gboard_move(0, -1); }
@@ -1901,13 +1916,15 @@ int main(int argc, char **argv) {
             gboard_update_suggestions(prompt);
             draft_changed = 1;
         }
-        if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pressed & PSP_CTRL_SELECT)) {
-            if (gboard_open_sony_osk(prompt, sizeof(prompt))) {
+        if (pressed & PSP_CTRL_SQUARE) {
+            if (gboard_is_hidden()) { gboard_set_hidden(0); ui_shadow_valid = 0; }
+            size_t pl = strlen(prompt);
+            if (pl + 2 < sizeof(prompt)) {
+                prompt[pl] = ' ';
+                prompt[pl + 1] = ' ';
+                gboard_update_suggestions(prompt);
                 draft_changed = 1;
-                set_status("Text aus Sony-Tastatur uebernommen!");
             }
-            ui_shadow_valid = 0;
-            pressed &= ~PSP_CTRL_SELECT;
         }
         if (pressed & PSP_CTRL_SELECT) {
             prompt[0] = '\0';
