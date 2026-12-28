@@ -12,7 +12,7 @@
 #include <math.h>
 #include "earth_xml.h"
 
-PSP_MODULE_INFO("PSPEarthPro", 0, 3, 0);
+PSP_MODULE_INFO("PSPEarthPro", 0, 4, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #ifndef M_PI

@@ -22,7 +22,7 @@
 #include "sdr_dsp.h"
 #include "usb_rtlsdr.h"
 
-PSP_MODULE_INFO("SDRPlusPlus_PSP", 0, 8, 0);
+PSP_MODULE_INFO("SDRPlusPlus_PSP", 0, 9, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 static volatile int g_exit = 0;
@@ -606,6 +606,15 @@ int main(void) {
         int peak_db = sdr_demodulate_u8(&dsp, iq_buf, 512, mode, squelch_db, spec_db, pcm_buf);
         for (int i = 0; i < FFT_SIZE; ++i) if (spec_db[i] > g_peak_hold[i]) g_peak_hold[i] = spec_db[i];
         update_cw_rds(mode, freq_hz, peak_db, squelch_db);
+                if (auto_seek != 0 && peak_db >= squelch_db) {
+            sceIoMkdir("ms0:/SDR", 0777);
+            SceUID cfd = sceIoOpen("ms0:/SDR/bandscan.csv", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
+            if (cfd >= 0) {
+                char row[64]; int n = snprintf(row, sizeof(row), "%u.%03u MHz;%s;%d dB\n",
+                    (uint32_t)(freq_hz/1000000ULL), (uint32_t)((freq_hz%1000000ULL)/1000ULL), DEMOD_NAMES[mode], peak_db);
+                sceIoWrite(cfd, row, n); sceIoClose(cfd);
+            }
+        }
         if (auto_seek != 0) {
             if (peak_db >= squelch_db) { auto_seek = 0; snprintf(net_status, sizeof(net_status), "Seek Treffer: %d dB!", peak_db); }
             else { freq_hz += (int64_t)auto_seek * (int64_t)steps[step_idx]; freq_changed = 1; }
@@ -635,7 +644,7 @@ int main(void) {
 
         draw_rect(0, 0, 480, 272, 0xFF140D0A);
         draw_panel(4, 3, 472, 26, 0xFF281A12, 0xFF503828);
-        draw_text(12, 8, "SDR++ PSP-1000 v8.0", 0xFFF2C840);
+        draw_text(12, 8, "SDR++ PSP-1000 v9.0", 0xFFF2C840);
         draw_text(12, 18, g_cw_text, 0xFF88E8FF);
 
         char fstr[24]; snprintf(fstr, sizeof(fstr), "%4u.%03u MHz", (uint32_t)(freq_hz/1000000ULL), (uint32_t)((freq_hz%1000000ULL)/1000ULL));

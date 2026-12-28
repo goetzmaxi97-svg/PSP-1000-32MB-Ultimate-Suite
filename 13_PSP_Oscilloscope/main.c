@@ -1,0 +1,207 @@
+#include <pspkernel.h>
+#include <pspdisplay.h>
+#include <pspctrl.h>
+#include <pspaudio.h>
+#include <psppower.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+
+PSP_MODULE_INFO("PSPOscilloscope", 0, 1, 0);
+PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
+
+#ifndef M_PI
+#define M_PI 3.14159265358979323846f
+#endif
+
+static volatile int g_exit = 0;
+static int exit_cb(int a, int b, void *c) { (void)a; (void)b; (void)c; g_exit = 1; return 0; }
+static int cb_thread(SceSize a, void *p) { (void)a; (void)p; int id = sceKernelCreateCallback("ExitCB", exit_cb, NULL); sceKernelRegisterExitCallback(id); sceKernelSleepThreadCB(); return 0; }
+
+static int g_buf_idx = 1;
+static uint32_t *g_draw_buf = (uint32_t *)0x44088000;
+static void flip_screen(void) {
+    sceKernelDcacheWritebackInvalidateAll();
+    sceDisplayWaitVblankStart();
+    sceDisplaySetFrameBuf((void *)((uint32_t)g_draw_buf & ~0x40000000u), 512, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
+    g_buf_idx ^= 1;
+    g_draw_buf = (uint32_t *)(g_buf_idx ? 0x44088000 : 0x44000000);
+}
+
+static const uint8_t F8[96][8] = {
+    {0,0,0,0,0,0,0,0},{0x18,0x18,0x18,0x18,0x18,0,0x18,0},{0x36,0x36,0,0,0,0,0,0},{0x36,0x7F,0x36,0x36,0x7F,0x36,0,0},
+    {0x0C,0x3E,0x03,0x1E,0x30,0x1F,0x0C,0},{0x00,0x63,0x33,0x18,0x0C,0x66,0x63,0},{0x1C,0x36,0x1C,0x6E,0x3B,0x33,0x6E,0},{0x06,0x06,0x03,0,0,0,0,0},
+    {0x18,0x0C,0x06,0x06,0x06,0x0C,0x18,0},{0x06,0x0C,0x18,0x18,0x18,0x0C,0x06,0},{0x00,0x66,0x3C,0xFF,0x3C,0x66,0,0},{0x00,0x0C,0x0C,0x3F,0x0C,0x0C,0,0},
+    {0,0,0,0,0,0x0C,0x0C,0x06},{0,0,0,0x3F,0,0,0,0},{0,0,0,0,0,0x0C,0x0C,0},{0x60,0x30,0x18,0x0C,0x06,0x03,0x01,0},
+    {0x3E,0x63,0x73,0x7B,0x6F,0x67,0x3E,0},{0x0C,0x0E,0x0C,0x0C,0x0C,0x0C,0x3F,0},{0x1E,0x33,0x30,0x1C,0x06,0x33,0x3F,0},{0x1E,0x33,0x30,0x1C,0x30,0x33,0x1E,0},
+    {0x38,0x3C,0x36,0x33,0x7F,0x30,0x78,0},{0x3F,0x03,0x1F,0x30,0x30,0x33,0x1E,0},{0x1C,0x06,0x03,0x1F,0x33,0x33,0x1E,0},{0x3F,0x33,0x30,0x18,0x0C,0x0C,0x0C,0},
+    {0x1E,0x33,0x33,0x1E,0x33,0x33,0x1E,0},{0x1E,0x33,0x33,0x3E,0x30,0x18,0x0E,0},{0,0x0C,0x0C,0,0,0x0C,0x0C,0},{0,0x0C,0x0C,0,0,0x0C,0x0C,0x06},
+    {0x18,0x0C,0x06,0x03,0x06,0x0C,0x18,0},{0,0,0x3F,0,0,0x3F,0,0},{0x06,0x0C,0x18,0x30,0x18,0x0C,0x06,0},{0x1E,0x33,0x30,0x18,0x0C,0,0x0C,0},
+    {0x3E,0x63,0x7B,0x7B,0x7B,0x03,0x1E,0},{0x0C,0x1E,0x33,0x33,0x3F,0x33,0x33,0},{0x3F,0x66,0x66,0x3E,0x66,0x66,0x3F,0},{0x3C,0x66,0x03,0x03,0x03,0x66,0x3C,0},
+    {0x1F,0x36,0x66,0x66,0x66,0x36,0x1F,0},{0x7F,0x46,0x16,0x1E,0x16,0x46,0x7F,0},{0x7F,0x46,0x16,0x1E,0x16,0x06,0x0F,0},{0x3C,0x66,0x03,0x03,0x73,0x66,0x7C,0},
+    {0x33,0x33,0x33,0x3F,0x33,0x33,0x33,0},{0x1E,0x0C,0x0C,0x0C,0x0C,0x0C,0x1E,0},{0x78,0x30,0x30,0x30,0x33,0x33,0x1E,0},{0x67,0x66,0x36,0x1E,0x36,0x66,0x67,0},
+    {0x0F,0x06,0x06,0x06,0x46,0x66,0x7F,0},{0x63,0x77,0x7F,0x7F,0x6B,0x63,0x63,0},{0x63,0x67,0x6F,0x7B,0x73,0x63,0x63,0},{0x1C,0x36,0x63,0x63,0x63,0x36,0x1C,0},
+    {0x3F,0x66,0x66,0x3E,0x06,0x06,0x0F,0},{0x1E,0x33,0x33,0x33,0x3B,0x1E,0x38,0},{0x3F,0x66,0x66,0x3E,0x36,0x66,0x67,0},{0x1E,0x33,0x07,0x0E,0x38,0x33,0x1E,0},
+    {0x3F,0x2D,0x0C,0x0C,0x0C,0x0C,0x1E,0},{0x33,0x33,0x33,0x33,0x33,0x33,0x3F,0},{0x33,0x33,0x33,0x33,0x33,0x1E,0x0C,0},{0x63,0x63,0x63,0x6B,0x7F,0x77,0x63,0},
+    {0x63,0x63,0x36,0x1C,0x1C,0x36,0x63,0},{0x33,0x33,0x33,0x1E,0x0C,0x0C,0x1E,0},{0x7F,0x61,0x31,0x18,0x0C,0x46,0x7F,0},{0x1E,0x06,0x06,0x06,0x06,0x06,0x1E,0},
+    {0x03,0x06,0x0C,0x18,0x30,0x60,0x40,0},{0x1E,0x18,0x18,0x18,0x18,0x18,0x1E,0},{0x08,0x1C,0x36,0x63,0,0,0,0},{0,0,0,0,0,0,0,0xFF},
+    {0x0C,0x0C,0x18,0,0,0,0,0},{0,0,0x1E,0x30,0x3E,0x33,0x6E,0},{0x07,0x06,0x06,0x3E,0x66,0x66,0x3B,0},{0,0,0x1E,0x33,0x03,0x33,0x1E,0},
+    {0x38,0x30,0x30,0x3E,0x33,0x33,0x6E,0},{0,0,0x1E,0x33,0x3F,0x03,0x1E,0},{0x1C,0x36,0x06,0x0F,0x06,0x06,0x0F,0},{0,0,0x6E,0x33,0x33,0x3E,0x30,0x1F},
+    {0x07,0x06,0x36,0x6E,0x66,0x66,0x67,0},{0x0C,0,0x0E,0x0C,0x0C,0x0C,0x1E,0},{0x30,0,0x30,0x30,0x30,0x33,0x33,0x1E},{0x07,0x06,0x66,0x36,0x1E,0x36,0x67,0},
+    {0x0E,0x0C,0x0C,0x0C,0x0C,0x0C,0x1E,0},{0,0,0x33,0x7F,0x7F,0x6B,0x63,0},{0,0,0x1F,0x33,0x33,0x33,0x33,0},{0,0,0x1E,0x33,0x33,0x33,0x1E,0},
+    {0,0,0x3B,0x66,0x66,0x3E,0x06,0x0F},{0,0,0x6E,0x33,0x33,0x3E,0x30,0x78},{0,0,0x3B,0x6E,0x66,0x06,0x0F,0},{0,0,0x3E,0x03,0x1E,0x30,0x1F,0},
+    {0x08,0x0C,0x3E,0x0C,0x0C,0x2C,0x18,0},{0,0,0x33,0x33,0x33,0x33,0x6E,0},{0,0,0,0x33,0x33,0x1E,0x0C,0},{0,0,0x63,0x6B,0x7F,0x7F,0x36,0},
+    {0,0,0x63,0x36,0x1C,0x36,0x63,0},{0,0,0x33,0x33,0x33,0x3E,0x30,0x1F},{0,0,0x3F,0x19,0x0C,0x26,0x3F,0},{0x38,0x0C,0x0C,0x07,0x0C,0x0C,0x38,0},
+    {0x18,0x18,0x18,0,0x18,0x18,0x18,0},{0x07,0x0C,0x0C,0x38,0x0C,0x0C,0x07,0},{0x6E,0x3B,0,0,0,0,0,0},{0,0,0,0,0,0,0,0}
+};
+
+static void draw_rect(int x, int y, int w, int h, uint32_t col) {
+    if (x < 0) { w += x; x = 0; } if (y < 0) { h += y; y = 0; }
+    if (x + w > 480) w = 480 - x; if (y + h > 272) h = 272 - y;
+    for (int py = y; py < y + h; ++py) {
+        uint32_t *row = g_draw_buf + py * 512 + x;
+        for (int px = 0; px < w; ++px) row[px] = col;
+    }
+}
+
+static void draw_line(int x0, int y0, int x1, int y1, uint32_t col) {
+    int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1, err = dx + dy;
+    for (int st = 0; st < 500; ++st) {
+        if (x0 >= 6 && x0 < 342 && y0 >= 30 && y0 < 248) g_draw_buf[y0 * 512 + x0] = col;
+        if (x0 == x1 && y0 == y1) break;
+        int e2 = 2 * err; if (e2 >= dy) { err += dy; x0 += sx; } if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+}
+
+static void draw_text(int x, int y, const char *s, uint32_t col) {
+    while (*s) {
+        unsigned char c = (unsigned char)*s++;
+        if (c < 32 || c > 127) c = '?';
+        const uint8_t *g = F8[c - 32];
+        for (int r = 0; r < 8; ++r) {
+            int py = y + r; if (py < 0 || py >= 272) continue;
+            uint8_t bits = g[r];
+            for (int ci = 0; ci < 8; ++ci)
+                if ((bits >> ci) & 1) { int px = x + ci; if (px >= 0 && px < 480) g_draw_buf[py * 512 + px] = col; }
+        }
+        x += 7;
+    }
+}
+
+int main(void) {
+    scePowerSetClockFrequency(333, 333, 166);
+    int thid = sceKernelCreateThread("cb_thread", cb_thread, 0x11, 0xFA0, 0, NULL);
+    if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
+
+    sceDisplaySetMode(0, 480, 272);
+    sceDisplaySetFrameBuf((void *)0x04000000, 512, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
+
+    int out_ch = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, 512, PSP_AUDIO_FORMAT_MONO);
+    int mic_ok = (sceAudioInputInit(0, 4096, 0) >= 0) ? 1 : 0;
+
+    int wave_type = 0; /* 0=Sinus, 1=Rechteck, 2=Saegezahn, 3=Dreieck */
+    const char *wave_names[4] = { "SINUS", "RECHTECK", "SAEGEZAHN", "DREIECK" };
+    float gen_hz = 440.0f, phase = 0.0f, v_div = 1.0f;
+    int trig_lvl = 0, run_hold = 1, audio_out_on = 1, time_div = 1;
+    int16_t ch1_buf[512], ch2_buf[512], mic_buf[512], mute_buf[512];
+    memset(mute_buf, 0, sizeof(mute_buf));
+
+    SceCtrlData pad; uint32_t prev = 0;
+    while (!g_exit) {
+        sceCtrlPeekBufferPositive(&pad, 1);
+        uint32_t pr = pad.Buttons & ~prev;
+        prev = pad.Buttons;
+
+        if (pad.Buttons & PSP_CTRL_RIGHT) { gen_hz *= 1.02f; if (gen_hz > 12000.0f) gen_hz = 12000.0f; }
+        if (pad.Buttons & PSP_CTRL_LEFT)  { gen_hz *= 0.98f; if (gen_hz < 20.0f) gen_hz = 20.0f; }
+        if (pr & PSP_CTRL_UP)       { v_div *= 1.25f; if (v_div > 4.0f) v_div = 4.0f; }
+        if (pr & PSP_CTRL_DOWN)     { v_div *= 0.80f; if (v_div < 0.25f) v_div = 0.25f; }
+        if (pr & PSP_CTRL_TRIANGLE) wave_type = (wave_type + 1) % 4;
+        if (pr & PSP_CTRL_SQUARE)   time_div = (time_div % 4) + 1;
+        if (pr & PSP_CTRL_CROSS)    run_hold ^= 1;
+        if (pr & PSP_CTRL_CIRCLE)   audio_out_on ^= 1;
+        if (pr & PSP_CTRL_RTRIGGER) trig_lvl = (trig_lvl > 15000) ? -15000 : (trig_lvl + 5000);
+
+        if (run_hold) {
+            /* CH1: Praezisions-Funktionsgenerator (44.1 kHz) */
+            for (int i = 0; i < 512; ++i) {
+                phase += gen_hz / 44100.0f;
+                if (phase >= 1.0f) phase -= 1.0f;
+                float s = 0.0f;
+                if (wave_type == 0) s = sinf(2.0f * M_PI * phase);
+                else if (wave_type == 1) s = (phase < 0.5f) ? 0.9f : -0.9f;
+                else if (wave_type == 2) s = 2.0f * phase - 1.0f;
+                else s = (phase < 0.5f) ? (4.0f * phase - 1.0f) : (3.0f - 4.0f * phase);
+                ch1_buf[i] = (int16_t)(s * 24000.0f);
+            }
+            /* CH2: Headset-Mikrofon ADC oder Loopback-Filter */
+            if (mic_ok && sceAudioInput(512, 44100, mic_buf) >= 0) {
+                memcpy(ch2_buf, mic_buf, sizeof(ch2_buf));
+            } else {
+                float lp = 0.0f;
+                for (int i = 0; i < 512; ++i) {
+                    lp += 0.18f * ((float)ch1_buf[i] - lp);
+                    ch2_buf[i] = (int16_t)lp;
+                }
+            }
+        }
+        if (out_ch >= 0) sceAudioOutputPanned(out_ch, PSP_AUDIO_VOLUME_MAX, PSP_AUDIO_VOLUME_MAX, audio_out_on ? ch1_buf : mute_buf);
+
+        /* Trigger-Punkt (steigende Flanke) suchen */
+        int trig_idx = 0;
+        for (int i = 1; i < 200; ++i) {
+            if (ch1_buf[i - 1] < trig_lvl && ch1_buf[i] >= trig_lvl) { trig_idx = i; break; }
+        }
+
+        /* Oszilloskop-Raster & 2-Kanal-Kurven zeichnen */
+        draw_rect(0, 0, 480, 272, 0xFF100C0A);
+        draw_rect(0, 0, 480, 24, 0xFF281A12);
+        draw_text(8, 8, "PSP 2-CH OSCILLOSCOPE & SIGNAL GEN", 0xFFF2C840);
+        char fstr[28]; snprintf(fstr, sizeof(fstr), "GEN: %.1f Hz", gen_hz);
+        draw_text(355, 8, fstr, 0xFF55FF55);
+
+        draw_rect(6, 30, 336, 218, 0xFF0A1410);
+        for (int gx = 6; gx <= 342; gx += 42) draw_rect(gx, 30, 1, 218, 0xFF1E362A);
+        for (int gy = 30; gy <= 248; gy += 36) draw_rect(6, gy, 336, 1, 0xFF1E362A);
+        draw_rect(6, 139, 336, 1, 0xFF38604C);
+
+        int ty = 139 - (int)((trig_lvl / 32768.0f) * 90.0f * v_div);
+        if (ty >= 30 && ty < 248) draw_rect(6, ty, 336, 1, 0xFF3333FF);
+
+        for (int x = 1; x < 334; ++x) {
+            int i0 = trig_idx + ((x - 1) / time_div);
+            int i1 = trig_idx + (x / time_div);
+            if (i1 >= 512) break;
+            int y1_0 = 139 - (int)((ch1_buf[i0] / 32768.0f) * 95.0f * v_div);
+            int y1_1 = 139 - (int)((ch1_buf[i1] / 32768.0f) * 95.0f * v_div);
+            draw_line(6 + x - 1, y1_0, 6 + x, y1_1, 0xFF40E8FF);
+
+            int y2_0 = 139 - (int)((ch2_buf[i0] / 32768.0f) * 95.0f * v_div);
+            int y2_1 = 139 - (int)((ch2_buf[i1] / 32768.0f) * 95.0f * v_div);
+            draw_line(6 + x - 1, y2_0, 6 + x, y2_1, 0xFF55FF55);
+        }
+
+        draw_rect(348, 30, 128, 218, 0xFF221610);
+        draw_text(354, 36, "CH1 GENERATOR", 0xFF40E8FF);
+        draw_text(354, 49, wave_names[wave_type], 0xFFFFFFFF);
+        char s1[24]; snprintf(s1, sizeof(s1), "Out: %s", audio_out_on ? "EIN (Ton)" : "STUMM");
+        draw_text(354, 62, s1, audio_out_on ? 0xFF55FF55 : 0xFF888888);
+
+        draw_text(354, 84, "CH2 EINGANG", 0xFF55FF55);
+        draw_text(354, 97, mic_ok ? "Headset ADC" : "RC-Filter Sim", 0xFFFFFFFF);
+
+        draw_text(354, 118, "MESSWERTE", 0xFFF2C840);
+        char s2[24]; snprintf(s2, sizeof(s2), "Gain: %.2fx", v_div); draw_text(354, 131, s2, 0xFFFFFFFF);
+        char s3[24]; snprintf(s3, sizeof(s3), "Zoom: %dx", time_div); draw_text(354, 144, s3, 0xFFFFFFFF);
+        char s4[24]; snprintf(s4, sizeof(s4), "Mode: %s", run_hold ? "RUN" : "HOLD"); draw_text(354, 157, s4, run_hold ? 0xFF55FF55 : 0xFF3333FF);
+
+        draw_rect(0, 255, 480, 17, 0xFF281A12);
+        draw_text(6, 260, "[L/R]Hz [O/U]Gain [/\\]Welle [[]Zeit [X]Hold [O]Ton", 0xFFDDDDDD);
+
+        flip_screen();
+    }
+    if (out_ch >= 0) sceAudioChRelease(out_ch);
+    sceKernelExitGame();
+    return 0;
+}

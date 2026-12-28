@@ -18,7 +18,7 @@ typedef struct {
     float sin_tbl[FFT_SIZE/2] __attribute__((aligned(16)));
     float win[FFT_SIZE] __attribute__((aligned(16)));
     float prev_i, prev_q, dc_i, dc_q, agc_gain, deemph_state, bfo_phase;
-    float lp1, lp2;
+    float lp1, lp2, notch_z1, notch_z2;
 } SdrDspState;
 
 static inline void vfpu_mul4(float *dst, const float *a, const float *b) {
@@ -137,7 +137,9 @@ static int sdr_demodulate_u8(SdrDspState *st, const uint8_t *iq, int num_pairs, 
         /* 2-poliger IIR-Audio-Rauschfilter */
         st->lp1 += alpha * (smp - st->lp1);
         st->lp2 += alpha * (st->lp1 - st->lp2);
-        float out_s = st->lp2;
+        float n_in = st->lp2;
+        float out_s = n_in - 1.85f * st->notch_z1 + 0.92f * st->notch_z2;
+        st->notch_z2 = st->notch_z1; st->notch_z1 = n_in * 0.5f;
 
         if (out_s > 0.95f) out_s = 0.95f;
         if (out_s < -0.95f) out_s = -0.95f;
