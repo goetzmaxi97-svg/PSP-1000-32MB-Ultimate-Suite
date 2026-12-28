@@ -450,7 +450,7 @@ static void ui_refresh(void) {
     falcon_ui_compose(&ui_state, ui_grid);
 
     if (!ui_shadow_valid) {
-        ui_fill_rect(0, 0, 480, gboard_is_hidden() ? 246 : 146, 0xFF0C0A08u);
+        ui_fill_rect(0, 0, 480, 272, 0xFF0C0A08u);
         gboard_mark_dirty();
         last_min = -1;
     }

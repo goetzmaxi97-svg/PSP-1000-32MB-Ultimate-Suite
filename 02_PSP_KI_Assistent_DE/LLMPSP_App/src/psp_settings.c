@@ -101,7 +101,11 @@ void settings_load(void) {
         else if (sscanf(line, "chat_log=%d", &v) == 1) cfg_chat_log = v;
         else if (sscanf(line, "autocorrect=%d", &v) == 1) cfg_autocorrect = v;
         else if (sscanf(line, "theme=%d", &v) == 1) cfg_theme_idx = v;
-        else if (sscanf(line, "ui_scale=%d", &v) == 1) cfg_ui_scale = v;
+        else if (sscanf(line, "ui_scale=%d", &v) == 1) {
+            if (v >= 1 && v <= 3) cfg_ui_scale = (v == 1) ? 115 : ((v == 2) ? 130 : 85);
+            else if (v >= 0 && v <= 200) cfg_ui_scale = v;
+            else cfg_ui_scale = 100;
+        }
         else if (sscanf(line, "kb_h=%d", &v) == 1) cfg_kb_height = v;
         else if (sscanf(line, "line_sp=%d", &v) == 1) cfg_line_space = v;
         else if (sscanf(line, "bub_w=%d", &v) == 1) cfg_bubble_width = v;
@@ -158,11 +162,13 @@ static void save_all_configs(void) {
         fprintf(uf,
                 "auto_speak=%d\ncpu_powersave=%d\nanalog_turbo=%d\nchat_log=%d\nautocorrect=%d\n"
                 "theme=%d\nui_scale=%d\nvoice=%d\nmax_tok=%d\ntemp=%d\ndisclaimer=%d\nfooter_bar=%d\n"
-                "auto_caps=%d\nbat_volt=%d\nengine=%d\nboost=%d\npersona=%d\ntts_speed=%d\nram_mode=%d\n",
+                "auto_caps=%d\nbat_volt=%d\nengine=%d\nboost=%d\npersona=%d\ntts_speed=%d\nram_mode=%d\n"
+                "kb_h=%d\nline_sp=%d\nbub_w=%d\n",
                 cfg_auto_speak, cfg_cpu_powersave, cfg_analog_turbo, cfg_chat_log, cfg_autocorrect,
                 cfg_theme_idx, cfg_ui_scale, voice_label_idx, cfg_max_tokens_idx, cfg_temp_idx,
                 cfg_show_disclaimer, cfg_show_footer_bar, cfg_auto_caps, cfg_bat_volt_mode,
-                cfg_default_engine, cfg_audio_boost, cfg_persona_idx, cfg_tts_speed, cfg_ram_mode);
+                cfg_default_engine, cfg_audio_boost, cfg_persona_idx, cfg_tts_speed, cfg_ram_mode,
+                cfg_kb_height, cfg_line_space, cfg_bubble_width);
         fclose(uf);
     }
 }
@@ -205,7 +211,7 @@ int settings_press_x(void) {
         if (item_idx >= 0 && item_idx < 5) return 10 + item_idx;
     } else if (tab_idx == 4) { /* Anzeige & Erweiterte Skalierung (11 Optionen) */
         if (item_idx == 0) cfg_theme_idx = (cfg_theme_idx + 1) % 12;
-        else if (item_idx == 1) cfg_ui_scale = (cfg_ui_scale + 1) % 4;
+        else if (item_idx == 1) { cfg_ui_scale += 10; if (cfg_ui_scale > 200) cfg_ui_scale = 0; }
         else if (item_idx == 2) cfg_kb_height = (cfg_kb_height + 1) % 4;
         else if (item_idx == 3) cfg_key_gap = (cfg_key_gap + 1) % 3;
         else if (item_idx == 4) cfg_line_space = (cfg_line_space + 1) % 4;
@@ -277,7 +283,7 @@ int settings_press_x(void) {
     } else if (tab_idx == 6) { /* System (8 Optionen) */
         if (item_idx == 0) { save_all_configs(); toast_code = 1; }
         else if (item_idx == 1) {
-            cfg_max_tokens_idx = 1; cfg_temp_idx = 0; cfg_theme_idx = 0; cfg_ui_scale = 0;
+            cfg_max_tokens_idx = 1; cfg_temp_idx = 0; cfg_theme_idx = 0; cfg_ui_scale = 100; cfg_kb_height = 2; cfg_line_space = 1; cfg_bubble_width = 1;
             toast_code = 4;
         }
         else if (item_idx == 2) { remove("ms0:/PSP/GAME/CAT_01_KI-Assistent/notes.txt"); remove("notes.txt"); toast_code = 5; }
@@ -410,7 +416,7 @@ void settings_render(void) {
         const char *bat_s[3] = { "[ PROZENT ]", "[ VOLT (mV) ]", "[ RESTZEIT ]" };
         const char *clk_s[3] = { "[ 24-STUNDEN ]", "[ 12-STUNDEN ]", "[ + SEKUNDEN ]" };
         all_lbl[0] = "Farbschema (12 Designs)";           snprintf(all_val[0], 26, "%s", th_s[cfg_theme_idx % 12]);
-        all_lbl[1] = "Gesamt-UI-Skalierung";              snprintf(all_val[1], 26, "%s", scl_s[cfg_ui_scale % 4]);
+        all_lbl[1] = "Skalierung (0-200%)";              snprintf(all_val[1], 26, cfg_ui_scale == 100 ? "[ 100%% OPTIMAL ]" : "[ %d%% ]", cfg_ui_scale);
         all_lbl[2] = "Tastatur-Hoehe (Pixel)";            snprintf(all_val[2], 26, "%s", kbh_s[cfg_kb_height % 4]);
         all_lbl[3] = "Tasten-Abstand (Key-Gap)";          snprintf(all_val[3], 26, "%s", gap_s[cfg_key_gap % 3]);
         all_lbl[4] = "Chat-Zeilenabstand";                snprintf(all_val[4], 26, "%s", lsp_s[cfg_line_space % 4]);
