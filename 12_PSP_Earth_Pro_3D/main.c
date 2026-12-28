@@ -10,7 +10,6 @@
 #include <pspnet.h>
 #include <pspnet_inet.h>
 #include <pspnet_apctl.h>
-#include <pspnet_resolver.h>
 #include <pspiofilemgr.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,7 +18,7 @@
 #include <math.h>
 #include "earth_xml.h"
 
-PSP_MODULE_INFO("PSPEarthPro", 0, 15, 0);
+PSP_MODULE_INFO("PSPEarthPro", 0, 16, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #ifndef M_PI
@@ -31,138 +30,188 @@ static int exit_cb(int a, int b, void *c) { (void)a; (void)b; (void)c; g_exit = 
 static int cb_thread(SceSize a, void *p) { (void)a; (void)p; int id = sceKernelCreateCallback("ExitCB", exit_cb, NULL); sceKernelRegisterExitCallback(id); sceKernelSleepThreadCB(); return 0; }
 
 static unsigned int __attribute__((aligned(16))) g_gu_list[65536];
-static uint32_t *g_earth_mip[4] = { NULL, NULL, NULL, NULL };
-static uint32_t *g_cloud_tex    = NULL;
-static int g_tex_w = 1024, g_tex_h = 512;
+/* 8x4 = 32 Einzelkacheln je 512x512 RGB565 (4096x2048 Gesamtaufloesung = 16 MB im Haupt-RAM) */
+static uint16_t *g_globe_tiles[32] = { NULL };
+static uint16_t *g_bayern_tile     = NULL;
+static int g_hd_loaded = 0, g_bayern_loaded = 0;
 
 typedef struct { float u, v; uint32_t color; float x, y, z; } EarthVertex;
 typedef struct { uint32_t color; float x, y, z; } LineVertex;
 
-#define SPHERE_COLS 128
-#define SPHERE_ROWS 64
-static EarthVertex __attribute__((aligned(16))) g_sphere_verts[SPHERE_ROWS * SPHERE_COLS * 6];
-static EarthVertex __attribute__((aligned(16))) g_cloud_verts[SPHERE_ROWS * SPHERE_COLS * 6];
-static int g_sphere_vcount = 0;
+/* 32 Sektoren (8x4), jeder Sektor 16x16 Quads = 128x64 Gesamtaufloesung */
+#define SEC_COLS 16
+#define SEC_ROWS 16
+#define VERTS_PER_SEC (SEC_ROWS * SEC_COLS * 6)
+static EarthVertex __attribute__((aligned(16))) g_sec_verts[32][VERTS_PER_SEC];
+static EarthVertex __attribute__((aligned(16))) g_bayern_verts[16 * 16 * 6];
 
-static int g_net_mode      = 0; /* 0 = AUTO, 1 = ONLINE ERZWUNGEN, 2 = OFFLINE */
-static int g_is_online     = 0;
-static int g_opt_dms       = 1;
-static int g_opt_sun_on    = 1;
-static int g_opt_color     = 1;
-static int g_opt_borders   = 1;
-static int g_opt_atmo      = 1;
-static int g_opt_clouds    = 1;
-static int g_show_sidebar  = 1;
-static int g_flight_sim    = 0;
-static char g_status_msg[48] = "Pruefe WLAN & NASA Offline-Karte...";
+static int g_net_mode     = 0;
+static int g_is_online    = 0;
+static int g_opt_dms      = 1;
+static int g_opt_sun_on   = 1;
+static int g_opt_color    = 1;
+static int g_opt_borders  = 1;
+static int g_opt_atmo     = 1;
+static int g_show_sidebar = 1;
+static int g_flight_sim   = 0;
+static char g_status_msg[48] = "Lade 4096x2048 Multi-Tile HD...";
 
 static const float B_DE[][2]   = { {6.1f,51.8f},{8.6f,54.8f},{14.2f,53.9f},{14.8f,51.0f},{12.1f,50.3f},{13.8f,48.5f},{10.2f,47.5f},{7.6f,47.6f},{6.1f,49.5f},{6.1f,51.8f} };
 static const float B_ALPS[][2] = { {6.0f,46.2f},{9.5f,47.5f},{13.8f,48.5f},{16.8f,48.0f},{13.6f,46.5f},{7.0f,45.8f} };
-static const float B_USCA[][2] = { {-125.0f,49.0f},{-95.0f,49.0f},{-83.0f,46.0f},{-75.0f,45.0f},{-67.0f,45.0f} };
 
-static void swizzle_texture_32(uint32_t *dst, const uint32_t *src, int w, int h) {
-    int row_blocks = (w * 4) / 16;
+static void swizzle_texture_16(uint16_t *dst, const uint16_t *src, int w, int h) {
+    int row_blocks = (w * 2) / 16;
     for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) {
-            int bx = (x * 4) / 16, by = y / 8;
-            int ox = (x * 4) % 16, oy = y % 8;
-            dst[((by * row_blocks + bx) * 128 + oy * 16 + ox) / 4] = src[y * w + x];
+            int bx = (x * 2) / 16, by = y / 8;
+            int ox = (x * 2) % 16, oy = y % 8;
+            dst[((by * row_blocks + bx) * 128 + oy * 16 + ox) / 2] = src[y * w + x];
         }
     }
 }
 
 static void update_network_auto_status(void) {
-    if (g_net_mode == 2) {
-        g_is_online = 0;
-        snprintf(g_status_msg, sizeof(g_status_msg), "OFFLINE: NASA Blue Marble 1024x512");
-        return;
-    }
-    int sw = sceWlanGetSwitchState();
-    if (sw == 1) {
-        int state = 0;
-        sceNetApctlGetState(&state);
+    if (g_net_mode == 2) { g_is_online = 0; snprintf(g_status_msg, sizeof(g_status_msg), "OFFLINE: 4096x2048 HD + Bayern"); return; }
+    if (sceWlanGetSwitchState() == 1) {
+        int state = 0; sceNetApctlGetState(&state);
         if (state == PSP_NET_APCTL_STATE_GOT_IP || g_net_mode == 1) {
-            g_is_online = 1;
-            snprintf(g_status_msg, sizeof(g_status_msg), "ONLINE: WLAN aktiv + NASA HD-Map");
-            return;
+            g_is_online = 1; snprintf(g_status_msg, sizeof(g_status_msg), "ONLINE: WLAN aktiv + 4096x2048 HD"); return;
         }
     }
     g_is_online = 0;
-    snprintf(g_status_msg, sizeof(g_status_msg), "AUTO-OFFLINE: NASA Blue Marble aktiv");
+    snprintf(g_status_msg, sizeof(g_status_msg), "AUTO-OFFLINE: 4096x2048 HD aktiv");
 }
 
-static void load_nasa_offline_map(void) {
-    size_t sz0 = (size_t)g_tex_w * (size_t)g_tex_h * 4;
-    uint32_t *lin0 = (uint32_t *)memalign(16, sz0);
-    g_earth_mip[0] = (uint32_t *)memalign(16, sz0);
-    if (!lin0 || !g_earth_mip[0]) { if (lin0) free(lin0); return; }
-
-    int loaded = 0;
-    SceUID fd = sceIoOpen("ms0:/EARTH/blue_marble.raw", PSP_O_RDONLY, 0);
-    if (fd >= 0) {
-        int r = sceIoRead(fd, lin0, sz0);
+static void load_multi_tile_hd(void) {
+    size_t tile_sz = 512 * 512 * 2;
+    uint16_t *tmp = (uint16_t *)memalign(16, tile_sz);
+    SceUID fd = sceIoOpen("ms0:/EARTH/hd_globe.bin", PSP_O_RDONLY, 0);
+    if (fd >= 0 && tmp) {
+        int ok = 0;
+        for (int i = 0; i < 32; ++i) {
+            g_globe_tiles[i] = (uint16_t *)memalign(16, tile_sz);
+            if (!g_globe_tiles[i]) break;
+            if (sceIoRead(fd, tmp, tile_sz) == (int)tile_sz) {
+                swizzle_texture_16(g_globe_tiles[i], tmp, 512, 512);
+                ok++;
+            }
+        }
         sceIoClose(fd);
-        if (r == (int)sz0) loaded = 1;
+        if (ok == 32) g_hd_loaded = 1;
     }
 
-    if (!loaded) {
-        for (int y = 0; y < g_tex_h; ++y) {
-            float lat = 90.0f - ((float)y / (float)(g_tex_h - 1)) * 180.0f;
-            for (int x = 0; x < g_tex_w; ++x) {
-                float lon = -180.0f + ((float)x / (float)(g_tex_w - 1)) * 360.0f;
-                float n = sinf(lon * 0.25f) * cosf(lat * 0.25f);
-                lin0[y * g_tex_w + x] = (n > 0.1f) ? 0xFF2E6B38u : 0xFF7A3810u;
-            }
+    SceUID bfd = sceIoOpen("ms0:/EARTH/bayern_hd.raw", PSP_O_RDONLY, 0);
+    if (bfd >= 0 && tmp) {
+        g_bayern_tile = (uint16_t *)memalign(16, tile_sz);
+        if (g_bayern_tile && sceIoRead(bfd, tmp, tile_sz) == (int)tile_sz) {
+            swizzle_texture_16(g_bayern_tile, tmp, 512, 512);
+            g_bayern_loaded = 1;
         }
-        snprintf(g_status_msg, sizeof(g_status_msg), "Hinweis: ms0:/EARTH/blue_marble.raw fehlt");
+        sceIoClose(bfd);
     }
-
-    swizzle_texture_32(g_earth_mip[0], lin0, g_tex_w, g_tex_h);
-
-    uint32_t *prev = lin0;
-    for (int m = 1; m < 4; ++m) {
-        int pw = g_tex_w >> (m - 1), mw = g_tex_w >> m, mh = g_tex_h >> m;
-        uint32_t *mlin = (uint32_t *)memalign(16, (size_t)mw * (size_t)mh * 4);
-        g_earth_mip[m] = (uint32_t *)memalign(16, (size_t)mw * (size_t)mh * 4);
-        if (!mlin || !g_earth_mip[m]) { if (mlin) free(mlin); break; }
-        for (int y = 0; y < mh; ++y) {
-            for (int x = 0; x < mw; ++x) {
-                uint32_t c0 = prev[(y*2)*pw + x*2], c1 = prev[(y*2)*pw + x*2 + 1];
-                uint32_t c2 = prev[(y*2+1)*pw + x*2], c3 = prev[(y*2+1)*pw + x*2 + 1];
-                uint32_t r = (((c0&0xFF)+(c1&0xFF)+(c2&0xFF)+(c3&0xFF))>>2);
-                uint32_t g = ((((c0>>8)&0xFF)+((c1>>8)&0xFF)+((c2>>8)&0xFF)+((c3>>8)&0xFF))>>2);
-                uint32_t b = ((((c0>>16)&0xFF)+((c1>>16)&0xFF)+((c2>>16)&0xFF)+((c3>>16)&0xFF))>>2);
-                mlin[y * mw + x] = 0xFF000000u | (b << 16) | (g << 8) | r;
-            }
-        }
-        swizzle_texture_32(g_earth_mip[m], mlin, mw, mh);
-        free(prev); prev = mlin;
-    }
-    free(prev);
-
-    uint32_t *clin = (uint32_t *)memalign(16, 512 * 256 * 4);
-    g_cloud_tex = (uint32_t *)memalign(16, 512 * 256 * 4);
-    if (clin && g_cloud_tex) {
-        for (int y = 0; y < 256; ++y) {
-            float lat = 90.0f - ((float)y / 255.0f) * 180.0f;
-            for (int x = 0; x < 512; ++x) {
-                float lon = -180.0f + ((float)x / 511.0f) * 360.0f;
-                float w = sinf(lon * 0.18f + sinf(lat * 0.14f) * 2.2f) * cosf(lat * 0.24f) + sinf(lon * 0.62f - lat * 0.55f) * 0.42f;
-                int a = (w > 0.42f) ? (int)((w - 0.42f) * 125.0f) : 0;
-                if (a > 110) a = 110;
-                clin[y * 512 + x] = ((uint32_t)a << 24) | 0x00FFFFFFu;
-            }
-        }
-        swizzle_texture_32(g_cloud_tex, clin, 512, 256);
-    }
-    if (clin) free(clin);
+    if (tmp) free(tmp);
     sceKernelDcacheWritebackInvalidateAll();
+}
+
+static void lonlat_to_xyz(float lon, float lat, float r, float *ox, float *oy, float *oz) {
+    float rlon = lon * (M_PI / 180.0f), rlat = lat * (M_PI / 180.0f);
+    *ox = r * cosf(rlat) * sinf(rlon);
+    *oy = r * sinf(rlat);
+    *oz = r * cosf(rlat) * cosf(rlon);
+}
+
+static uint32_t eval_sun_vertex_color(float nx, float ny, float nz, float sx, float sy, float sz, float cboost) {
+    if (!g_opt_sun_on) {
+        int b = (int)(242.0f * cboost); if (b > 255) b = 255;
+        return 0xFF000000u | ((uint32_t)b << 16) | ((uint32_t)b << 8) | (uint32_t)b;
+    }
+    float ndotl = nx * sx + ny * sy + nz * sz;
+    if (ndotl > 0.08f) {
+        float lit = (0.42f + 0.58f * ndotl) * cboost;
+        if (lit > 1.0f) lit = 1.0f;
+        uint8_t lv = (uint8_t)(lit * 255.0f);
+        return 0xFF000000u | ((uint32_t)lv << 16) | ((uint32_t)lv << 8) | (uint32_t)lv;
+    } else if (ndotl > -0.14f) {
+        float t = (ndotl + 0.14f) / 0.22f;
+        uint8_t cr = (uint8_t)((36.0f + t * 145.0f) * cboost);
+        uint8_t cg = (uint8_t)((28.0f + t * 92.0f) * cboost);
+        uint8_t cb = (uint8_t)((42.0f + t * 58.0f) * cboost);
+        return 0xFF000000u | ((uint32_t)cb << 16) | ((uint32_t)cg << 8) | (uint32_t)cr;
+    }
+    return 0xFF281A14u;
+}
+
+static void update_multi_tile_lighting(float sun_deg) {
+    float srad = sun_deg * (M_PI / 180.0f);
+    float sx = sinf(srad), sy = 0.22f, sz = cosf(srad);
+    float slen = sqrtf(sx*sx + sy*sy + sz*sz);
+    sx /= slen; sy /= slen; sz /= slen;
+    float cboost = (g_opt_color == 1) ? 1.06f : ((g_opt_color == 2) ? 1.15f : 1.0f);
+
+    for (int ty = 0; ty < 4; ++ty) {
+        float sec_lat0 = 90.0f - (float)ty * 45.0f;
+        float sec_lat1 = 90.0f - (float)(ty + 1) * 45.0f;
+        for (int tx = 0; tx < 8; ++tx) {
+            int sidx = ty * 8 + tx;
+            float sec_lon0 = -180.0f + (float)tx * 45.0f;
+            float sec_lon1 = -180.0f + (float)(tx + 1) * 45.0f;
+            int v = 0;
+            for (int r = 0; r < SEC_ROWS; ++r) {
+                float lat0 = sec_lat0 + ((float)r / SEC_ROWS) * (sec_lat1 - sec_lat0);
+                float lat1 = sec_lat0 + ((float)(r + 1) / SEC_ROWS) * (sec_lat1 - sec_lat0);
+                float v0 = (float)r / SEC_ROWS, v1 = (float)(r + 1) / SEC_ROWS;
+                for (int c = 0; c < SEC_COLS; ++c) {
+                    float lon0 = sec_lon0 + ((float)c / SEC_COLS) * (sec_lon1 - sec_lon0);
+                    float lon1 = sec_lon0 + ((float)(c + 1) / SEC_COLS) * (sec_lon1 - sec_lon0);
+                    float u0 = (float)c / SEC_COLS, u1 = (float)(c + 1) / SEC_COLS;
+                    float lons[4] = { lon0, lon1, lon0, lon1 }, lats[4] = { lat0, lat0, lat1, lat1 };
+                    float us[4] = { u0, u1, u0, u1 }, vs[4] = { v0, v0, v1, v1 };
+                    EarthVertex q[4];
+                    for (int k = 0; k < 4; ++k) {
+                        lonlat_to_xyz(lons[k], lats[k], 1.0f, &q[k].x, &q[k].y, &q[k].z);
+                        q[k].u = us[k]; q[k].v = vs[k];
+                        q[k].color = eval_sun_vertex_color(q[k].x, q[k].y, q[k].z, sx, sy, sz, cboost);
+                    }
+                    g_sec_verts[sidx][v]=q[0]; g_sec_verts[sidx][v+1]=q[2]; g_sec_verts[sidx][v+2]=q[1];
+                    g_sec_verts[sidx][v+3]=q[1]; g_sec_verts[sidx][v+4]=q[2]; g_sec_verts[sidx][v+5]=q[3];
+                    v += 6;
+                }
+            }
+        }
+    }
+
+    /* Lokales HD-Satelliten-Overlay fuer Bayern / Alpen / Haiming (Zoom 9 Tiles 273..274 / 177..178) */
+    float blon0 = 11.9531f, blon1 = 13.3594f, blat0 = 48.6909f, blat1 = 47.7541f;
+    int bv = 0;
+    for (int r = 0; r < 16; ++r) {
+        float lat0 = blat0 + ((float)r / 16.0f) * (blat1 - blat0);
+        float lat1 = blat0 + ((float)(r + 1) / 16.0f) * (blat1 - blat0);
+        float v0 = (float)r / 16.0f, v1 = (float)(r + 1) / 16.0f;
+        for (int c = 0; c < 16; ++c) {
+            float lon0 = blon0 + ((float)c / 16.0f) * (blon1 - blon0);
+            float lon1 = blon0 + ((float)(c + 1) / 16.0f) * (blon1 - blon0);
+            float u0 = (float)c / 16.0f, u1 = (float)(c + 1) / 16.0f;
+            float lons[4] = { lon0, lon1, lon0, lon1 }, lats[4] = { lat0, lat0, lat1, lat1 };
+            float us[4] = { u0, u1, u0, u1 }, vs[4] = { v0, v0, v1, v1 };
+            EarthVertex q[4];
+            for (int k = 0; k < 4; ++k) {
+                float nx, ny, nz;
+                lonlat_to_xyz(lons[k], lats[k], 1.0f, &nx, &ny, &nz);
+                q[k].x = nx * 1.0012f; q[k].y = ny * 1.0012f; q[k].z = nz * 1.0012f;
+                q[k].u = us[k]; q[k].v = vs[k];
+                q[k].color = eval_sun_vertex_color(nx, ny, nz, sx, sy, sz, cboost);
+            }
+            g_bayern_verts[bv]=q[0]; g_bayern_verts[bv+1]=q[2]; g_bayern_verts[bv+2]=q[1];
+            g_bayern_verts[bv+3]=q[1]; g_bayern_verts[bv+4]=q[2]; g_bayern_verts[bv+5]=q[3];
+            bv += 6;
+        }
+    }
 }
 
 static void osk_search_and_save_pin(float *cam_lat, float *cam_lon) {
     unsigned short intext[36] = {0}, outtext[36] = {0}, desc[36] = {0};
-    const char *d = "Suchen (Lat,Lon,Name z.B. 48.20,12.78,Haiming):";
-    const char *def = "48.20,12.78,Haiming";
+    const char *d = "Suchen (Lat,Lon,Name z.B. 48.21,12.82,Haiming):";
+    const char *def = "48.21,12.82,Haiming";
     for (int i = 0; d[i] && i < 35; ++i) desc[i] = (unsigned char)d[i];
     for (int i = 0; def[i] && i < 35; ++i) intext[i] = (unsigned char)def[i];
 
@@ -204,74 +253,6 @@ static void osk_search_and_save_pin(float *cam_lat, float *cam_lon) {
                 sceIoWrite(fd, kml, n); sceIoClose(fd);
             }
             snprintf(g_status_msg, sizeof(g_status_msg), "Ort '%s' gespeichert", pname);
-        }
-    }
-}
-
-static void lonlat_to_xyz(float lon, float lat, float r, float *ox, float *oy, float *oz) {
-    float rlon = lon * (M_PI / 180.0f), rlat = lat * (M_PI / 180.0f);
-    *ox = r * cosf(rlat) * sinf(rlon);
-    *oy = r * sinf(rlat);
-    *oz = r * cosf(rlat) * cosf(rlon);
-}
-
-static void update_globe_lighting_fast(float sun_deg) {
-    g_sphere_vcount = 0;
-    float srad = sun_deg * (M_PI / 180.0f);
-    float sx = sinf(srad), sy = 0.22f, sz = cosf(srad);
-    float slen = sqrtf(sx*sx + sy*sy + sz*sz);
-    sx /= slen; sy /= slen; sz /= slen;
-    float cboost = (g_opt_color == 1) ? 1.06f : ((g_opt_color == 2) ? 1.15f : 1.0f);
-
-    for (int r = 0; r < SPHERE_ROWS; ++r) {
-        float lat0 = 90.0f - (float)r * (180.0f / SPHERE_ROWS);
-        float lat1 = 90.0f - (float)(r + 1) * (180.0f / SPHERE_ROWS);
-        float v0 = (float)r / SPHERE_ROWS, v1 = (float)(r + 1) / SPHERE_ROWS;
-        for (int c = 0; c < SPHERE_COLS; ++c) {
-            float lon0 = -180.0f + (float)c * (360.0f / SPHERE_COLS);
-            float lon1 = -180.0f + (float)(c + 1) * (360.0f / SPHERE_COLS);
-            float u0 = (float)c / SPHERE_COLS, u1 = (float)(c + 1) / SPHERE_COLS;
-            float lons[4] = { lon0, lon1, lon0, lon1 }, lats[4] = { lat0, lat0, lat1, lat1 };
-            float us[4] = { u0, u1, u0, u1 }, vs[4] = { v0, v0, v1, v1 };
-            EarthVertex q[4], qc[4];
-            for (int k = 0; k < 4; ++k) {
-                float nx, ny, nz;
-                lonlat_to_xyz(lons[k], lats[k], 1.0f, &nx, &ny, &nz);
-                q[k].x = nx; q[k].y = ny; q[k].z = nz;
-                qc[k].x = nx * 1.012f; qc[k].y = ny * 1.012f; qc[k].z = nz * 1.012f;
-                q[k].u = qc[k].u = us[k]; q[k].v = qc[k].v = vs[k];
-
-                if (!g_opt_sun_on) {
-                    int b = (int)(240.0f * cboost); if (b > 255) b = 255;
-                    q[k].color = 0xFF000000u | ((uint32_t)b << 16) | ((uint32_t)b << 8) | (uint32_t)b;
-                    qc[k].color = 0xFFFFFFFFu;
-                } else {
-                    float ndotl = nx * sx + ny * sy + nz * sz;
-                    if (ndotl > 0.08f) {
-                        float lit = (0.40f + 0.60f * ndotl) * cboost;
-                        if (lit > 1.0f) lit = 1.0f;
-                        uint8_t lv = (uint8_t)(lit * 255.0f);
-                        q[k].color = 0xFF000000u | ((uint32_t)lv << 16) | ((uint32_t)lv << 8) | (uint32_t)lv;
-                        qc[k].color = 0xFFFFFFFFu;
-                    } else if (ndotl > -0.14f) {
-                        float t = (ndotl + 0.14f) / 0.22f;
-                        uint8_t cr = (uint8_t)((36.0f + t * 145.0f) * cboost);
-                        uint8_t cg = (uint8_t)((28.0f + t * 92.0f) * cboost);
-                        uint8_t cb = (uint8_t)((42.0f + t * 58.0f) * cboost);
-                        q[k].color = 0xFF000000u | ((uint32_t)cb << 16) | ((uint32_t)cg << 8) | (uint32_t)cr;
-                        qc[k].color = 0xAA6688CCu;
-                    } else {
-                        q[k].color = 0xFF281A14u;
-                        qc[k].color = 0x44332620u;
-                    }
-                }
-            }
-            int idx = g_sphere_vcount;
-            g_sphere_verts[idx]=q[0]; g_sphere_verts[idx+1]=q[2]; g_sphere_verts[idx+2]=q[1];
-            g_sphere_verts[idx+3]=q[1]; g_sphere_verts[idx+4]=q[2]; g_sphere_verts[idx+5]=q[3];
-            g_cloud_verts[idx]=qc[0]; g_cloud_verts[idx+1]=qc[2]; g_cloud_verts[idx+2]=qc[1];
-            g_cloud_verts[idx+3]=qc[1]; g_cloud_verts[idx+4]=qc[2]; g_cloud_verts[idx+5]=qc[3];
-            g_sphere_vcount += 6;
         }
     }
 }
@@ -356,10 +337,10 @@ int main(void) {
     int thid = sceKernelCreateThread("cb_thread", cb_thread, 0x11, 0xFA0, 0, NULL);
     if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
 
-    float sun_deg = -22.0f, cloud_rot = 0.0f;
-    load_nasa_offline_map();
+    float sun_deg = -22.0f;
+    load_multi_tile_hd();
     update_network_auto_status();
-    update_globe_lighting_fast(sun_deg);
+    update_multi_tile_lighting(sun_deg);
     xml_scan_folder();
     xml_load_file(0);
 
@@ -399,20 +380,19 @@ int main(void) {
         if (pr & PSP_CTRL_SELECT && !show_options) g_show_sidebar ^= 1;
 
         if (show_options) {
-            if (pr & PSP_CTRL_UP) opt_cur = (opt_cur + 6) % 7;
-            if (pr & PSP_CTRL_DOWN) opt_cur = (opt_cur + 1) % 7;
+            if (pr & PSP_CTRL_UP) opt_cur = (opt_cur + 5) % 6;
+            if (pr & PSP_CTRL_DOWN) opt_cur = (opt_cur + 1) % 6;
             if (pr & (PSP_CTRL_CROSS | PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) {
                 if (opt_cur == 0) { g_net_mode = (g_net_mode + 1) % 3; update_network_auto_status(); }
-                else if (opt_cur == 1) { g_opt_sun_on ^= 1; update_globe_lighting_fast(sun_deg); }
-                else if (opt_cur == 2) { g_opt_color = (g_opt_color + 1) % 3; update_globe_lighting_fast(sun_deg); }
+                else if (opt_cur == 1) { g_opt_sun_on ^= 1; update_multi_tile_lighting(sun_deg); }
+                else if (opt_cur == 2) { g_opt_color = (g_opt_color + 1) % 3; update_multi_tile_lighting(sun_deg); }
                 else if (opt_cur == 3) g_opt_dms ^= 1;
                 else if (opt_cur == 4) g_opt_borders ^= 1;
-                else if (opt_cur == 5) g_opt_clouds ^= 1;
-                else if (opt_cur == 6) { g_flight_sim ^= 1; if (g_flight_sim) { tilt_deg = 48.0f; cam_dist = 1.18f; } else tilt_deg = 0.0f; }
+                else if (opt_cur == 5) { g_flight_sim ^= 1; if (g_flight_sim) { tilt_deg = 48.0f; cam_dist = 1.15f; } else tilt_deg = 0.0f; }
             }
             if (pr & PSP_CTRL_CIRCLE) show_options = 0;
         } else {
-            float spd = (cam_dist - 1.015f) * 1.15f; if (spd < 0.012f) spd = 0.012f;
+            float spd = (cam_dist - 1.015f) * 1.15f; if (spd < 0.010f) spd = 0.010f;
             int ax = (int)pad.Lx - 128, ay = (int)pad.Ly - 128;
             if (g_flight_sim) {
                 cam_lat += 0.045f;
@@ -421,8 +401,8 @@ int main(void) {
             } else if (pad.Buttons & PSP_CTRL_LTRIGGER) {
                 if (pad.Buttons & PSP_CTRL_UP)    { tilt_deg += 1.2f; if (tilt_deg > 62.0f) tilt_deg = 62.0f; }
                 if (pad.Buttons & PSP_CTRL_DOWN)  { tilt_deg -= 1.2f; if (tilt_deg < 0.0f) tilt_deg = 0.0f; }
-                if (pad.Buttons & PSP_CTRL_LEFT)  { sun_deg -= 3.5f; update_globe_lighting_fast(sun_deg); }
-                if (pad.Buttons & PSP_CTRL_RIGHT) { sun_deg += 3.5f; update_globe_lighting_fast(sun_deg); }
+                if (pad.Buttons & PSP_CTRL_LEFT)  { sun_deg -= 3.5f; update_multi_tile_lighting(sun_deg); }
+                if (pad.Buttons & PSP_CTRL_RIGHT) { sun_deg += 3.5f; update_multi_tile_lighting(sun_deg); }
                 if (pr & PSP_CTRL_TRIANGLE) osk_search_and_save_pin(&cam_lat, &cam_lon);
             } else {
                 if (abs(ax) > 28) cam_lon += ((float)ax / 128.0f) * spd * 1.6f;
@@ -437,7 +417,7 @@ int main(void) {
             if (cam_lat < -85.0f) cam_lat = -85.0f;
             if (cam_lon > 180.0f) cam_lon -= 360.0f;
             if (cam_lon < -180.0f) cam_lon += 360.0f;
-            if (pad.Buttons & PSP_CTRL_CROSS)  { cam_dist -= 0.032f * (cam_dist - 1.015f); if (cam_dist < 1.035f) cam_dist = 1.035f; }
+            if (pad.Buttons & PSP_CTRL_CROSS)  { cam_dist -= 0.032f * (cam_dist - 1.015f); if (cam_dist < 1.030f) cam_dist = 1.030f; }
             if (pad.Buttons & PSP_CTRL_CIRCLE) { cam_dist += 0.032f * (cam_dist - 1.015f); if (cam_dist > 4.20f) cam_dist = 4.20f; }
             if (pr & PSP_CTRL_SQUARE) xml_load_file(g_xml_doc.cur_file + 1);
             if (pr & PSP_CTRL_RTRIGGER && g_xml_doc.pm_count > 0) {
@@ -445,7 +425,6 @@ int main(void) {
                 cam_lon = g_xml_doc.pms[pm_jump].lon; cam_lat = g_xml_doc.pms[pm_jump].lat;
             }
         }
-        cloud_rot += 0.025f;
 
         sceGuStart(GU_DIRECT, g_gu_list);
         sceGuClearColor(0xFF0A0604); sceGuClearDepth(0);
@@ -466,35 +445,37 @@ int main(void) {
 
         if (g_opt_atmo) {
             LineVertex *stars = (LineVertex *)sceGuGetMemory(300 * sizeof(LineVertex));
-            for (int st = 0; st < 300; ++st) {
-                float slon = (float)((st * 73) % 360) - 180.0f;
-                float slat = (st < 160) ? (slon * 0.35f + (float)((st * 19) % 26) - 13.0f) : ((float)((st * 41) % 180) - 90.0f);
-                stars[st].color = (st < 160) ? 0xFFAAC4E8 : 0xFFFFFFFF;
-                lonlat_to_xyz(slon, slat, 10.5f, &stars[st].x, &stars[st].y, &stars[st].z);
+            for (int st = 0; st  1.04f) rim_r = 1.04f;
+            LineVertex *halo = (LineVertex *)sceGuGetMemory(146 * sizeof(LineVertex));
+            for (int k = 0; k <= 72; ++k) {
+                float a = ((float)k / 72.0f) * 2.0f * M_PI;
+                float ca = cosf(a), sa = sinf(a);
+                halo[k*2].color   = 0xAAFF9E38; halo[k*2].x   = (rim_r * 0.985f) * ca; halo[k*2].y   = (rim_r * 0.985f) * sa; halo[k*2].z   = -0.02f;
+                halo[k*2+1].color = 0x00FF6810; halo[k*2+1].x = (rim_r * 1.065f) * ca; halo[k*2+1].y = (rim_r * 1.065f) * sa; halo[k*2+1].z = -0.02f;
             }
-            sceGumDrawArray(GU_POINTS, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 300, 0, stars);
+            sceGumDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 146, 0, halo);
+            sceGumPopMatrix();
+            sceGuDisable(GU_BLEND);
         }
 
-        if (g_earth_mip[0]) {
+        if (g_hd_loaded) {
             sceGuEnable(GU_TEXTURE_2D);
-            sceGuTexMode(GU_PSM_8888, 3, 0, 1);
-            for (int m = 0; m <= 3; ++m) sceGuTexImage(m, g_tex_w >> m, g_tex_h >> m, g_tex_w >> m, g_earth_mip[m]);
-            sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB); sceGuTexFilter(GU_LINEAR_MIPMAP_LINEAR, GU_LINEAR);
-            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, g_sphere_vcount, 0, g_sphere_verts);
+            sceGuTexMode(GU_PSM_5650, 0, 0, 1);
+            sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
+            sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+            for (int s = 0; s < 32; ++s) {
+                if (!g_globe_tiles[s]) continue;
+                sceGuTexImage(0, 512, 512, 512, g_globe_tiles[s]);
+                sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, VERTS_PER_SEC, 0, g_sec_verts[s]);
+            }
+            if (g_bayern_loaded && g_bayern_tile && cam_dist < 1.65f) {
+                sceGuTexImage(0, 512, 512, 512, g_bayern_tile);
+                sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 16 * 16 * 6, 0, g_bayern_verts);
+            }
             sceGuDisable(GU_TEXTURE_2D);
         }
 
-        if (g_opt_clouds && g_cloud_tex) {
-            sceGuEnable(GU_BLEND); sceGuEnable(GU_TEXTURE_2D);
-            sceGumPushMatrix(); sceGumRotateY(cloud_rot * (M_PI / 180.0f));
-            sceGuTexMode(GU_PSM_8888, 0, 0, 1); sceGuTexImage(0, 512, 256, 512, g_cloud_tex);
-            sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuTexFilter(GU_LINEAR, GU_LINEAR);
-            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, g_sphere_vcount, 0, g_cloud_verts);
-            sceGumPopMatrix();
-            sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_BLEND);
-        }
-
-        if (g_opt_borders) { draw_yellow_poly(B_DE, 10); draw_yellow_poly(B_ALPS, 6); draw_yellow_poly(B_USCA, 5); }
+        if (g_opt_borders) { draw_yellow_poly(B_DE, 10); draw_yellow_poly(B_ALPS, 6); }
 
         for (int p = 0; p < g_xml_doc.pm_count; ++p) {
             LineVertex *pv = (LineVertex *)sceGuGetMemory(2 * sizeof(LineVertex));
@@ -507,12 +488,12 @@ int main(void) {
         g_hud_fb = (uint32_t *)(0x44000000u + (uint32_t)fbp0);
         hud_rect(0, 0, 480, 16, 0xFFE6E6E6);
         hud_text(6, 4, "Datei  Bearbeiten  Ansicht  Tools  Hinzufuegen  Hilfe", 0xFF1A1A1A);
-        hud_text(350, 4, g_is_online ? "[ONLINE]" : "[OFFLINE NASA]", g_is_online ? 0xFF147A28 : 0xFF1B4B8A);
+        hud_text(340, 4, g_is_online ? "[ONLINE 4K]" : "[4096x2048 HD]", g_is_online ? 0xFF147A28 : 0xFF1B4B8A);
 
         if (g_show_sidebar) {
             hud_panel(0, 16, 132, 240, 0xFFF4F4F4, 0xFFAAAAAA);
             hud_rect(1, 17, 130, 13, 0xFFD8E4F4); hud_text(6, 20, "v Suchen", 0xFF1B4B8A);
-            hud_panel(6, 33, 120, 14, 0xFFFFFFFF, 0xFF888888); hud_text(9, 36, "Haiming, DE", 0xFF222222);
+            hud_panel(6, 33, 120, 14, 0xFFFFFFFF, 0xFF888888); hud_text(9, 36, "Haiming, Bayern", 0xFF222222);
 
             hud_rect(1, 52, 130, 13, 0xFFD8E4F4); hud_text(6, 55, "v Orte", 0xFF1B4B8A);
             hud_text(10, 68, "[x] Meine Orte", 0xFF111111);
@@ -524,10 +505,10 @@ int main(void) {
             }
 
             hud_rect(1, 132, 130, 13, 0xFFD8E4F4); hud_text(6, 135, "v Ebenen", 0xFF1B4B8A);
-            hud_text(10, 148, "[x] NASA Satellit", 0xFF147A28);
-            hud_text(10, 160, g_opt_sun_on  ? "[x] Tag/Nacht Sonne" : "[ ] Tag/Nacht Sonne", 0xFF111111);
-            hud_text(10, 172, g_opt_borders ? "[x] Grenzen/Gelb"    : "[ ] Grenzen/Gelb",    0xFF111111);
-            hud_text(10, 184, g_flight_sim  ? "[x] Flugsim AKTIV"   : "[ ] Flugsimulator",   0xFF111111);
+            hud_text(10, 148, "[x] 4096x2048 NASA", 0xFF147A28);
+            hud_text(10, 160, g_bayern_loaded ? "[x] Bayern/Haiming" : "[ ] Bayern HD", 0xFF147A28);
+            hud_text(10, 172, g_opt_sun_on    ? "[x] Tag/Nacht Sonne" : "[ ] Tag/Nacht Sonne", 0xFF111111);
+            hud_text(10, 184, g_opt_borders   ? "[x] Grenzen/Gelb"    : "[ ] Grenzen/Gelb",    0xFF111111);
 
             hud_text(6, 208, "[START] Optionen...", 0xFF1B4B8A);
             hud_text(6, 220, "[L+L/R] Sonne drehen", 0xFF1B4B8A);
@@ -544,26 +525,25 @@ int main(void) {
         if (show_options) {
             hud_panel(54, 26, 372, 214, 0xFFF0F0F0, 0xFF3366AA);
             hud_rect(55, 27, 370, 14, 0xFF3366AA);
-            hud_text(62, 30, "Google Earth - Optionen (NASA Blue Marble + Auto-WLAN)", 0xFFFFFFFF);
-            const char *mnames[3] = { "AUTO (WLAN + NASA Offline)", "ONLINE (WLAN erzwingen)", "OFFLINE (Nur NASA Karte)" };
+            hud_text(62, 30, "Google Earth - Optionen (4096x2048 Multi-Tile HD)", 0xFFFFFFFF);
+            const char *mnames[3] = { "AUTO (WLAN + 4096x2048 HD)", "ONLINE (WLAN erzwingen)", "OFFLINE (4096x2048 + Bayern)" };
             const char *cnames[3] = { "Natural (1.0x)", "Vivid Pro (1.06x)", "High Contrast (1.15x)" };
             char mopt[64]; snprintf(mopt, sizeof(mopt), "1. Karten-Modus:       [ %s ]", mnames[g_net_mode]);
             char copt[64]; snprintf(copt, sizeof(copt), "3. Display-Farben:     [ %s ]", cnames[g_opt_color]);
-            const char *opts[7] = {
+            const char *opts[6] = {
                 mopt,
                 g_opt_sun_on  ? "2. Tag/Nacht-Schatten: [ AKTIV (Terminator) ]" : "2. Tag/Nacht-Schatten: [ AUS ]",
                 copt,
                 g_opt_dms     ? "4. Breite/Laenge:      [ Grad, Minuten, Sekunden ]" : "4. Breite/Laenge:      [ Dezimalgrad ]",
                 g_opt_borders ? "5. Grenzen und Labels: [ Aktiviert (Gelb) ]" : "5. Grenzen und Labels: [ Aus ]",
-                g_opt_clouds  ? "6. Wolkenschale:       [ Aktiviert ]" : "6. Wolkenschale:       [ Aus ]",
-                g_flight_sim  ? "7. Tools->Flugsim:     [ GESTARTET ]" : "7. Tools->Flugsim:     [ Aus ]"
+                g_flight_sim  ? "6. Tools->Flugsim:     [ GESTARTET ]" : "6. Tools->Flugsim:     [ Aus ]"
             };
-            for (int i = 0; i < 7; ++i) {
-                int oy = 48 + i * 21;
+            for (int i = 0; i < 6; ++i) {
+                int oy = 52 + i * 22;
                 if (i == opt_cur) hud_rect(62, oy - 3, 356, 15, 0xFFCFE4FF);
                 hud_text(68, oy, opts[i], (i == opt_cur) ? 0xFF003388 : 0xFF111111);
             }
-            hud_text(64, 200, g_status_msg, 0xFF1B4B8A);
+            hud_text(64, 198, g_status_msg, 0xFF1B4B8A);
             hud_text(64, 220, "[Hoch/Runter] Waehlen   [X] Sofort umschalten   [O/START] Ok", 0xFF444444);
         }
 
@@ -586,7 +566,7 @@ int main(void) {
         sceDisplayWaitVblankStart();
         fbp0 = sceGuSwapBuffers();
     }
-    for (int m = 0; m < 4; ++m) if (g_earth_mip[m]) free(g_earth_mip[m]);
-    if (g_cloud_tex) free(g_cloud_tex);
+    for (int i = 0; i < 32; ++i) if (g_globe_tiles[i]) free(g_globe_tiles[i]);
+    if (g_bayern_tile) free(g_bayern_tile);
     sceGuTerm(); sceKernelExitGame(); return 0;
 }
