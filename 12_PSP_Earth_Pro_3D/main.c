@@ -410,6 +410,7 @@ int main(void) {
         /* [START] oeffnet direkt das grosse Grafik- & Darstellungs-Menue */
         if (pr & PSP_CTRL_START)  { ui_mode = (ui_mode == 2) ? 0 : 2; opt_cur = 0; }
 
+        int tx_pos[5] = { 6, 52, 114, 156, 204 };
         if (ui_mode == 1) {
             if (pr & PSP_CTRL_LEFT)  { top_tab = (top_tab + 4) % 5; sub_cur = 0; }
             if (pr & PSP_CTRL_RIGHT) { top_tab = (top_tab + 1) % 5; sub_cur = 0; }
@@ -608,7 +609,7 @@ int main(void) {
         if (ui_mode == 1) {
             ui_rect(0, 0, 480, 16, 0xFFE6E6E6);
             const char *tabs[5] = { "Datei", "Ansicht", "Orte", "Tools", "Einstellungen" };
-            int tx_pos[5] = { 6, 52, 114, 156, 204 };
+            
             for (int t = 0; t != 5; ++t) {
                 if (top_tab == t) ui_rect(tx_pos[t] - 3, 1, (int)strlen(tabs[t]) * 7 + 6, 14, 0xFF3366AA);
                 ui_text(tx_pos[t], 4, tabs[t], (top_tab == t) ? 0xFFFFFFFF : 0xFF1A1A1A);
