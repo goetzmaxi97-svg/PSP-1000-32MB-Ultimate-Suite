@@ -21,14 +21,13 @@
 #include <math.h>
 #include "sdr_dsp.h"
 
-PSP_MODULE_INFO("SDRPlusPlus_PSP", 0, 3, 0);
+PSP_MODULE_INFO("SDRPlusPlus_PSP", 0, 3, 5);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 static volatile int g_exit = 0;
 static int exit_cb(int a, int b, void *c) { (void)a; (void)b; (void)c; g_exit = 1; return 0; }
 static int cb_thread(SceSize a, void *p) { (void)a; (void)p; int id = sceKernelCreateCallback("ExitCB", exit_cb, NULL); sceKernelRegisterExitCallback(id); sceKernelSleepThreadCB(); return 0; }
 
-/* Graphics Engine (GE) Command List & Hardware Double-Buffering */
 static unsigned int __attribute__((aligned(16))) g_gu_list[16384];
 static int g_buf_idx = 1;
 static uint32_t *g_draw_buf = (uint32_t *)0x44088000;
@@ -92,20 +91,25 @@ static void draw_rect(int x, int y, int w, int h, uint32_t col) {
     }
 }
 
-static void draw_text(int x, int y, const char *s, uint32_t col) {
+static void draw_panel(int x, int y, int w, int h, uint32_t bg, uint32_t border) {
+    draw_rect(x, y, w, h, border);
+    draw_rect(x + 1, y + 1, w - 2, h - 2, bg);
+}
+
+static void draw_text_sc(int x, int y, const char *s, uint32_t col, int sx, int sy) {
     while (*s) {
         unsigned char c = (unsigned char)*s++;
         if (c < 32 || c > 127) c = '?';
         const uint8_t *g = F8[c - 32];
         for (int r = 0; r < 8; ++r) {
-            int py = y + r; if (py < 0 || py >= 272) continue;
             uint8_t bits = g[r];
             for (int ci = 0; ci < 8; ++ci)
-                if ((bits >> ci) & 1) { int px = x + ci; if (px >= 0 && px < 480) g_draw_buf[py * 512 + px] = col; }
+                if ((bits >> ci) & 1) draw_rect(x + ci * sx, y + r * sy, sx, sy, col);
         }
-        x += 7;
+        x += 7 * sx;
     }
 }
+static void draw_text(int x, int y, const char *s, uint32_t col) { draw_text_sc(x, y, s, col, 1, 1); }
 
 static uint32_t waterfall_color(float db) {
     float t = (db + 100.0f) / 90.0f;
@@ -118,14 +122,13 @@ static uint32_t waterfall_color(float db) {
     return 0xFF000000u | ((uint32_t)b << 16) | ((uint32_t)g << 8) | (uint32_t)r;
 }
 
-/* 512px breiter Wasserfall-Ringpuffer fuer 1-Klick Graphics-Engine (GE) DMA-Blit */
-#define WF_W 340
-#define WF_H 106
+#define WF_W 332
+#define WF_H 98
 static uint32_t __attribute__((aligned(16))) g_wf_ring[WF_H * 2][512];
 static int g_wf_head = WF_H;
 
 static void ge_blit_waterfall(void) {
-    void *dst_phys = (void *)(((uint32_t)g_draw_buf & ~0x40000000u) + (148 * 512 + 6) * 4);
+    void *dst_phys = (void *)(((uint32_t)g_draw_buf & ~0x40000000u) + (152 * 512 + 7) * 4);
     sceKernelDcacheWritebackRange(&g_wf_ring[g_wf_head][0], WF_H * 512 * 4);
     sceGuStart(GU_DIRECT, g_gu_list);
     sceGuCopyImage(GU_PSM_8888, 0, 0, WF_W, WF_H, 512, &g_wf_ring[g_wf_head][0], 0, 0, 512, dst_phys);
@@ -137,7 +140,7 @@ typedef struct { const char *label; uint64_t freq; DemodMode mode; } SdrPreset;
 static const SdrPreset PRESETS[6] = {
     { "100.0 UKW FM",  100000000ULL, DEMOD_WFM },
     { "101.5 UKW 2",   101500000ULL, DEMOD_WFM },
-    { "121.5 AIR/FLG", 121500000ULL, DEMOD_AM  },
+    { "121.5 FLUG AM", 121500000ULL, DEMOD_AM  },
     { "145.5 2m AFU",  145500000ULL, DEMOD_NFM },
     { "433.9 ISM/KEY", 433920000ULL, DEMOD_AM  },
     { "446.0 PMR446",  446006250ULL, DEMOD_NFM }
@@ -151,12 +154,10 @@ static void rtl_tcp_send_cmd(int sock, uint8_t cmd, uint32_t param) {
 }
 
 static int rtl_tcp_connect_lan(char *status_out, int out_sz) {
-    if (sceWlanGetSwitchState() != 1) { snprintf(status_out, out_sz, "WLAN-Schalter AUS -> Sim"); return -1; }
-    static int net_ok = 0;
-    static char my_ip[32] = "192.168.178.50";
+    if (sceWlanGetSwitchState() != 1) { snprintf(status_out, out_sz, "WLAN AUS -> Sim"); return -1; }
+    static int net_ok = 0; static char my_ip[32] = "192.168.178.50";
     if (!net_ok) {
-        sceUtilityLoadNetModule(PSP_NET_MODULE_COMMON);
-        sceUtilityLoadNetModule(PSP_NET_MODULE_INET);
+        sceUtilityLoadNetModule(PSP_NET_MODULE_COMMON); sceUtilityLoadNetModule(PSP_NET_MODULE_INET);
         sceNetInit(128 * 1024, 42, 4 * 1024, 42, 4 * 1024);
         sceNetInetInit(); sceNetApctlInit(0x8000, 48);
         for (int p = 1; p <= 10; ++p) if (sceNetApctlConnect(p) >= 0) break;
@@ -171,34 +172,28 @@ static int rtl_tcp_connect_lan(char *status_out, int out_sz) {
         }
     }
     if (!net_ok) { snprintf(status_out, out_sz, "WLAN Timeout -> Sim"); return -1; }
-    char prefix[24] = "192.168.178.";
-    char *dot = strrchr(my_ip, '.');
+    char prefix[24] = "192.168.178."; char *dot = strrchr(my_ip, '.');
     if (dot && (dot - my_ip) < 22) { memcpy(prefix, my_ip, (dot - my_ip) + 1); prefix[(dot - my_ip) + 1] = 0; }
     for (int id = 1; id <= 254; ++id) {
         char cand[32]; snprintf(cand, sizeof(cand), "%s%d", prefix, id);
         if (strcmp(cand, my_ip) == 0) continue;
-        int s = socket(AF_INET, SOCK_STREAM, 0);
-        if (s < 0) continue;
+        int s = socket(AF_INET, SOCK_STREAM, 0); if (s < 0) continue;
         int fl = fcntl(s, F_GETFL, 0); fcntl(s, F_SETFL, fl | O_NONBLOCK);
         struct sockaddr_in sa; memset(&sa, 0, sizeof(sa));
         sa.sin_family = AF_INET; sa.sin_port = htons(1234); sa.sin_addr.s_addr = inet_addr(cand);
         connect(s, (struct sockaddr *)&sa, sizeof(sa));
-        fd_set wf; FD_ZERO(&wf); FD_SET(s, &wf);
-        struct timeval tv = {0, 12000};
+        fd_set wf; FD_ZERO(&wf); FD_SET(s, &wf); struct timeval tv = {0, 12000};
         if (select(s + 1, NULL, &wf, NULL, &tv) > 0) {
             int err = 0; socklen_t el = sizeof(err);
             if (getsockopt(s, SOL_SOCKET, SO_ERROR, &err, &el) == 0 && err == 0) {
-                fcntl(s, F_SETFL, fl);
-                uint8_t dong_hdr[12]; recv(s, dong_hdr, 12, MSG_DONTWAIT);
+                fcntl(s, F_SETFL, fl); uint8_t dh[12]; recv(s, dh, 12, MSG_DONTWAIT);
                 rtl_tcp_send_cmd(s, 0x02, 250000);
-                snprintf(status_out, out_sz, "rtl_tcp LIVE: %s:1234", cand);
-                return s;
+                snprintf(status_out, out_sz, "rtl_tcp: %s", cand); return s;
             }
         }
         close(s);
     }
-    snprintf(status_out, out_sz, "Kein rtl_tcp (:1234) -> Sim");
-    return -1;
+    snprintf(status_out, out_sz, "Kein rtl_tcp -> Sim"); return -1;
 }
 
 static void generate_sim_iq(uint8_t *iq, int pairs, uint64_t freq_hz, float *phase_acc, int frame) {
@@ -229,7 +224,6 @@ int main(void) {
     int thid = sceKernelCreateThread("cb_thread", cb_thread, 0x11, 0xFA0, 0, NULL);
     if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
 
-    /* Alle PSP-1000 Chips initialisieren: IrDA-Port, Graphics Engine (GE) & Audio-DSP */
     sceUtilityLoadModule(PSP_MODULE_IRDA);
     SceUID irda_fd = sceIoOpen("irda0:", PSP_O_WRONLY, 0);
     init_ge_hardware();
@@ -237,13 +231,11 @@ int main(void) {
 
     SdrDspState dsp; sdr_dsp_init(&dsp);
     int preset_idx = 0, squelch_db = -85, step_idx = 2, rtl_sock = -1, frame = 0, irda_out = 0;
-    uint64_t freq_hz = PRESETS[0].freq;
-    DemodMode mode = PRESETS[0].mode;
-    SceUID rec_fd = -1, play_fd = -1;
-    uint32_t rec_kb = 0;
+    uint64_t freq_hz = PRESETS[0].freq; DemodMode mode = PRESETS[0].mode;
+    SceUID rec_fd = -1, play_fd = -1; uint32_t rec_kb = 0;
     const uint64_t steps[4] = { 1000ULL, 10000ULL, 100000ULL, 1000000ULL };
     const char *step_lbl[4] = { "1 kHz", "10 kHz", "100 kHz", "1 MHz" };
-    char net_status[48] = "Chip-Sync: VFPU+GE+Audio+IrDA";
+    char net_status[40] = "Sim-Empfaenger";
 
     uint8_t iq_buf[512 * 2]; int16_t pcm_buf[512]; float spec_db[FFT_SIZE]; float phase_acc = 0.0f;
     for (int y = 0; y < WF_H * 2; ++y) for (int x = 0; x < 512; ++x) g_wf_ring[y][x] = 0xFF1E0804u;
@@ -269,8 +261,7 @@ int main(void) {
             freq_hz = PRESETS[preset_idx].freq; mode = PRESETS[preset_idx].mode; freq_changed = 1;
         }
         if (pr & PSP_CTRL_LTRIGGER) {
-            irda_out ^= 1;
-            snprintf(net_status, sizeof(net_status), irda_out ? "IrDA Telemetrie-TX AKTIV" : "IrDA Telemetrie-TX AUS");
+            irda_out ^= 1; snprintf(net_status, sizeof(net_status), irda_out ? "IrDA TX: EIN" : "IrDA TX: AUS");
         }
         if (pr & PSP_CTRL_RTRIGGER) {
             if (rec_fd < 0) {
@@ -283,14 +274,14 @@ int main(void) {
             if (play_fd < 0) {
                 char ppath[64]; snprintf(ppath, sizeof(ppath), "ms0:/SDR/rec_%uMHz.iq", (uint32_t)(freq_hz / 1000000ULL));
                 play_fd = sceIoOpen(ppath, PSP_O_RDONLY, 0);
-                snprintf(net_status, sizeof(net_status), (play_fd >= 0) ? "Spiele I/Q-Datei ab..." : "Keine .iq-Datei fuer MHz");
-            } else { sceIoClose(play_fd); play_fd = -1; snprintf(net_status, sizeof(net_status), "I/Q-Wiedergabe gestoppt"); }
+                snprintf(net_status, sizeof(net_status), (play_fd >= 0) ? "Play .iq aktiv" : "Keine .iq-Datei");
+            } else { sceIoClose(play_fd); play_fd = -1; snprintf(net_status, sizeof(net_status), "Play gestoppt"); }
         }
         if (pr & PSP_CTRL_SELECT) {
-            if (rtl_sock >= 0) { close(rtl_sock); rtl_sock = -1; snprintf(net_status, sizeof(net_status), "Chip-Sync: VFPU+GE+Audio+IrDA"); }
+            if (rtl_sock >= 0) { close(rtl_sock); rtl_sock = -1; snprintf(net_status, sizeof(net_status), "Sim-Empfaenger"); }
             else {
-                draw_rect(0, 256, 480, 16, 0xFF2B1C14);
-                draw_text(8, 260, "Scanne WLAN nach rtl_tcp-Server (Port 1234)...", 0xFF55FF55);
+                draw_rect(0, 255, 480, 17, 0xFF2B1C14);
+                draw_text(8, 259, "Scanne WLAN nach rtl_tcp-Server (:1234)...", 0xFF55FF55);
                 flip_screen();
                 rtl_sock = rtl_tcp_connect_lan(net_status, sizeof(net_status));
                 if (rtl_sock >= 0) rtl_tcp_send_cmd(rtl_sock, 0x01, (uint32_t)freq_hz);
@@ -310,13 +301,11 @@ int main(void) {
         int peak_db = sdr_demodulate_u8(&dsp, iq_buf, 512, mode, squelch_db, spec_db, pcm_buf);
         if (aud_ch >= 0) sceAudioOutputPanned(aud_ch, PSP_AUDIO_VOLUME_MAX, PSP_AUDIO_VOLUME_MAX, pcm_buf);
 
-        /* IrDA-Diode mit S-Meter-Telemetrie ansteuern, wenn aktiv & Signal offen */
         if (irda_out && irda_fd >= 0 && peak_db >= squelch_db) {
             uint8_t ir_pkt[4] = { 0xA5, (uint8_t)(freq_hz / 1000000ULL), (uint8_t)(peak_db + 128), (uint8_t)mode };
             sceIoWrite(irda_fd, ir_pkt, 4);
         }
 
-        /* Ringpuffer doppelt beschreiben fuer unterbrechungsfreien GE-DMA-Blit */
         g_wf_head = (g_wf_head > 0) ? (g_wf_head - 1) : (WF_H - 1);
         for (int x = 0; x < WF_W; ++x) {
             uint32_t c = waterfall_color(spec_db[(x * FFT_SIZE) / WF_W]);
@@ -324,49 +313,70 @@ int main(void) {
             g_wf_ring[g_wf_head + WF_H][x] = c;
         }
 
-        draw_rect(0, 0, 480, 272, 0xFF1A120E);
-        draw_rect(0, 0, 480, 26, 0xFF2B1C14);
-        draw_text(8, 9, "SDR++ PSP-1000 v3.0 [VFPU|GE|IR|WLAN]", 0xFFF2C840);
-        if (rec_fd >= 0) { char rs[24]; snprintf(rs, sizeof(rs), "[REC %uKB]", rec_kb); draw_text(276, 9, rs, 0xFF3333FF); }
-        char fstr[32]; snprintf(fstr, sizeof(fstr), "%4u.%03u MHz", (uint32_t)(freq_hz/1000000ULL), (uint32_t)((freq_hz%1000000ULL)/1000ULL));
-        draw_text(358, 9, fstr, 0xFF55FF55);
+        draw_rect(0, 0, 480, 272, 0xFF140D0A);
+        draw_panel(4, 3, 472, 26, 0xFF281A12, 0xFF503828);
+        draw_text(12, 8, "SDR++ PSP-1000 v3.5", 0xFFF2C840);
+        draw_text(12, 18, "VFPU | GE | AUDIO | IRDA", 0xFF88B0C8);
 
-        draw_rect(6, 30, WF_W, 114, 0xFF120B08);
-        for (int gx = 6; gx <= 6 + WF_W; gx += 68) draw_rect(gx, 30, 1, 114, 0xFF2E201A);
-        for (int gy = 30; gy <= 144; gy += 28) draw_rect(6, gy, WF_W, 1, 0xFF2E201A);
+        char fstr[24]; snprintf(fstr, sizeof(fstr), "%4u.%03u MHz", (uint32_t)(freq_hz/1000000ULL), (uint32_t)((freq_hz%1000000ULL)/1000ULL));
+        draw_text_sc(292, 8, fstr, 0xFF55FF55, 2, 2);
+
+        draw_panel(6, 32, WF_W + 2, 103, 0xFF100A07, 0xFF423024);
+        for (int gx = 7; gx < 7 + WF_W; gx += 66) draw_rect(gx, 33, 1, 101, 0xFF281C16);
+        for (int gy = 33; gy < 134; gy += 25) draw_rect(7, gy, WF_W, 1, 0xFF281C16);
+
+        int bw_px = (mode == DEMOD_WFM) ? 54 : ((mode == DEMOD_NFM || mode == DEMOD_AM) ? 16 : 6);
+        draw_rect(7 + WF_W/2 - bw_px/2, 33, bw_px, 101, 0xFF3A2418);
+
         for (int x = 0; x < WF_W; ++x) {
-            int h = (int)(((spec_db[(x * FFT_SIZE) / WF_W] + 110.0f) / 110.0f) * 110.0f);
-            if (h < 1) h = 1; if (h > 112) h = 112;
-            draw_rect(6 + x, 144 - h, 1, h, 0xFF884418);
-            draw_rect(6 + x, 144 - h, 1, 2, 0xFFFFE040);
+            int h = (int)(((spec_db[(x * FFT_SIZE) / WF_W] + 110.0f) / 110.0f) * 98.0f);
+            if (h < 1) h = 1; if (h > 99) h = 99;
+            draw_rect(7 + x, 134 - h, 1, h, 0xFF8C481A);
+            draw_rect(7 + x, 134 - h, 1, 2, 0xFFFFE448);
         }
-        draw_rect(6 + WF_W / 2, 30, 1, 114, 0xFF3333FF);
+        draw_rect(7 + WF_W / 2, 33, 1, 101, 0xFF3838FF);
 
-        /* Hardware-GE-Blit fuer den Wasserfall */
+        draw_rect(6, 136, WF_W + 2, 13, 0xFF221610);
+        draw_text(10, 139, "-100k", 0xFFAAAAAA);
+        draw_text(158, 139, "VFO 0", 0xFFF2C840);
+        draw_text(302, 139, "+100k", 0xFFAAAAAA);
+
+        draw_panel(6, 151, WF_W + 2, WF_H + 2, 0xFF100A07, 0xFF423024);
         ge_blit_waterfall();
 
-        draw_rect(352, 30, 122, 224, 0xFF241812);
-        draw_text(358, 36, "RADIO / DEMOD", 0xFFF2C840);
-        draw_text(358, 50, DEMOD_NAMES[mode], 0xFFFFFFFF);
+        draw_panel(344, 32, 132, 62, 0xFF221610, 0xFF4A3426);
+        draw_text(350, 37, "DEMOD [/\\] & STEP [", 0xFFF2C840);
+        draw_text(350, 49, DEMOD_NAMES[mode], 0xFFFFFFFF);
+        char st_s[24]; snprintf(st_s, sizeof(st_s), "Step: %s", step_lbl[step_idx]);
+        draw_text(350, 61, st_s, 0xFF88D0FF);
         char bw_s[24]; snprintf(bw_s, sizeof(bw_s), "BW: %d Hz", DEMOD_BW_HZ[mode]);
-        draw_text(358, 63, bw_s, 0xFFAAAAAA);
+        draw_text(350, 73, bw_s, 0xFFAAAAAA);
 
-        draw_text(358, 82, "STEP / SQL", 0xFFF2C840);
-        char st_s[28]; snprintf(st_s, sizeof(st_s), "%s | %ddB", step_lbl[step_idx], squelch_db);
-        draw_text(358, 95, st_s, 0xFFFFFFFF);
-        char pk_s[24]; snprintf(pk_s, sizeof(pk_s), "SIG: %d dB", peak_db);
-        draw_text(358, 108, pk_s, (peak_db >= squelch_db) ? 0xFF55FF55 : 0xFF888888);
+        draw_panel(344, 97, 132, 49, 0xFF221610, 0xFF4A3426);
+        char sm_s[28]; snprintf(sm_s, sizeof(sm_s), "SIG %ddB | SQL %d", peak_db, squelch_db);
+        draw_text(350, 102, sm_s, (peak_db >= squelch_db) ? 0xFF55FF55 : 0xFFCCCCCC);
+        draw_rect(350, 115, 118, 10, 0xFF100A07);
+        int bar_w = ((peak_db + 110) * 118) / 110;
+        if (bar_w < 2) bar_w = 2; if (bar_w > 118) bar_w = 118;
+        uint32_t bar_col = (peak_db > -45) ? 0xFF3333FF : ((peak_db >= squelch_db) ? 0xFF44EE44 : 0xFF666666);
+        draw_rect(350, 115, bar_w, 10, bar_col);
+        int sql_x = 350 + ((squelch_db + 110) * 118) / 110;
+        draw_rect(sql_x, 113, 2, 14, 0xFF00D8FF);
+        draw_text(350, 130, "S1   S5   S9  +20dB", 0xFF888888);
 
-        draw_text(358, 128, "BANDPLAN [X]", 0xFFF2C840);
+        draw_panel(344, 149, 132, 102, 0xFF221610, 0xFF4A3426);
+        draw_text(350, 154, "BANDPLAN [X]", 0xFFF2C840);
         for (int p = 0; p < PRESET_COUNT; ++p) {
-            int py = 142 + p * 14;
-            if (p == preset_idx) draw_rect(355, py - 2, 116, 12, 0xFF4A3020);
-            draw_text(358, py, PRESETS[p].label, (p == preset_idx) ? 0xFF55FF55 : 0xFFCCCCCC);
+            int py = 167 + p * 13;
+            if (p == preset_idx) draw_rect(348, py - 1, 124, 11, 0xFF4E3422);
+            draw_text(352, py, PRESETS[p].label, (p == preset_idx) ? 0xFF55FF55 : 0xFFCCCCCC);
         }
 
-        draw_rect(0, 256, 480, 16, 0xFF2B1C14);
-        char foot[80]; snprintf(foot, sizeof(foot), "[X]Band [L]IrDA [R]Rec [O]Play [SEL]LAN | %s", net_status);
-        draw_text(6, 260, foot, 0xFFCCCCCC);
+        draw_rect(0, 255, 480, 17, 0xFF281A12);
+        char foot[80];
+        if (rec_fd >= 0) snprintf(foot, sizeof(foot), "[REC %uKB] [L]IrDA [R]Stop [O]Play [SEL]WLAN | %s", rec_kb, net_status);
+        else snprintf(foot, sizeof(foot), "[X]Band [L]IrDA [R]Rec [O]Play [SEL]WLAN | %s", net_status);
+        draw_text(6, 260, foot, 0xFFDDDDDD);
 
         flip_screen();
         frame++;
