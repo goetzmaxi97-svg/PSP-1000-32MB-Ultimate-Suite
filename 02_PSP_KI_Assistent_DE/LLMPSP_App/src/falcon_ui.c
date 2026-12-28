@@ -202,11 +202,16 @@ static void add_line(size_t start, size_t length, int indent) {
 static void ensure_wrapped(void) {
     size_t at = 0;
     int continuation = 0;
-    if (!wrap_dirty) return;
+    static int last_wrap_bw = -1;
+    if (!wrap_dirty && last_wrap_bw == cfg_bubble_width) return;
+    last_wrap_bw = cfg_bubble_width;
     line_total = 0;
+    int max_bub = (cfg_bubble_width == 0) ? 38 : ((cfg_bubble_width == 2) ? 54 : 46);
     while (at < transcript_length) {
         int indent = continuation ? UI_WRAP_INDENT : 0;
-        size_t width = (size_t)(UI_COLS - indent);
+        int eff_cols = max_bub;
+        if (eff_cols > UI_COLS) eff_cols = UI_COLS;
+        size_t width = (size_t)(eff_cols - indent);
         size_t remaining = transcript_length - at;
         size_t limit = remaining < width ? remaining : width;
         size_t newline = at, scan;

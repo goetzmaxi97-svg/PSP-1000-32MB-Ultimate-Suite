@@ -15,7 +15,7 @@ ASFLAGS = $(CFLAGS)
 # memset, strlen, strrchr, snprintf and the user thread/exit syscalls.
 # A user-mode PRX cannot import kernel libraries, so those calls become
 # garbage no-ops or kernel faults on real hardware (hard power-off).
-LIBS = -lpsppower  -lpspaudio -lstdc++ -lm -lpspgu -lpspusb -lpspusbstor -lpspumd -lpspsircs -lpspwlan -lpspnet_inet -lpspnet_resolver -lpspwlan -lpspnet_inet -lpspnet_resolver -lpspwlan -lpspnet_inet -lpspnet_resolver
+LIBS = -lstdc++ -lpspaudio -lpsppower -lpspgu -lpspusb -lpspusbstor -lpspumd -lpspsircs -lpspwlan -lpspnet_inet -lpspnet_resolver -lm
 
 BUILD_PRX = 1
 PSP_FW_VERSION = 660

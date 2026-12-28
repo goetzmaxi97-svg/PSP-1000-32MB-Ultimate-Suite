@@ -431,9 +431,6 @@ void settings_render(void) {
             "[ 333/166 MAX OC ]", "[ 133/333 AUTO ]", "[ 133/66 ECO ]",
             "[ 222/111 STOCK ]", "[ 266/133 BOOST ]", "[ 300/150 TURBO ]"
         };
-        int cpu = scePowerGetCpuClockFrequency();
-        int volt = scePowerGetBatteryVolt();
-        int temp = scePowerGetBatteryTemp();
         all_lbl[0] = "MIPS R4000 CPU & Bus-Takt (OC)";     snprintf(all_val[0], 26, "%s", cpu_s[cfg_cpu_powersave % 6]);
         all_lbl[1] = "VFPU Vektor-Koprozessor (128-Bit)";   snprintf(all_val[1], 26, "%s", cfg_vfpu_turbo ? "[ AKTIV / TURBO ]" : "[ STANDARD ]");
         all_lbl[2] = "Media Engine & Audio-DSP (VME)";      snprintf(all_val[2], 26, "%s", cfg_me_dsp_mode ? "[ 166MHz DSP ]" : "[ STROMSPAR ]");
