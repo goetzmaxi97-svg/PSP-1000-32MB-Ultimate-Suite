@@ -20,8 +20,9 @@
 #include <string.h>
 #include <math.h>
 #include "sdr_dsp.h"
+#include "usb_rtlsdr.h"
 
-PSP_MODULE_INFO("SDRPlusPlus_PSP", 0, 6, 0);
+PSP_MODULE_INFO("SDRPlusPlus_PSP", 0, 7, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 static volatile int g_exit = 0;
@@ -309,7 +310,7 @@ static int prompt_osk_server_ip(char *ip_out, int max_len) {
             draw_text(48, 160, "[R] / [O]          16-Bit WAV aufnehmen / .iq abspielen", 0xFFFFFFFF);
             draw_text(48, 174, "[L]                IrDA S-Meter-Telemetrie-TX ein/aus", 0xFFFFFFFF);
             draw_text(48, 188, "[SELECT]           WLAN rtl_tcp (:1234) Scan & Verbinden", 0xFF55FF55);
-            draw_text(48, 202, "[L + SELECT]       rtl_tcp Server-IP per Tastatur eingeben", 0xFF55FF55);
+            draw_text(48, 202, "[L+SEL] Server-IP  [L+O] USB RTL2832U+R820T Treiber", 0xFF55FF55);
             draw_text(135, 221, "Druecke [START] zum Weiterarbeiten", 0xFFF2C840);
         }
 
@@ -452,7 +453,7 @@ int main(void) {
 
     load_saved_ip();
     load_bookmarks();
-    int spec_zoom = 1, show_help = 0;
+    int spec_zoom = 1, show_help = 0, use_usb_sdr = 0;
     SdrDspState dsp; sdr_dsp_init(&dsp);
     for (int i = 0; i < FFT_SIZE; ++i) g_peak_hold[i] = -110.0f;
     int auto_seek = 0, cpu_mhz = 333;
@@ -519,7 +520,17 @@ int main(void) {
                 snprintf(net_status, sizeof(net_status), "WAV gespeichert (%u KB)", rec_kb);
             }
         }
-        if (pr & PSP_CTRL_CIRCLE) {
+        if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_CIRCLE)) {
+            use_usb_sdr ^= 1;
+            if (use_usb_sdr) {
+                usb_rtlsdr_init();
+                usb_rtlsdr_set_freq(freq_hz);
+                snprintf(net_status, sizeof(net_status), "%s", g_rtl_usb.chip_info);
+            } else {
+                usb_rtlsdr_shutdown();
+                snprintf(net_status, sizeof(net_status), "USB-RTL deaktiviert");
+            }
+        } else if (pr & PSP_CTRL_CIRCLE) {
             if (play_fd < 0) {
                 char ppath[64]; snprintf(ppath, sizeof(ppath), "ms0:/SDR/rec_%uMHz.iq", (uint32_t)(freq_hz / 1000000ULL));
                 play_fd = sceIoOpen(ppath, PSP_O_RDONLY, 0);
@@ -543,10 +554,14 @@ int main(void) {
                 if (rtl_sock >= 0) rtl_tcp_send_cmd(rtl_sock, 0x01, (uint32_t)freq_hz);
             }
         }
-        if (freq_changed && rtl_sock >= 0) rtl_tcp_send_cmd(rtl_sock, 0x01, (uint32_t)freq_hz);
+        if (freq_changed) {
+            if (rtl_sock >= 0) rtl_tcp_send_cmd(rtl_sock, 0x01, (uint32_t)freq_hz);
+            if (use_usb_sdr) usb_rtlsdr_set_freq(freq_hz);
+        }
 
         int got_src = 0;
-        if (rtl_sock >= 0 && recv(rtl_sock, iq_buf, sizeof(iq_buf), MSG_DONTWAIT) == sizeof(iq_buf)) got_src = 1;
+        if (use_usb_sdr && usb_rtlsdr_read_iq(iq_buf, sizeof(iq_buf)) == sizeof(iq_buf)) got_src = 1;
+        else if (rtl_sock >= 0 && recv(rtl_sock, iq_buf, sizeof(iq_buf), MSG_DONTWAIT) == sizeof(iq_buf)) got_src = 1;
         else if (play_fd >= 0) {
             if (sceIoRead(play_fd, iq_buf, sizeof(iq_buf)) == sizeof(iq_buf)) got_src = 1;
             else sceIoLseek32(play_fd, 0, PSP_SEEK_SET);
@@ -580,7 +595,7 @@ int main(void) {
 
         draw_rect(0, 0, 480, 272, 0xFF140D0A);
         draw_panel(4, 3, 472, 26, 0xFF281A12, 0xFF503828);
-        draw_text(12, 8, "SDR++ PSP-1000 v6.0", 0xFFF2C840);
+        draw_text(12, 8, "SDR++ PSP-1000 v7.0", 0xFFF2C840);
         draw_text(12, 18, g_cw_text, 0xFF88E8FF);
 
         char fstr[24]; snprintf(fstr, sizeof(fstr), "%4u.%03u MHz", (uint32_t)(freq_hz/1000000ULL), (uint32_t)((freq_hz%1000000ULL)/1000ULL));
@@ -655,6 +670,7 @@ int main(void) {
     if (play_fd >= 0) sceIoClose(play_fd);
     if (rtl_sock >= 0) close(rtl_sock);
     if (aud_ch >= 0) sceAudioChRelease(aud_ch);
+    usb_rtlsdr_shutdown();
     sceGuTerm();
     sceKernelExitGame();
     return 0;

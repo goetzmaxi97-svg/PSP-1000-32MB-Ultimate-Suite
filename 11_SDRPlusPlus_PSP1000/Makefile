@@ -1,9 +1,9 @@
 TARGET = SDRPlusPlus_PSP
 OBJS = main.o
 CFLAGS = -O3 -G0 -Wall -std=c99 -D_PSP_FW_VERSION=660
-LIBS = -lpspgu -lpspaudio -lpsppower -lpspnet -lpspnet_inet -lpspnet_apctl -lpspnet_resolver -lpspwlan -lpsputility -lm
+LIBS = -lpspgu -lpspusb -lpspusbbus -lpspaudio -lpsppower -lpspnet -lpspnet_inet -lpspnet_apctl -lpspnet_resolver -lpspwlan -lpsputility -lm
 EXTRA_TARGETS = EBOOT.PBP
-PSP_EBOOT_TITLE = SDR++ PSP-1000 v6.0 Ultimate
+PSP_EBOOT_TITLE = SDR++ PSP-1000 v7.0 (USB+WLAN)
 PSP_LARGE_MEMORY = 1
 PSPSDK = $(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build.mak
