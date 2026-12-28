@@ -19,7 +19,7 @@
 #include <math.h>
 #include "earth_xml.h"
 
-PSP_MODULE_INFO("PSPEarthPro", 0, 21, 3);
+PSP_MODULE_INFO("PSPEarthPro", 0, 22, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #ifndef M_PI
@@ -32,12 +32,20 @@ static int cb_thread(SceSize a, void *p) { (void)a; (void)p; int id = sceKernelC
 
 static unsigned int __attribute__((aligned(16))) g_gu_list[65536];
 
-/* Volle Aufloesung: 32x 512x512 Welt (4096x2048) + 16x 512x512 Oberbayern (2048x2048) */
 static uint16_t *g_world_tiles[32] = { NULL };
-static uint16_t *g_bayern_tiles[16] = { NULL };
 static float g_world_center[32][3];
-static float g_bayern_center[16][3];
-static int g_has_hd_world = 0, g_has_2k_bayern = 0;
+static int g_has_hd_world = 0;
+
+typedef struct { uint32_t key; uint32_t pad; uint64_t offset; } PakEntry;
+static SceUID g_pak_fd = -1;
+static PakEntry *g_pak_index = NULL;
+static uint32_t g_pak_count = 0;
+
+#define LRU_SLOTS 64
+typedef struct { uint32_t key; uint32_t stamp; uint16_t *tex; } LruSlot;
+static LruSlot g_lru[LRU_SLOTS];
+static uint32_t g_lru_clock = 1;
+static int g_tiles_loaded_tick = 0;
 
 typedef struct { float u, v; uint32_t color; float x, y, z; } EarthVertex;
 typedef struct { uint32_t color; float x, y, z; } LineVertex;
@@ -46,7 +54,6 @@ typedef struct { uint32_t color; float x, y, z; } LineVertex;
 #define SEC_R 12
 #define V_PER_SEC (SEC_R * SEC_C * 6)
 static EarthVertex __attribute__((aligned(16))) g_world_verts[32][V_PER_SEC];
-static EarthVertex __attribute__((aligned(16))) g_bayern_verts[16][6 * 6 * 6];
 
 static int g_cfg_preset    = 1;
 static int g_cfg_sun       = 1;
@@ -78,6 +85,67 @@ static const FlyTarget G_PLACES[] = {
 };
 #define PLACE_COUNT 10
 
+static void init_offline_pak(void) {
+    for (int i = 0; i != LRU_SLOTS; ++i) {
+        g_lru[i].key = 0xFFFFFFFFu;
+        g_lru[i].stamp = 0;
+        g_lru[i].tex = (uint16_t *)memalign(16, 256 * 256 * 2);
+    }
+    g_pak_fd = sceIoOpen("ms0:/EARTH/offline_world.pak", PSP_O_RDONLY, 0);
+    if (g_pak_fd < 0) return;
+    uint32_t hdr[4] = {0};
+    if (sceIoRead(g_pak_fd, hdr, 16) != 16 || hdr[0] != 0x4B505350u) {
+        sceIoClose(g_pak_fd); g_pak_fd = -1; return;
+    }
+    g_pak_count = hdr[2];
+    if (g_pak_count == 0 || g_pak_count > 65536) {
+        sceIoClose(g_pak_fd); g_pak_fd = -1; return;
+    }
+    size_t idx_bytes = (size_t)g_pak_count * sizeof(PakEntry);
+    g_pak_index = (PakEntry *)memalign(16, idx_bytes);
+    if (!g_pak_index || sceIoRead(g_pak_fd, g_pak_index, idx_bytes) != (int)idx_bytes) {
+        if (g_pak_index) free(g_pak_index);
+        g_pak_index = NULL; sceIoClose(g_pak_fd); g_pak_fd = -1;
+    }
+}
+
+static int find_pak_offset(uint32_t key, uint64_t *out_off) {
+    if (!g_pak_index || g_pak_count == 0) return 0;
+    int lo = 0, hi = (int)g_pak_count - 1;
+    while (lo <= hi) {
+        int mid = lo + ((hi - lo) >> 1);
+        uint32_t mk = g_pak_index[mid].key;
+        if (mk == key) { *out_off = g_pak_index[mid].offset; return 1; }
+        if (mk < key) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return 0;
+}
+
+static uint16_t *stream_tile_256(int z, int x, int y) {
+    if (g_pak_fd < 0) return NULL;
+    uint32_t key = ((uint32_t)z << 28) | ((uint32_t)x << 14) | (uint32_t)y;
+    int oldest = 0;
+    uint32_t min_st = 0xFFFFFFFFu;
+    for (int i = 0; i != LRU_SLOTS; ++i) {
+        if (g_lru[i].key == key) {
+            g_lru[i].stamp = ++g_lru_clock;
+            return g_lru[i].tex;
+        }
+        if (g_lru[i].stamp < min_st) { min_st = g_lru[i].stamp; oldest = i; }
+    }
+    if (g_tiles_loaded_tick >= 2) return NULL;
+    uint64_t off = 0;
+    if (!find_pak_offset(key, &off) || !g_lru[oldest].tex) return NULL;
+    sceIoLseek(g_pak_fd, (SceOff)off, PSP_SEEK_SET);
+    if (sceIoRead(g_pak_fd, g_lru[oldest].tex, 131072) != 131072) return NULL;
+    sceKernelDcacheWritebackRange(g_lru[oldest].tex, 131072);
+    g_lru[oldest].key = key;
+    g_lru[oldest].stamp = ++g_lru_clock;
+    g_tiles_loaded_tick++;
+    return g_lru[oldest].tex;
+}
+
 static void swizzle_16(uint16_t *dst, const uint16_t *src, int w, int h) {
     int rb = (w * 2) / 16;
     for (int y = 0; y != h; ++y)
@@ -85,11 +153,10 @@ static void swizzle_16(uint16_t *dst, const uint16_t *src, int w, int h) {
             dst[(((y / 8) * rb + (x * 2) / 16) * 128 + (y % 8) * 16 + ((x * 2) % 16)) / 2] = src[y * w + x];
 }
 
-static void load_fullres_tiles(void) {
+static void load_orbit_base(void) {
     size_t tsz = 512 * 512 * 2;
     uint16_t *tmp = (uint16_t *)memalign(16, tsz);
     if (!tmp) return;
-
     SceUID fd = sceIoOpen("ms0:/EARTH/hd_globe.bin", PSP_O_RDONLY, 0);
     if (fd >= 0) {
         int ok = 0;
@@ -100,18 +167,6 @@ static void load_fullres_tiles(void) {
         }
         sceIoClose(fd);
         if (ok == 32) g_has_hd_world = 1;
-    }
-
-    SceUID mfd = sceIoOpen("ms0:/EARTH/oberbayern_2k.bin", PSP_O_RDONLY, 0);
-    if (mfd >= 0) {
-        int ok = 0;
-        for (int i = 0; i != 16; ++i) {
-            g_bayern_tiles[i] = (uint16_t *)memalign(16, tsz);
-            if (!g_bayern_tiles[i]) break;
-            if (sceIoRead(mfd, tmp, tsz) == (int)tsz) { swizzle_16(g_bayern_tiles[i], tmp, 512, 512); ok++; }
-        }
-        sceIoClose(mfd);
-        if (ok == 16) g_has_2k_bayern = 1;
     }
     free(tmp);
     sceKernelDcacheWritebackInvalidateAll();
@@ -134,15 +189,15 @@ static float get_relief_r(float lon, float lat) {
 
 static uint32_t eval_bright_light(float nx, float ny, float nz, float sx, float sy, float sz, float boost) {
     if (!g_cfg_sun) {
-        int b = (int)(246.0f * boost); if (b - 255 > 0) b = 255;
+        int b = (int)(246.0f * boost); if (b > 255) b = 255;
         return 0xFF000000u | ((uint32_t)b << 16) | ((uint32_t)b << 8) | (uint32_t)b;
     }
     float ndotl = nx * sx + ny * sy + nz * sz;
-    if (ndotl - 0.06f > 0.0f) {
-        float lit = (0.80f + 0.20f * ndotl) * boost; if (lit - 1.0f > 0.0f) lit = 1.0f;
+    if (ndotl > 0.06f) {
+        float lit = (0.80f + 0.20f * ndotl) * boost; if (lit > 1.0f) lit = 1.0f;
         uint8_t lv = (uint8_t)(lit * 255.0f);
         return 0xFF000000u | ((uint32_t)lv << 16) | ((uint32_t)lv << 8) | (uint32_t)lv;
-    } else if (ndotl + 0.15f > 0.0f) {
+    } else if (ndotl > -0.15f) {
         float t = (ndotl + 0.15f) / 0.21f;
         uint8_t cr = (uint8_t)((122.0f + t * 110.0f) * boost);
         uint8_t cg = (uint8_t)((110.0f + t * 105.0f) * boost);
@@ -190,40 +245,41 @@ static void rebuild_globe_mesh(float sun_deg) {
             }
         }
     }
+    sceKernelDcacheWritebackInvalidateAll();
+}
 
-    float m_lon0 = 12.1289f, m_lon1 = 13.5352f, m_lat0 = 48.4584f, m_lat1 = 47.5172f;
-    for (int my = 0; my != 4; ++my) {
-        float tlat0 = m_lat0 + ((float)my / 4.0f) * (m_lat1 - m_lat0), tlat1 = m_lat0 + ((float)(my + 1) / 4.0f) * (m_lat1 - m_lat0);
-        for (int mx = 0; mx != 4; ++mx) {
-            int midx = my * 4 + mx;
-            float tlon0 = m_lon0 + ((float)mx / 4.0f) * (m_lon1 - m_lon0), tlon1 = m_lon0 + ((float)(mx + 1) / 4.0f) * (m_lon1 - m_lon0);
-            lonlat_to_xyz((tlon0 + tlon1) * 0.5f, (tlat0 + tlat1) * 0.5f, 1.0f,
-                          &g_bayern_center[midx][0], &g_bayern_center[midx][1], &g_bayern_center[midx][2]);
-            int mv = 0;
-            for (int r = 0; r != 6; ++r) {
-                float lat0 = tlat0 + ((float)r / 6.0f) * (tlat1 - tlat0), lat1 = tlat0 + ((float)(r + 1) / 6.0f) * (tlat1 - tlat0);
-                float v0 = (float)r / 6.0f, v1 = (float)(r + 1) / 6.0f;
-                for (int c = 0; c != 6; ++c) {
-                    float lon0 = tlon0 + ((float)c / 6.0f) * (tlon1 - tlon0), lon1 = tlon0 + ((float)(c + 1) / 6.0f) * (tlon1 - tlon0);
-                    float u0 = (float)c / 6.0f, u1 = (float)(c + 1) / 6.0f;
-                    float lons[4] = { lon0, lon1, lon0, lon1 }, lats[4] = { lat0, lat0, lat1, lat1 };
-                    float us[4] = { u0, u1, u0, u1 }, vs[4] = { v0, v0, v1, v1 };
-                    EarthVertex q[4];
-                    for (int k = 0; k != 4; ++k) {
-                        float nx, ny, nz, rad = get_relief_r(lons[k], lats[k]) + 0.0008f;
-                        lonlat_to_xyz(lons[k], lats[k], 1.0f, &nx, &ny, &nz);
-                        q[k].x = nx * rad; q[k].y = ny * rad; q[k].z = nz * rad;
-                        q[k].u = us[k]; q[k].v = vs[k];
-                        q[k].color = eval_bright_light(nx, ny, nz, sx, sy, sz, boost);
-                    }
-                    g_bayern_verts[midx][mv]=q[0]; g_bayern_verts[midx][mv+1]=q[2]; g_bayern_verts[midx][mv+2]=q[1];
-                    g_bayern_verts[midx][mv+3]=q[1]; g_bayern_verts[midx][mv+4]=q[2]; g_bayern_verts[midx][mv+5]=q[3];
-                    mv += 6;
-                }
+static void draw_streamed_tile_3d(int z, int tx, int ty, uint16_t *tex, float z_lift) {
+    float n = (float)(1 << z);
+    float lon0 = ((float)tx / n) * 360.0f - 180.0f;
+    float lon1 = ((float)(tx + 1) / n) * 360.0f - 180.0f;
+    float lat0 = atanf(sinhf(M_PI * (1.0f - 2.0f * (float)ty / n))) * (180.0f / M_PI);
+    float lat1 = atanf(sinhf(M_PI * (1.0f - 2.0f * (float)(ty + 1) / n))) * (180.0f / M_PI);
+
+    EarthVertex *verts = (EarthVertex *)sceGuGetMemory(4 * 4 * 6 * sizeof(EarthVertex));
+    int vi = 0;
+    for (int r = 0; r != 4; ++r) {
+        float la0 = lat0 + ((float)r / 4.0f) * (lat1 - lat0);
+        float la1 = lat0 + ((float)(r + 1) / 4.0f) * (lat1 - lat0);
+        float v0 = (float)r / 4.0f, v1 = (float)(r + 1) / 4.0f;
+        for (int c = 0; c != 4; ++c) {
+            float lo0 = lon0 + ((float)c / 4.0f) * (lon1 - lon0);
+            float lo1 = lon0 + ((float)(c + 1) / 4.0f) * (lon1 - lon0);
+            float u0 = (float)c / 4.0f, u1 = (float)(c + 1) / 4.0f;
+            float lons[4] = { lo0, lo1, lo0, lo1 }, lats[4] = { la0, la0, la1, la1 };
+            float us[4] = { u0, u1, u0, u1 }, vs[4] = { v0, v0, v1, v1 };
+            EarthVertex q[4];
+            for (int k = 0; k != 4; ++k) {
+                float rad = get_relief_r(lons[k], lats[k]) + z_lift;
+                lonlat_to_xyz(lons[k], lats[k], rad, &q[k].x, &q[k].y, &q[k].z);
+                q[k].u = us[k]; q[k].v = vs[k]; q[k].color = 0xFFFFFFFFu;
             }
+            verts[vi]=q[0]; verts[vi+1]=q[2]; verts[vi+2]=q[1];
+            verts[vi+3]=q[1]; verts[vi+4]=q[2]; verts[vi+5]=q[3];
+            vi += 6;
         }
     }
-    sceKernelDcacheWritebackInvalidateAll();
+    sceGuTexImage(0, 256, 256, 256, tex);
+    sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 4 * 4 * 6, 0, verts);
 }
 
 static const uint8_t F8[96][8] = {
@@ -260,8 +316,8 @@ static uint16_t rgb32_to_565(uint32_t c) {
 }
 static void ui_rect(int x, int y, int w, int h, uint32_t col) {
     uint16_t c16 = rgb32_to_565(col);
-    if (x + w - 480 > 0) w = 480 - x;
-    if (y + h - 272 > 0) h = 272 - y;
+    if (x + w > 480) w = 480 - x;
+    if (y + h > 272) h = 272 - y;
     for (int py = y; py != y + h; ++py) {
         if (py >= 0) {
             uint16_t *row = g_fb16 + py * 512 + x;
@@ -277,13 +333,13 @@ static void ui_text(int x, int y, const char *s, uint32_t col) {
     uint16_t c16 = rgb32_to_565(col);
     while (*s) {
         unsigned char c = (unsigned char)*s++;
-        if (c - 32 != 0 && !(c & 0xE0)) c = '?';
+        if (c != 32 && !(c & 0xE0)) c = '?';
         const uint8_t *g = F8[c - 32];
         for (int r = 0; r != 8; ++r) {
             int py = y + r;
-            if (py >= 0 && 272 - py > 0) {
+            if (py >= 0 && py < 272) {
                 uint8_t bits = g[r];
-                for (int ci = 0; ci != 8; ++ci) if ((bits >> ci) & 1) { int px = x + ci; if (px >= 0 && 480 - px > 0) g_fb16[py * 512 + px] = c16; }
+                for (int ci = 0; ci != 8; ++ci) if ((bits >> ci) & 1) { int px = x + ci; if (px >= 0 && px < 480) g_fb16[py * 512 + px] = c16; }
             }
         }
         x += 7;
@@ -293,7 +349,7 @@ static void draw_poly_3d(const float (*p)[2], int n, uint32_t col) {
     LineVertex *lv = (LineVertex *)sceGuGetMemory((size_t)n * sizeof(LineVertex));
     for (int i = 0; i != n; ++i) {
         lv[i].color = col;
-        lonlat_to_xyz(p[i][0], p[i][1], 1.002f, &lv[i].x, &lv[i].y, &lv[i].z);
+        lonlat_to_xyz(p[i][0], p[i][1], 1.004f, &lv[i].x, &lv[i].y, &lv[i].z);
     }
     sceGumDrawArray(GU_LINE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, n, 0, lv);
 }
@@ -312,7 +368,8 @@ int main(void) {
     if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
 
     float sun_deg = calc_rtc_sun_deg();
-    load_fullres_tiles();
+    load_orbit_base();
+    init_offline_pak();
     rebuild_globe_mesh(sun_deg);
     xml_scan_folder();
     xml_load_file(0);
@@ -346,6 +403,7 @@ int main(void) {
     void *fbp0 = (void *)0x0;
     SceCtrlData pad; uint32_t prev = 0;
     while (!g_exit) {
+        g_tiles_loaded_tick = 0;
         sceCtrlSetSamplingCycle(0); sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
         sceCtrlPeekBufferPositive(&pad, 1);
         uint32_t pr = pad.Buttons & ~prev; prev = pad.Buttons;
@@ -354,7 +412,7 @@ int main(void) {
             cam_lon  += (tgt_lon  - cam_lon)  * 0.14f;
             cam_lat  += (tgt_lat  - cam_lat)  * 0.14f;
             cam_dist += (tgt_dist - cam_dist) * 0.12f;
-            if (fabsf(tgt_lon - cam_lon) + fabsf(tgt_lat - cam_lat) + fabsf(tgt_dist - cam_dist) - 0.001f < 0.0f) {
+            if (fabsf(tgt_lon - cam_lon) + fabsf(tgt_lat - cam_lat) + fabsf(tgt_dist - cam_dist) < 0.001f) {
                 cam_lon = tgt_lon; cam_lat = tgt_lat; cam_dist = tgt_dist; fly_active = 0;
             }
         }
@@ -418,33 +476,33 @@ int main(void) {
             }
         } else {
             float spd = (cam_dist - 1.0002f) * 1.35f;
-            if (0.0005f - spd > 0.0f) spd = 0.0005f;
+            if (spd < 0.0005f) spd = 0.0005f;
             int ax = (int)pad.Lx - 128, ay = (int)pad.Ly - 128;
 
             if (g_flight_sim) {
                 cam_lat += 0.015f;
-                if (abs(ax) - 22 > 0) cam_lon += ((float)ax / 128.0f) * 0.035f;
-                if (abs(ay) - 22 > 0) { tilt_deg -= ((float)ay / 128.0f) * 0.8f; if (12.0f - tilt_deg > 0.0f) tilt_deg = 12.0f; if (tilt_deg - 64.0f > 0.0f) tilt_deg = 64.0f; }
+                if (abs(ax) > 22) cam_lon += ((float)ax / 128.0f) * 0.035f;
+                if (abs(ay) > 22) { tilt_deg -= ((float)ay / 128.0f) * 0.8f; if (tilt_deg < 12.0f) tilt_deg = 12.0f; if (tilt_deg > 64.0f) tilt_deg = 64.0f; }
             } else if (pad.Buttons & PSP_CTRL_LTRIGGER) {
-                if (pad.Buttons & PSP_CTRL_UP)    { tilt_deg += 1.4f; if (tilt_deg - 64.0f > 0.0f) tilt_deg = 64.0f; }
-                if (pad.Buttons & PSP_CTRL_DOWN)  { tilt_deg -= 1.4f; if (0.0f - tilt_deg > 0.0f) tilt_deg = 0.0f; }
+                if (pad.Buttons & PSP_CTRL_UP)    { tilt_deg += 1.4f; if (tilt_deg > 64.0f) tilt_deg = 64.0f; }
+                if (pad.Buttons & PSP_CTRL_DOWN)  { tilt_deg -= 1.4f; if (tilt_deg < 0.0f) tilt_deg = 0.0f; }
                 if (pad.Buttons & PSP_CTRL_LEFT)  { g_cfg_rtc = 0; sun_deg -= 3.5f; rebuild_globe_mesh(sun_deg); }
                 if (pad.Buttons & PSP_CTRL_RIGHT) { g_cfg_rtc = 0; sun_deg += 3.5f; rebuild_globe_mesh(sun_deg); }
             } else {
-                if (abs(ax) - 24 > 0) { fly_active = 0; cam_lon += ((float)ax / 128.0f) * spd * 1.8f; }
-                if (abs(ay) - 24 > 0) { fly_active = 0; cam_lat -= ((float)ay / 128.0f) * spd * 1.8f; }
+                if (abs(ax) > 24) { fly_active = 0; cam_lon += ((float)ax / 128.0f) * spd * 1.8f; }
+                if (abs(ay) > 24) { fly_active = 0; cam_lat -= ((float)ay / 128.0f) * spd * 1.8f; }
                 if (pad.Buttons & PSP_CTRL_LEFT)  { fly_active = 0; cam_lon -= spd; }
                 if (pad.Buttons & PSP_CTRL_RIGHT) { fly_active = 0; cam_lon += spd; }
                 if (pad.Buttons & PSP_CTRL_UP)    { fly_active = 0; cam_lat += spd; }
                 if (pad.Buttons & PSP_CTRL_DOWN)  { fly_active = 0; cam_lat -= spd; }
             }
-            if (cam_lat - 85.0f > 0.0f) cam_lat = 85.0f;
-            if (-85.0f - cam_lat > 0.0f) cam_lat = -85.0f;
-            if (cam_lon - 180.0f > 0.0f) cam_lon -= 360.0f;
-            if (-180.0f - cam_lon > 0.0f) cam_lon += 360.0f;
+            if (cam_lat > 85.0f) cam_lat = 85.0f;
+            if (cam_lat < -85.0f) cam_lat = -85.0f;
+            if (cam_lon > 180.0f) cam_lon -= 360.0f;
+            if (cam_lon < -180.0f) cam_lon += 360.0f;
 
-            if (pad.Buttons & PSP_CTRL_CROSS)  { fly_active = 0; cam_dist -= 0.045f * (cam_dist - 1.0002f); if (1.0006f - cam_dist > 0.0f) cam_dist = 1.0006f; }
-            if (pad.Buttons & PSP_CTRL_CIRCLE) { fly_active = 0; cam_dist += 0.045f * (cam_dist - 1.0002f); if (cam_dist - 4.20f > 0.0f) cam_dist = 4.20f; }
+            if (pad.Buttons & PSP_CTRL_CROSS)  { fly_active = 0; cam_dist -= 0.045f * (cam_dist - 1.0002f); if (cam_dist < 1.0006f) cam_dist = 1.0006f; }
+            if (pad.Buttons & PSP_CTRL_CIRCLE) { fly_active = 0; cam_dist += 0.045f * (cam_dist - 1.0002f); if (cam_dist > 4.20f) cam_dist = 4.20f; }
             if (pr & PSP_CTRL_TRIANGLE) { ui_mode = 3; place_cur = 0; }
             if (pr & PSP_CTRL_RTRIGGER) { g_cfg_sidebar ^= 1; }
         }
@@ -481,7 +539,7 @@ int main(void) {
             sceGuEnable(GU_BLEND);
             sceGumPushMatrix(); sceGumLoadIdentity();
             float rim_r = 1.0f / cosf(asinf(1.0f / cam_dist));
-            if (rim_r - 1.04f > 0.0f) rim_r = 1.04f;
+            if (rim_r > 1.04f) rim_r = 1.04f;
             LineVertex *halo = (LineVertex *)sceGuGetMemory(130 * sizeof(LineVertex));
             for (int k = 0; k != 65; ++k) {
                 float ang = ((float)k / 64.0f) * 2.0f * M_PI;
@@ -496,7 +554,7 @@ int main(void) {
 
         float cam_dir[3];
         lonlat_to_xyz(cam_lon, cam_lat, 1.0f, &cam_dir[0], &cam_dir[1], &cam_dir[2]);
-        float cull_cos = (cam_dist - 1.45f > 0.0f) ? -0.35f : ((cam_dist - 1.12f > 0.0f) ? 0.35f : 0.72f);
+        float cull_cos = (cam_dist > 1.45f) ? -0.35f : ((cam_dist > 1.12f) ? 0.35f : 0.72f);
 
         if (g_has_hd_world) {
             sceGuEnable(GU_TEXTURE_2D);
@@ -506,19 +564,39 @@ int main(void) {
             for (int s = 0; s != 32; ++s) {
                 if (!g_world_tiles[s]) continue;
                 float d = g_world_center[s][0]*cam_dir[0] + g_world_center[s][1]*cam_dir[1] + g_world_center[s][2]*cam_dir[2];
-                if (cull_cos - d > 0.0f) continue;
+                if (d < cull_cos) continue;
                 sceGuTexImage(0, 512, 512, 512, g_world_tiles[s]);
                 sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, V_PER_SEC, 0, g_world_verts[s]);
             }
 
-            if (g_has_2k_bayern && 1.55f - cam_dist > 0.0f) {
+            if (g_pak_fd >= 0 && cam_dist < 1.95f) {
                 sceGuDepthMask(GU_TRUE);
-                for (int m = 0; m != 16; ++m) {
-                    if (!g_bayern_tiles[m]) continue;
-                    float d = g_bayern_center[m][0]*cam_dir[0] + g_bayern_center[m][1]*cam_dir[1] + g_bayern_center[m][2]*cam_dir[2];
-                    if (0.985f - d > 0.0f && 1.15f - cam_dist > 0.0f) continue;
-                    sceGuTexImage(0, 512, 512, 512, g_bayern_tiles[m]);
-                    sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6 * 6 * 6, 0, g_bayern_verts[m]);
+                int z_levels[4] = { 0, 0, 0, 0 };
+                int z_cnt = 0;
+                if (cam_dist < 1.95f) z_levels[z_cnt++] = (cam_dist < 1.45f) ? 6 : 5;
+                if (cam_dist < 1.32f) z_levels[z_cnt++] = 8;
+                if (cam_dist < 1.12f) z_levels[z_cnt++] = 10;
+                if (cam_dist < 1.035f) z_levels[z_cnt++] = 12;
+
+                float rlat = cam_lat * (M_PI / 180.0f);
+                for (int zi = 0; zi != z_cnt; ++zi) {
+                    int z = z_levels[zi];
+                    int n = 1 << z;
+                    int cx = (int)((cam_lon + 180.0f) / 360.0f * (float)n);
+                    int cy = (int)((1.0f - logf(tanf(rlat) + 1.0f / cosf(rlat)) / M_PI) * 0.5f * (float)n);
+                    int rad = (z <= 6) ? 2 : 1;
+                    for (int dy = -rad; dy <= rad; ++dy) {
+                        int ty = cy + dy;
+                        if (ty < 0 || ty >= n) continue;
+                        for (int dx = -rad; dx <= rad; ++dx) {
+                            int tx = (cx + dx + n) % n;
+                            uint16_t *tex = stream_tile_256(z, tx, ty);
+                            if (tex) {
+                                float z_lift = (z == 12) ? 0.0028f : ((z == 10) ? 0.0018f : ((z == 8) ? 0.0010f : 0.0005f));
+                                draw_streamed_tile_3d(z, tx, ty, tex, z_lift);
+                            }
+                        }
+                    }
                 }
                 sceGuDepthMask(GU_FALSE);
             }
@@ -543,22 +621,22 @@ int main(void) {
 
         if (g_cfg_labels) {
             for (int i = 0; i != PLACE_COUNT; ++i) {
-                if (cam_dist - (G_PLACES[i].dist + 0.55f) > 0.0f && i != 0 && i != 6) continue;
+                if (cam_dist > (G_PLACES[i].dist + 0.55f) && i != 0 && i != 6) continue;
                 float rlo = (G_PLACES[i].lon - cam_lon) * (M_PI / 180.0f);
                 float rla = G_PLACES[i].lat * (M_PI / 180.0f), cla = cam_lat * (M_PI / 180.0f);
                 float x1 = cosf(rla) * sinf(rlo);
                 float y1 = sinf(rla) * cosf(cla) - cosf(rla) * cosf(rlo) * sinf(cla);
                 float z1 = sinf(rla) * sinf(cla) + cosf(rla) * cosf(rlo) * cosf(cla);
-                if (z1 - 0.15f > 0.0f) {
+                if (z1 > 0.15f) {
                     float tr = tilt_deg * (M_PI / 180.0f);
                     float y2 = y1 * cosf(tr) + z1 * sinf(tr);
                     float z2 = cam_dist - (-y1 * sinf(tr) + z1 * cosf(tr));
-                    if (z2 - 0.002f > 0.0f) {
+                    if (z2 > 0.002f) {
                         float f = 1.0f / tanf(23.0f * (M_PI / 180.0f));
                         float asp = (float)vp_w / (float)vp_h;
                         int sx2 = vp_x + (vp_w / 2) + (int)((x1 * f / (asp * z2)) * (vp_w * 0.5f));
                         int sy2 = vp_y + (vp_h / 2) - (int)((y2 * f / z2) * (vp_h * 0.5f));
-                        if (sx2 - vp_x > 0 && 468 - sx2 > 0 && sy2 - (vp_y + 2) > 0 && 248 - sy2 > 0) {
+                        if (sx2 > vp_x && sx2 < 468 && sy2 > (vp_y + 2) && sy2 < 248) {
                             ui_rect(sx2 - 1, sy2 - 1, 3, 3, 0xFF00FFFF);
                             ui_text(sx2 + 4, sy2 - 3, G_PLACES[i].name, 0xFFFFFFFF);
                         }
@@ -578,7 +656,7 @@ int main(void) {
             ui_text(312, 4, "[SEL]Schliessen", 0xFF1B4B8A);
 
             int dx = tx_pos[top_tab] - 3;
-            if (dx - 310 > 0) dx = 310;
+            if (dx > 310) dx = 310;
             ui_panel(dx, 16, 166, 62, 0xFFF8F8F8, 0xFF3366AA);
             const char *items[5][4] = {
                 { "Zu Haiming fliegen", "Weltansicht Reset", "Naechste KML/XML", "Beenden" },
@@ -656,10 +734,10 @@ int main(void) {
             float las = ((fabsf(cam_lat) - lad) * 60.0f - lam) * 60.0f;
             int lod = (int)fabsf(cam_lon), lom = (int)((fabsf(cam_lon) - lod) * 60.0f);
             float los = ((fabsf(cam_lon) - lod) * 60.0f - lom) * 60.0f;
-            snprintf(sbar, sizeof(sbar), "%d deg %02d'%04.1f\"%c %d deg %02d'%04.1f\"%c | Sicht %.1fkm | [SEL]Menue",
-                     lad, lam, las, cam_lat >= 0 ? 'N' : 'S', lod, lom, los, cam_lon >= 0 ? 'O' : 'W', sight_km);
+            snprintf(sbar, sizeof(sbar), "%d deg %02d'%04.1f\"%c %d deg %02d'%04.1f\"%c | Sicht %.1fkm | PAK:%lu",
+                     lad, lam, las, cam_lat >= 0 ? 'N' : 'S', lod, lom, los, cam_lon >= 0 ? 'O' : 'W', sight_km, (unsigned long)g_pak_count);
         } else {
-            snprintf(sbar, sizeof(sbar), "%.4fN %.4fE | Sichthoehe %.1f km | [SEL] Menue [START] Grafik", cam_lat, cam_lon, sight_km);
+            snprintf(sbar, sizeof(sbar), "%.4fN %.4fE | Sicht %.1fkm | PAK:%lu Kacheln [SEL]Menue", cam_lat, cam_lon, sight_km, (unsigned long)g_pak_count);
         }
         ui_text(6, 260, sbar, 0xFFDDDDDD);
 
@@ -667,7 +745,10 @@ int main(void) {
         sceDisplayWaitVblankStart();
         fbp0 = sceGuSwapBuffers();
     }
+
     for (int i = 0; i != 32; ++i) if (g_world_tiles[i]) free(g_world_tiles[i]);
-    for (int i = 0; i != 16; ++i) if (g_bayern_tiles[i]) free(g_bayern_tiles[i]);
+    for (int i = 0; i != LRU_SLOTS; ++i) if (g_lru[i].tex) free(g_lru[i].tex);
+    if (g_pak_index) free(g_pak_index);
+    if (g_pak_fd >= 0) sceIoClose(g_pak_fd);
     sceGuTerm(); sceKernelExitGame(); return 0;
 }
