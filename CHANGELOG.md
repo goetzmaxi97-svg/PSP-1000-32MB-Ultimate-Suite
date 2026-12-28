@@ -1,7 +1,12 @@
 # Changelog – PSP-1000 32MB Ultimate Suite (2026)
 
-## Version 2026.12 (Final Release)
-- **01_ARK5_Lite32_CFW:** Stabiler 192-KB-Originalkern, deutsches VSH-Menue (`LANG.ARK`), sauberes `Sony.Mod.660.ctf`-Design und bereinigte XMB-Kategorien (`category_lite.prx`).
-- **02_PSP_KI_Assistent_DE:** 142 gepruefte deutsche Themengebiete (`wissen.bin`) mit 0,05s Sofortantwort, Taschenrechner/Einheiten-Tools, verbesserter deutscher TTS-Sprachausgabe (Zahlenzerlegung, Stammform-Fallback, Einheiten-Uebersetzer) und umschaltbarer Google-/Sony-OSK-Tastatur (`[L + SELECT]`).
-- **05_PSPFlipper_32MB:** Physischer VRAM-Display-Fix (`0x04000000`), automatisches Laden des IrDA-Treibers (`PSP_MODULE_IRDA`), mitgelieferte Flipper-Zero-`.ir`-Bibliothek (`TV_Universal.ir`, `Beamer_Pro.ir`), Live-`TV-B-Gone`-Fortschritt und WLAN-Scanner mit Router-OUI-Herstellererkennung.
-- **09_Cx_File_Explorer_2026:** Material-Design-UI mit abgerundeten Karten, Eselsohr-Datei-Icons, umschaltbarem Dark-Mode (`[SELECT]`), PBP/ISO-Direktstart, Sony-OSK-Umbenennen (`[R + Quadrat]`), Neuer Ordner (`[R + SELECT]`) sowie flimmerfreiem WiFi-FTP, DLNA und SMB/LAN-Scanner.
+## [v2026.17] – 2026-12-28 (14-Module Complete Edition)
+### Neu hinzugefügt
+- **Modul 13 (`13_PSP_Oscilloscope`):** 2-Kanal-Oszilloskop (Headset-ADC) & Funktionsgenerator (Sinus, Rechteck, Sägezahn, Dreieck) mit Auto-Trigger.
+- **Modul 14 (`14_PSP_Hardware_Lab`):** Akku-Syscon-Telemetrie (Spannung in mV, Temperatur in °C, Restlaufzeit) & Analog-Stick-Drift-Kalibrator (`ms0:/seplugins/analog_cal.cfg`).
+- **System-Copilot Switcher (`copilot_switcher.prx`):** Direktstart aller Suite-Module per `[L + R + NOTE + Taste]` und verlustfreier In-Game-BMP-Screenshot per `[NOTE + R]` nach `ms0:/PICTURE/`.
+
+### Verbessert
+- **PSP Earth Pro 3D (`v4.0`):** Reine VFPU-Matrix-Engine (`-lpspgum_vfpu`), `512×256` EDRAM-Satellitentextur, Echtzeit-Sonnenstand (`RTC`), 3D-Tilt, ISS-Live-Orbit, 3D-Pin-Labels & Koordinaten-Suche (`[L + START]`).
+- **SDR++ PSP-1000 (`v9.0`):** WFM-Stereo-Ausgabe, `1090 MHz` ADS-B Flugzeugradar, automatischer CSV-Bandscanner (`ms0:/SDR/bandscan.csv`), IIR-Audio-Notch-Filter & User-Mode USB-RTL2832U/R828D.
+- **XMB-Design:** Einheitliche `144×80` Icons (`ICON0.PNG`) und `480×272` Vollbild-Hintergründe (`PIC1.PNG`).
