@@ -18,9 +18,9 @@ typedef struct {
     float sin_tbl[FFT_SIZE/2] __attribute__((aligned(16)));
     float win[FFT_SIZE] __attribute__((aligned(16)));
     float prev_i, prev_q, dc_i, dc_q, agc_gain, deemph_state, bfo_phase;
+    float lp1, lp2;
 } SdrDspState;
 
-/* VFPU-Vektor-Multiplikation (4 Floats parallel auf der Sony Allerex VFPU) */
 static inline void vfpu_mul4(float *dst, const float *a, const float *b) {
     __asm__ volatile (
         "lv.q   C000, 0(%1)\n"
@@ -31,7 +31,6 @@ static inline void vfpu_mul4(float *dst, const float *a, const float *b) {
     );
 }
 
-/* VFPU-Betragsquadrat (re^2 + im^2 fuer 4 FFT-Bins gleichzeitig) */
 static inline void vfpu_mag2_4(float *dst, const float *re, const float *im) {
     __asm__ volatile (
         "lv.q   C000, 0(%1)\n"
@@ -89,18 +88,12 @@ static int sdr_demodulate_u8(SdrDspState *st, const uint8_t *iq, int num_pairs, 
     }
     for (int i = fft_n; i < FFT_SIZE; ++i) { re[i] = 0.0f; im[i] = 0.0f; }
 
-    /* VFPU 4x-Vektorfensterung (Blackman-Harris) */
     for (int i = 0; i < FFT_SIZE; i += 4) {
         vfpu_mul4(&re[i], &re[i], &st->win[i]);
         vfpu_mul4(&im[i], &im[i], &st->win[i]);
     }
-
     sdr_fft256(st, re, im);
-
-    /* VFPU 4x-Vektor-Leistungsspektrum (re^2 + im^2) */
-    for (int i = 0; i < FFT_SIZE; i += 4) {
-        vfpu_mag2_4(&mag2[i], &re[i], &im[i]);
-    }
+    for (int i = 0; i < FFT_SIZE; i += 4) vfpu_mag2_4(&mag2[i], &re[i], &im[i]);
 
     float peak_db = -120.0f;
     for (int b = 0; b < FFT_SIZE; ++b) {
@@ -112,6 +105,9 @@ static int sdr_demodulate_u8(SdrDspState *st, const uint8_t *iq, int num_pairs, 
     }
 
     int muted = (peak_db < (float)squelch_db);
+    /* Zweistufiger IIR-Tiefpass-Koeffizient (WFM breit, Sprachmodi schmal & rauscharm) */
+    float alpha = (mode == DEMOD_WFM) ? 0.62f : ((mode == DEMOD_CW) ? 0.22f : 0.36f);
+
     for (int i = 0; i < num_pairs; ++i) {
         float fi = ((float)iq[i*2] - 127.5f) * (1.0f / 128.0f);
         float fq = ((float)iq[i*2+1] - 127.5f) * (1.0f / 128.0f);
@@ -122,7 +118,7 @@ static int sdr_demodulate_u8(SdrDspState *st, const uint8_t *iq, int num_pairs, 
         if (!muted) {
             if (mode == DEMOD_WFM || mode == DEMOD_NFM) {
                 float dot = fi*st->prev_i + fq*st->prev_q, crs = fq*st->prev_i - fi*st->prev_q;
-                smp = atan2f(crs, dot + 1e-9f) * (mode == DEMOD_WFM ? 0.32f : 0.65f);
+                smp = atan2f(crs, dot + 1e-9f) * (mode == DEMOD_WFM ? 0.35f : 0.68f);
                 st->deemph_state = st->deemph_state*0.75f + smp*0.25f;
                 smp = st->deemph_state;
             } else if (mode == DEMOD_AM) {
@@ -137,8 +133,15 @@ static int sdr_demodulate_u8(SdrDspState *st, const uint8_t *iq, int num_pairs, 
             }
         }
         st->prev_i = fi; st->prev_q = fq;
-        if (smp > 0.95f) smp = 0.95f; if (smp < -0.95f) smp = -0.95f;
-        pcm_out[i] = (int16_t)(smp * 30000.0f);
+
+        /* 2-poliger IIR-Audio-Rauschfilter */
+        st->lp1 += alpha * (smp - st->lp1);
+        st->lp2 += alpha * (st->lp1 - st->lp2);
+        float out_s = st->lp2;
+
+        if (out_s > 0.95f) out_s = 0.95f;
+        if (out_s < -0.95f) out_s = -0.95f;
+        pcm_out[i] = (int16_t)(out_s * 30000.0f);
     }
     return (int)peak_db;
 }

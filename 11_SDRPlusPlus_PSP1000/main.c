@@ -21,7 +21,7 @@
 #include <math.h>
 #include "sdr_dsp.h"
 
-PSP_MODULE_INFO("SDRPlusPlus_PSP", 0, 5, 0);
+PSP_MODULE_INFO("SDRPlusPlus_PSP", 0, 6, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 static volatile int g_exit = 0;
@@ -111,14 +111,24 @@ static void draw_text_sc(int x, int y, const char *s, uint32_t col, int sx, int 
 }
 static void draw_text(int x, int y, const char *s, uint32_t col) { draw_text_sc(x, y, s, col, 1, 1); }
 
+static int g_wf_palette = 0;
 static uint32_t waterfall_color(float db) {
     float t = (db + 100.0f) / 90.0f;
     if (t < 0.0f) t = 0.0f; if (t > 1.0f) t = 1.0f;
     uint8_t r = 0, g = 0, b = 0;
-    if (t < 0.25f) { b = (uint8_t)(40 + (t / 0.25f) * 190); }
-    else if (t < 0.50f) { g = (uint8_t)(((t - 0.25f) / 0.25f) * 230); b = 230; }
-    else if (t < 0.75f) { float k = (t - 0.50f) / 0.25f; r = (uint8_t)(k * 255); g = 230; b = (uint8_t)((1.0f - k) * 230); }
-    else { r = 255; g = (uint8_t)((1.0f - (t - 0.75f) / 0.25f) * 230); }
+    if (g_wf_palette == 1) { /* Inferno */
+        if (t < 0.33f) { float k = t / 0.33f; r = (uint8_t)(k * 140); b = (uint8_t)(20 + k * 140); }
+        else if (t < 0.70f) { float k = (t - 0.33f) / 0.37f; r = (uint8_t)(140 + k * 115); g = (uint8_t)(k * 165); b = (uint8_t)((1.0f - k) * 140); }
+        else { float k = (t - 0.70f) / 0.30f; r = 255; g = (uint8_t)(165 + k * 90); b = (uint8_t)(k * 230); }
+    } else if (g_wf_palette == 2) { /* Matrix-Gruen */
+        g = (uint8_t)(20 + t * 235);
+        if (t > 0.75f) { r = (uint8_t)((t - 0.75f) * 4.0f * 200); b = r; }
+    } else { /* Klassik SDR++ */
+        if (t < 0.25f) { b = (uint8_t)(40 + (t / 0.25f) * 190); }
+        else if (t < 0.50f) { g = (uint8_t)(((t - 0.25f) / 0.25f) * 230); b = 230; }
+        else if (t < 0.75f) { float k = (t - 0.50f) / 0.25f; r = (uint8_t)(k * 255); g = 230; b = (uint8_t)((1.0f - k) * 230); }
+        else { r = 255; g = (uint8_t)((1.0f - (t - 0.75f) / 0.25f) * 230); }
+    }
     return 0xFF000000u | ((uint32_t)b << 16) | ((uint32_t)g << 8) | (uint32_t)r;
 }
 
@@ -136,8 +146,8 @@ static void ge_blit_waterfall(void) {
     sceGuSync(0, 0);
 }
 
-typedef struct { const char *label; uint64_t freq; DemodMode mode; } SdrPreset;
-static const SdrPreset PRESETS[6] = {
+typedef struct { char label[18]; uint64_t freq; DemodMode mode; } SdrPreset;
+static SdrPreset PRESETS[12] = {
     { "100.0 UKW FM",  100000000ULL, DEMOD_WFM },
     { "101.5 UKW 2",   101500000ULL, DEMOD_WFM },
     { "121.5 FLUG AM", 121500000ULL, DEMOD_AM  },
@@ -145,7 +155,43 @@ static const SdrPreset PRESETS[6] = {
     { "433.9 ISM/KEY", 433920000ULL, DEMOD_AM  },
     { "446.0 PMR446",  446006250ULL, DEMOD_NFM }
 };
-#define PRESET_COUNT 6
+static int PRESET_COUNT = 6;
+
+static void load_bookmarks(void) {
+    SceUID fd = sceIoOpen("ms0:/SDR/bookmarks.cfg", PSP_O_RDONLY, 0);
+    if (fd < 0) return;
+    char buf[512]; int r = sceIoRead(fd, buf, sizeof(buf) - 1); sceIoClose(fd);
+    if (r <= 0) return;
+    buf[r] = 0;
+    char *line = strtok(buf, "\r\n");
+    while (line && PRESET_COUNT < 12) {
+        unsigned long long fq = 0; int md = 0; char lbl[18] = {0};
+        if (sscanf(line, "%llu;%d;%16[^\r\n]", &fq, &md, lbl) == 3 && fq > 100000ULL) {
+            strncpy(PRESETS[PRESET_COUNT].label, lbl, 16);
+            PRESETS[PRESET_COUNT].freq = (uint64_t)fq;
+            PRESETS[PRESET_COUNT].mode = (DemodMode)(md % DEMOD_COUNT);
+            PRESET_COUNT++;
+        }
+        line = strtok(NULL, "\r\n");
+    }
+}
+
+static void add_bookmark(uint64_t freq_hz, DemodMode mode) {
+    if (PRESET_COUNT >= 12) PRESET_COUNT = 6; /* User-Slots rotieren */
+    snprintf(PRESETS[PRESET_COUNT].label, 17, "%u.%01u BM", (uint32_t)(freq_hz/1000000ULL), (uint32_t)((freq_hz%1000000ULL)/100000ULL));
+    PRESETS[PRESET_COUNT].freq = freq_hz;
+    PRESETS[PRESET_COUNT].mode = mode;
+    PRESET_COUNT++;
+    sceIoMkdir("ms0:/SDR", 0777);
+    SceUID fd = sceIoOpen("ms0:/SDR/bookmarks.cfg", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (fd >= 0) {
+        for (int i = 6; i < PRESET_COUNT; ++i) {
+            char row[64]; int n = snprintf(row, sizeof(row), "%llu;%d;%s\n", (unsigned long long)PRESETS[i].freq, (int)PRESETS[i].mode, PRESETS[i].label);
+            sceIoWrite(fd, row, n);
+        }
+        sceIoClose(fd);
+    }
+}
 
 static void rtl_tcp_send_cmd(int sock, uint8_t cmd, uint32_t param) {
     if (sock < 0) return;
@@ -387,6 +433,8 @@ int main(void) {
     int aud_ch = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, 512, PSP_AUDIO_FORMAT_MONO);
 
     load_saved_ip();
+    load_bookmarks();
+    int spec_zoom = 1;
     SdrDspState dsp; sdr_dsp_init(&dsp);
     for (int i = 0; i < FFT_SIZE; ++i) g_peak_hold[i] = -110.0f;
     int auto_seek = 0, cpu_mhz = 333;
@@ -402,6 +450,7 @@ int main(void) {
 
     SceCtrlData pad; uint32_t prev = 0; int hold = 0;
     while (!g_exit) {
+        sceCtrlSetSamplingCycle(0); sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
         sceCtrlPeekBufferPositive(&pad, 1);
         uint32_t pr = pad.Buttons & ~prev;
         uint32_t nav = pad.Buttons & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT);
@@ -417,9 +466,22 @@ int main(void) {
         if (pr & PSP_CTRL_DOWN)  { if (squelch_db > -110) squelch_db -= 5; }
         if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_TRIANGLE)) { for (int i = 0; i < FFT_SIZE; ++i) g_peak_hold[i] = -110.0f; }
         else if (pr & PSP_CTRL_TRIANGLE) mode = (DemodMode)((mode + 1) % DEMOD_COUNT);
-        if (pr & PSP_CTRL_SQUARE)   step_idx = (step_idx + 1) % 4;
+        if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_SQUARE)) {
+            g_wf_palette = (g_wf_palette + 1) % 3;
+            snprintf(net_status, sizeof(net_status), g_wf_palette == 0 ? "Palette: Klassik" : (g_wf_palette == 1 ? "Palette: Inferno" : "Palette: Matrix"));
+        } else if (pr & PSP_CTRL_SQUARE) step_idx = (step_idx + 1) % 4;
+        /* Analog-Stick Fein-Tuning (X) & Spektrum-Zoom (Y) */
+        int ax = (int)pad.Lx - 128, ay = (int)pad.Ly - 128;
+        if (ax > 36)  { freq_hz += (uint64_t)((ax - 36) * 250); freq_changed = 1; }
+        if (ax < -36 && freq_hz > 200000ULL) { freq_hz -= (uint64_t)((-ax - 36) * 250); freq_changed = 1; }
+        if (ay < -50) spec_zoom = 2;
+        else if (ay > 50) spec_zoom = 1;
 
-        if (pr & PSP_CTRL_CROSS) {
+        if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_CROSS)) {
+            add_bookmark(freq_hz, mode);
+            preset_idx = PRESET_COUNT - 1;
+            snprintf(net_status, sizeof(net_status), "Bookmark gespeichert!");
+        } else if (pr & PSP_CTRL_CROSS) {
             preset_idx = (preset_idx + 1) % PRESET_COUNT;
             freq_hz = PRESETS[preset_idx].freq; mode = PRESETS[preset_idx].mode; freq_changed = 1;
         }
@@ -492,14 +554,14 @@ int main(void) {
 
         g_wf_head = (g_wf_head > 0) ? (g_wf_head - 1) : (WF_H - 1);
         for (int x = 0; x < WF_W; ++x) {
-            uint32_t c = waterfall_color(spec_db[(x * FFT_SIZE) / WF_W]);
+            uint32_t c = waterfall_color(spec_db[((FFT_SIZE/2) + (((x - WF_W/2) * (FFT_SIZE / spec_zoom)) / WF_W))]);
             g_wf_ring[g_wf_head][x] = c;
             g_wf_ring[g_wf_head + WF_H][x] = c;
         }
 
         draw_rect(0, 0, 480, 272, 0xFF140D0A);
         draw_panel(4, 3, 472, 26, 0xFF281A12, 0xFF503828);
-        draw_text(12, 8, "SDR++ PSP-1000 v5.0", 0xFFF2C840);
+        draw_text(12, 8, "SDR++ PSP-1000 v6.0", 0xFFF2C840);
         draw_text(12, 18, g_cw_text, 0xFF88E8FF);
 
         char fstr[24]; snprintf(fstr, sizeof(fstr), "%4u.%03u MHz", (uint32_t)(freq_hz/1000000ULL), (uint32_t)((freq_hz%1000000ULL)/1000ULL));
@@ -513,11 +575,11 @@ int main(void) {
         draw_rect(7 + WF_W/2 - bw_px/2, 33, bw_px, 101, 0xFF3A2418);
 
         for (int x = 0; x < WF_W; ++x) {
-            int h = (int)(((spec_db[(x * FFT_SIZE) / WF_W] + 110.0f) / 110.0f) * 98.0f);
+            int h = (int)(((spec_db[((FFT_SIZE/2) + (((x - WF_W/2) * (FFT_SIZE / spec_zoom)) / WF_W))] + 110.0f) / 110.0f) * 98.0f);
             if (h < 1) h = 1; if (h > 99) h = 99;
             draw_rect(7 + x, 134 - h, 1, h, 0xFF8C481A);
             draw_rect(7 + x, 134 - h, 1, 2, 0xFFFFE448);
-            int ph = (int)(((g_peak_hold[(x * FFT_SIZE) / WF_W] + 110.0f) / 110.0f) * 98.0f);
+            int ph = (int)(((g_peak_hold[((FFT_SIZE/2) + (((x - WF_W/2) * (FFT_SIZE / spec_zoom)) / WF_W))] + 110.0f) / 110.0f) * 98.0f);
             if (ph > h + 1 && ph <= 99) draw_rect(7 + x, 134 - ph, 1, 1, 0xFFE8B81E);
         }
         draw_rect(7 + WF_W / 2, 33, 1, 101, 0xFF3838FF);
@@ -552,8 +614,10 @@ int main(void) {
 
         draw_panel(344, 149, 132, 102, 0xFF221610, 0xFF4A3426);
         draw_text(350, 154, "BANDPLAN [X]", 0xFFF2C840);
-        for (int p = 0; p < PRESET_COUNT; ++p) {
-            int py = 167 + p * 13;
+        int bp_start = (preset_idx >= 6) ? (preset_idx - 5) : 0;
+        for (int r = 0; r < 6 && (bp_start + r) < PRESET_COUNT; ++r) {
+            int p = bp_start + r;
+            int py = 167 + r * 13;
             if (p == preset_idx) draw_rect(348, py - 1, 124, 11, 0xFF4E3422);
             draw_text(352, py, PRESETS[p].label, (p == preset_idx) ? 0xFF55FF55 : 0xFFCCCCCC);
         }
