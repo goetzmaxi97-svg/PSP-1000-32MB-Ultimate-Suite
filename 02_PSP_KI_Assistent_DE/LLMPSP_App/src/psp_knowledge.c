@@ -1,7 +1,10 @@
 #include "psp_knowledge.h"
 #include <pspiofilemgr.h>
+#include <psppower.h>
+#include <psprtc.h>
 #include <ctype.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 typedef struct __attribute__((packed)) {
@@ -10,7 +13,7 @@ typedef struct __attribute__((packed)) {
     unsigned int length;
 } KnowledgeEntry;
 
-#define MAX_WDB_CACHE 160
+#define MAX_WDB_CACHE 2400
 static KnowledgeEntry wdb_cache[MAX_WDB_CACHE];
 static unsigned int wdb_count = 0;
 static SceUID wdb_fd = -1;
@@ -20,12 +23,13 @@ static void ensure_wdb_index(void) {
     if (wdb_init_done) return;
     wdb_init_done = 1;
 
-    const char *paths[3] = {
+    const char *paths[4] = {
         "wissen.bin",
+        "ms0:/PSP/GAME/PSP-KI-Assistent-DE/wissen.bin",
         "ms0:/PSP/GAME/CAT_01_KI-Assistent/wissen.bin",
-        "ms0:/PSP/GAME/CAT_01_KI-Assistent/wissen.bin"
+        "ms0:/PSP/GAME/CAT_02_PSPKIAssistent/wissen.bin"
     };
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < 4; ++i) {
         wdb_fd = sceIoOpen(paths[i], PSP_O_RDONLY, 0777);
         if (wdb_fd >= 0) break;
     }
@@ -65,23 +69,67 @@ static void to_lower_ascii(const char *in, char *out, size_t max_len) {
     out[o] = '\0';
 }
 
+/* Live-Hardware-Telemetrie & Physik-/Frequenz-Rechner direkt im Offline-Chat */
+static int try_live_system_or_math(const char *q_norm, char *out, size_t max_len) {
+    if (strstr(q_norm, "akku") || strstr(q_norm, "batterie") || strstr(q_norm, "spannung") || strstr(q_norm, "temperatur")) {
+        int pct = scePowerGetBatteryLifePercent();
+        int mv  = scePowerGetBatteryVolt();
+        int tmp = scePowerGetBatteryTemp();
+        int chg = scePowerIsBatteryCharging();
+        snprintf(out, max_len, "PSP-Akku Live-Status: %d%% Ladung | %d mV Spannung | %d Grad C | Status: %s.",
+                 pct, mv, tmp, chg ? "Wird geladen" : "Akkubetrieb");
+        return 1;
+    }
+    if (strstr(q_norm, "takt") || strstr(q_norm, "cpu") || strstr(q_norm, "mhz") && strstr(q_norm, "psp")) {
+        int cpu = scePowerGetCpuClockFrequency();
+        int bus = scePowerGetBusClockFrequency();
+        snprintf(out, max_len, "PSP-1000 Systemtakt: CPU %d MHz | BUS %d MHz | Wissensbank: %u Eintraege aktiv.",
+                 cpu, bus, wdb_count);
+        return 1;
+    }
+    if (strstr(q_norm, "uhrzeit") || strstr(q_norm, "wie spaet") || strstr(q_norm, "datum")) {
+        ScePspDateTime t;
+        if (sceRtcGetCurrentClock(&t, 0) == 0) {
+            snprintf(out, max_len, "Aktuelle PSP-Systemzeit: %02d:%02d:%02d Uhr am %02d.%02d.%04d.",
+                     t.hour, t.minute, t.seconds, t.day, t.month, t.year);
+            return 1;
+        }
+    }
+    if (strstr(q_norm, "wellenlaenge") && strstr(q_norm, "mhz")) {
+        const char *p = q_norm;
+        while (*p && !isdigit((unsigned char)*p)) p++;
+        if (*p) {
+            float mhz = strtof(p, NULL);
+            if (mhz > 0.1f) {
+                float lam = 299.792458f / mhz;
+                snprintf(out, max_len, "Bei %.3f MHz betraegt die Wellenlaenge Lambda = %.3f Meter (Halbwellendipol: %.3f m).",
+                         mhz, lam, lam * 0.5f);
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
 static int search_wissen_bin(const char *query, char *out, size_t max_len, int min_score) {
     if (!query || !query[0] || !out || max_len < 16) return 0;
     ensure_wdb_index();
-    if (wdb_fd < 0 || wdb_count == 0) return 0;
 
     char q_norm[256];
     to_lower_ascii(query, q_norm, sizeof(q_norm));
 
-    char q_words[12][24];
+    if (try_live_system_or_math(q_norm, out, max_len)) return 1;
+    if (wdb_fd < 0 || wdb_count == 0) return 0;
+
+    char q_words[14][24];
     int q_count = 0;
     size_t wi = 0;
     for (size_t i = 0; ; ++i) {
         unsigned char c = (unsigned char)q_norm[i];
         if (isalnum(c)) {
-            if (wi + 1 < 24 && q_count < 12) q_words[q_count][wi++] = (char)c;
+            if (wi + 1 < 24 && q_count < 14) q_words[q_count][wi++] = (char)c;
         } else {
-            if (wi >= 3 && q_count < 12) {
+            if (wi >= 3 && q_count < 14) {
                 q_words[q_count][wi] = '\0';
                 if (strcmp(q_words[q_count], "was") != 0 &&
                     strcmp(q_words[q_count], "wie") != 0 &&
@@ -89,13 +137,12 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
                     strcmp(q_words[q_count], "die") != 0 &&
                     strcmp(q_words[q_count], "das") != 0 &&
                     strcmp(q_words[q_count], "ist") != 0 &&
+                    strcmp(q_words[q_count], "sind") != 0 &&
                     strcmp(q_words[q_count], "und") != 0 &&
                     strcmp(q_words[q_count], "ein") != 0 &&
                     strcmp(q_words[q_count], "eine") != 0 &&
-                    strcmp(q_words[q_count], "schnell") != 0 &&
-                    strcmp(q_words[q_count], "wichtig") != 0 &&
                     strcmp(q_words[q_count], "warum") != 0 &&
-                    strcmp(q_words[q_count], "wofuer") != 0) {
+                    strcmp(q_words[q_count], "erklaere") != 0) {
                     q_count++;
                 }
             }
@@ -111,18 +158,30 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
 
     for (unsigned int idx = 0; idx < wdb_count; ++idx) {
         int score = 0;
+        int matched_words = 0;
         for (int w = 0; w < q_count; ++w) {
             if (strcmp(q_words[w], "rechne") == 0 || strcmp(q_words[w], "berechne") == 0) continue;
+            size_t wl = strlen(q_words[w]);
             const char *hit = strstr(wdb_cache[idx].keys, q_words[w]);
             if (hit != NULL) {
-                size_t wl = strlen(q_words[w]);
                 int left_ok = (hit == wdb_cache[idx].keys) || !isalnum((unsigned char)hit[-1]);
                 int right_ok = !isalnum((unsigned char)hit[wl]);
-                if (left_ok && right_ok) score += (int)wl + 2;
-                else if (wl >= 5) score += (int)wl;
+                if (left_ok && right_ok) score += (int)wl + 4;
+                else if (wl >= 4) score += (int)wl + 1;
+                matched_words++;
+            } else if (wl >= 6) {
+                /* Deutscher Wortstamm-Abgleich (erste 5 Zeichen, z.B. Frequenzen -> Frequenz) */
+                char stem[8];
+                memcpy(stem, q_words[w], 5);
+                stem[5] = '\0';
+                if (strstr(wdb_cache[idx].keys, stem) != NULL) {
+                    score += 4;
+                    matched_words++;
+                }
             }
         }
-        if (score >= best_score) {
+        if (matched_words >= 2) score += matched_words * 3;
+        if (score > best_score) {
             best_score = score;
             best_idx = (int)idx;
         }
