@@ -1,5 +1,6 @@
 #include <pspkernel.h>
 #include <pspdisplay.h>
+#include <pspgu.h>
 #include <pspctrl.h>
 #include <pspaudio.h>
 #include <psppower.h>
@@ -20,15 +21,33 @@
 #include <math.h>
 #include "sdr_dsp.h"
 
-PSP_MODULE_INFO("SDRPlusPlus_PSP", 0, 2, 0);
+PSP_MODULE_INFO("SDRPlusPlus_PSP", 0, 3, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 static volatile int g_exit = 0;
 static int exit_cb(int a, int b, void *c) { (void)a; (void)b; (void)c; g_exit = 1; return 0; }
 static int cb_thread(SceSize a, void *p) { (void)a; (void)p; int id = sceKernelCreateCallback("ExitCB", exit_cb, NULL); sceKernelRegisterExitCallback(id); sceKernelSleepThreadCB(); return 0; }
 
+/* Graphics Engine (GE) Command List & Hardware Double-Buffering */
+static unsigned int __attribute__((aligned(16))) g_gu_list[16384];
 static int g_buf_idx = 1;
 static uint32_t *g_draw_buf = (uint32_t *)0x44088000;
+
+static void init_ge_hardware(void) {
+    sceGuInit();
+    sceGuStart(GU_DIRECT, g_gu_list);
+    sceGuDrawBuffer(GU_PSM_8888, (void *)0x88000, 512);
+    sceGuDispBuffer(480, 272, (void *)0x0, 512);
+    sceGuOffset(2048 - 240, 2048 - 136);
+    sceGuViewport(2048, 2048, 480, 272);
+    sceGuScissor(0, 0, 480, 272);
+    sceGuEnable(GU_SCISSOR_TEST);
+    sceGuFinish();
+    sceGuSync(0, 0);
+    sceDisplayWaitVblankStart();
+    sceGuDisplay(GU_TRUE);
+}
+
 static void flip_screen(void) {
     sceKernelDcacheWritebackInvalidateAll();
     sceDisplayWaitVblankStart();
@@ -99,10 +118,20 @@ static uint32_t waterfall_color(float db) {
     return 0xFF000000u | ((uint32_t)b << 16) | ((uint32_t)g << 8) | (uint32_t)r;
 }
 
+/* 512px breiter Wasserfall-Ringpuffer fuer 1-Klick Graphics-Engine (GE) DMA-Blit */
 #define WF_W 340
 #define WF_H 106
-static uint32_t g_wf_hist[WF_H][WF_W];
-static int g_wf_head = 0;
+static uint32_t __attribute__((aligned(16))) g_wf_ring[WF_H * 2][512];
+static int g_wf_head = WF_H;
+
+static void ge_blit_waterfall(void) {
+    void *dst_phys = (void *)(((uint32_t)g_draw_buf & ~0x40000000u) + (148 * 512 + 6) * 4);
+    sceKernelDcacheWritebackRange(&g_wf_ring[g_wf_head][0], WF_H * 512 * 4);
+    sceGuStart(GU_DIRECT, g_gu_list);
+    sceGuCopyImage(GU_PSM_8888, 0, 0, WF_W, WF_H, 512, &g_wf_ring[g_wf_head][0], 0, 0, 512, dst_phys);
+    sceGuFinish();
+    sceGuSync(0, 0);
+}
 
 typedef struct { const char *label; uint64_t freq; DemodMode mode; } SdrPreset;
 static const SdrPreset PRESETS[6] = {
@@ -122,7 +151,7 @@ static void rtl_tcp_send_cmd(int sock, uint8_t cmd, uint32_t param) {
 }
 
 static int rtl_tcp_connect_lan(char *status_out, int out_sz) {
-    if (sceWlanGetSwitchState() != 1) { snprintf(status_out, out_sz, "WLAN-Schalter AUS -> Sim aktiv"); return -1; }
+    if (sceWlanGetSwitchState() != 1) { snprintf(status_out, out_sz, "WLAN-Schalter AUS -> Sim"); return -1; }
     static int net_ok = 0;
     static char my_ip[32] = "192.168.178.50";
     if (!net_ok) {
@@ -141,7 +170,7 @@ static int rtl_tcp_connect_lan(char *status_out, int out_sz) {
             sceKernelDelayThread(200000);
         }
     }
-    if (!net_ok) { snprintf(status_out, out_sz, "WLAN Timeout -> Sim aktiv"); return -1; }
+    if (!net_ok) { snprintf(status_out, out_sz, "WLAN Timeout -> Sim"); return -1; }
     char prefix[24] = "192.168.178.";
     char *dot = strrchr(my_ip, '.');
     if (dot && (dot - my_ip) < 22) { memcpy(prefix, my_ip, (dot - my_ip) + 1); prefix[(dot - my_ip) + 1] = 0; }
@@ -168,7 +197,7 @@ static int rtl_tcp_connect_lan(char *status_out, int out_sz) {
         }
         close(s);
     }
-    snprintf(status_out, out_sz, "Kein rtl_tcp (:1234) im LAN -> Sim");
+    snprintf(status_out, out_sz, "Kein rtl_tcp (:1234) -> Sim");
     return -1;
 }
 
@@ -200,23 +229,24 @@ int main(void) {
     int thid = sceKernelCreateThread("cb_thread", cb_thread, 0x11, 0xFA0, 0, NULL);
     if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
 
-    sceDisplaySetMode(0, 480, 272);
-    sceDisplaySetFrameBuf((void *)0x04000000, 512, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
+    /* Alle PSP-1000 Chips initialisieren: IrDA-Port, Graphics Engine (GE) & Audio-DSP */
+    sceUtilityLoadModule(PSP_MODULE_IRDA);
+    SceUID irda_fd = sceIoOpen("irda0:", PSP_O_WRONLY, 0);
+    init_ge_hardware();
     int aud_ch = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, 512, PSP_AUDIO_FORMAT_MONO);
 
     SdrDspState dsp; sdr_dsp_init(&dsp);
-    int preset_idx = 0;
+    int preset_idx = 0, squelch_db = -85, step_idx = 2, rtl_sock = -1, frame = 0, irda_out = 0;
     uint64_t freq_hz = PRESETS[0].freq;
     DemodMode mode = PRESETS[0].mode;
-    int squelch_db = -85, step_idx = 2, rtl_sock = -1, frame = 0;
-    SceUID rec_fd = -1;
+    SceUID rec_fd = -1, play_fd = -1;
     uint32_t rec_kb = 0;
     const uint64_t steps[4] = { 1000ULL, 10000ULL, 100000ULL, 1000000ULL };
     const char *step_lbl[4] = { "1 kHz", "10 kHz", "100 kHz", "1 MHz" };
-    char net_status[48] = "Interner SDR-Empfaenger";
+    char net_status[48] = "Chip-Sync: VFPU+GE+Audio+IrDA";
 
     uint8_t iq_buf[512 * 2]; int16_t pcm_buf[512]; float spec_db[FFT_SIZE]; float phase_acc = 0.0f;
-    for (int y = 0; y < WF_H; ++y) for (int x = 0; x < WF_W; ++x) g_wf_hist[y][x] = 0xFF1E0804u;
+    for (int y = 0; y < WF_H * 2; ++y) for (int x = 0; x < 512; ++x) g_wf_ring[y][x] = 0xFF1E0804u;
 
     SceCtrlData pad; uint32_t prev = 0; int hold = 0;
     while (!g_exit) {
@@ -236,21 +266,28 @@ int main(void) {
 
         if (pr & PSP_CTRL_CROSS) {
             preset_idx = (preset_idx + 1) % PRESET_COUNT;
-            freq_hz = PRESETS[preset_idx].freq;
-            mode = PRESETS[preset_idx].mode;
-            freq_changed = 1;
+            freq_hz = PRESETS[preset_idx].freq; mode = PRESETS[preset_idx].mode; freq_changed = 1;
+        }
+        if (pr & PSP_CTRL_LTRIGGER) {
+            irda_out ^= 1;
+            snprintf(net_status, sizeof(net_status), irda_out ? "IrDA Telemetrie-TX AKTIV" : "IrDA Telemetrie-TX AUS");
         }
         if (pr & PSP_CTRL_RTRIGGER) {
             if (rec_fd < 0) {
                 sceIoMkdir("ms0:/SDR", 0777);
-                char rpath[64];
-                snprintf(rpath, sizeof(rpath), "ms0:/SDR/rec_%uMHz.iq", (uint32_t)(freq_hz / 1000000ULL));
-                rec_fd = sceIoOpen(rpath, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
-                rec_kb = 0;
+                char rpath[64]; snprintf(rpath, sizeof(rpath), "ms0:/SDR/rec_%uMHz.iq", (uint32_t)(freq_hz / 1000000ULL));
+                rec_fd = sceIoOpen(rpath, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777); rec_kb = 0;
             } else { sceIoClose(rec_fd); rec_fd = -1; }
         }
+        if (pr & PSP_CTRL_CIRCLE) {
+            if (play_fd < 0) {
+                char ppath[64]; snprintf(ppath, sizeof(ppath), "ms0:/SDR/rec_%uMHz.iq", (uint32_t)(freq_hz / 1000000ULL));
+                play_fd = sceIoOpen(ppath, PSP_O_RDONLY, 0);
+                snprintf(net_status, sizeof(net_status), (play_fd >= 0) ? "Spiele I/Q-Datei ab..." : "Keine .iq-Datei fuer MHz");
+            } else { sceIoClose(play_fd); play_fd = -1; snprintf(net_status, sizeof(net_status), "I/Q-Wiedergabe gestoppt"); }
+        }
         if (pr & PSP_CTRL_SELECT) {
-            if (rtl_sock >= 0) { close(rtl_sock); rtl_sock = -1; snprintf(net_status, sizeof(net_status), "Interner SDR-Empfaenger"); }
+            if (rtl_sock >= 0) { close(rtl_sock); rtl_sock = -1; snprintf(net_status, sizeof(net_status), "Chip-Sync: VFPU+GE+Audio+IrDA"); }
             else {
                 draw_rect(0, 256, 480, 16, 0xFF2B1C14);
                 draw_text(8, 260, "Scanne WLAN nach rtl_tcp-Server (Port 1234)...", 0xFF55FF55);
@@ -261,29 +298,38 @@ int main(void) {
         }
         if (freq_changed && rtl_sock >= 0) rtl_tcp_send_cmd(rtl_sock, 0x01, (uint32_t)freq_hz);
 
-        int got_net = 0;
-        if (rtl_sock >= 0) {
-            int r = recv(rtl_sock, iq_buf, sizeof(iq_buf), MSG_DONTWAIT);
-            if (r == sizeof(iq_buf)) got_net = 1;
+        int got_src = 0;
+        if (rtl_sock >= 0 && recv(rtl_sock, iq_buf, sizeof(iq_buf), MSG_DONTWAIT) == sizeof(iq_buf)) got_src = 1;
+        else if (play_fd >= 0) {
+            if (sceIoRead(play_fd, iq_buf, sizeof(iq_buf)) == sizeof(iq_buf)) got_src = 1;
+            else sceIoLseek32(play_fd, 0, PSP_SEEK_SET);
         }
-        if (!got_net) generate_sim_iq(iq_buf, 512, freq_hz, &phase_acc, frame);
+        if (!got_src) generate_sim_iq(iq_buf, 512, freq_hz, &phase_acc, frame);
         if (rec_fd >= 0) { sceIoWrite(rec_fd, iq_buf, sizeof(iq_buf)); rec_kb++; }
 
         int peak_db = sdr_demodulate_u8(&dsp, iq_buf, 512, mode, squelch_db, spec_db, pcm_buf);
         if (aud_ch >= 0) sceAudioOutputPanned(aud_ch, PSP_AUDIO_VOLUME_MAX, PSP_AUDIO_VOLUME_MAX, pcm_buf);
 
-        for (int x = 0; x < WF_W; ++x) g_wf_hist[g_wf_head][x] = waterfall_color(spec_db[(x * FFT_SIZE) / WF_W]);
-        g_wf_head = (g_wf_head + WF_H - 1) % WF_H;
+        /* IrDA-Diode mit S-Meter-Telemetrie ansteuern, wenn aktiv & Signal offen */
+        if (irda_out && irda_fd >= 0 && peak_db >= squelch_db) {
+            uint8_t ir_pkt[4] = { 0xA5, (uint8_t)(freq_hz / 1000000ULL), (uint8_t)(peak_db + 128), (uint8_t)mode };
+            sceIoWrite(irda_fd, ir_pkt, 4);
+        }
+
+        /* Ringpuffer doppelt beschreiben fuer unterbrechungsfreien GE-DMA-Blit */
+        g_wf_head = (g_wf_head > 0) ? (g_wf_head - 1) : (WF_H - 1);
+        for (int x = 0; x < WF_W; ++x) {
+            uint32_t c = waterfall_color(spec_db[(x * FFT_SIZE) / WF_W]);
+            g_wf_ring[g_wf_head][x] = c;
+            g_wf_ring[g_wf_head + WF_H][x] = c;
+        }
 
         draw_rect(0, 0, 480, 272, 0xFF1A120E);
         draw_rect(0, 0, 480, 26, 0xFF2B1C14);
-        draw_text(10, 9, "SDR++ PSP-1000 v2.0 (32MB VFPU)", 0xFFF2C840);
-        if (rec_fd >= 0) {
-            char rec_s[24]; snprintf(rec_s, sizeof(rec_s), "[REC %uKB]", rec_kb);
-            draw_text(255, 9, rec_s, 0xFF3333FF);
-        }
+        draw_text(8, 9, "SDR++ PSP-1000 v3.0 [VFPU|GE|IR|WLAN]", 0xFFF2C840);
+        if (rec_fd >= 0) { char rs[24]; snprintf(rs, sizeof(rs), "[REC %uKB]", rec_kb); draw_text(276, 9, rs, 0xFF3333FF); }
         char fstr[32]; snprintf(fstr, sizeof(fstr), "%4u.%03u MHz", (uint32_t)(freq_hz/1000000ULL), (uint32_t)((freq_hz%1000000ULL)/1000ULL));
-        draw_text(350, 9, fstr, 0xFF55FF55);
+        draw_text(358, 9, fstr, 0xFF55FF55);
 
         draw_rect(6, 30, WF_W, 114, 0xFF120B08);
         for (int gx = 6; gx <= 6 + WF_W; gx += 68) draw_rect(gx, 30, 1, 114, 0xFF2E201A);
@@ -296,8 +342,8 @@ int main(void) {
         }
         draw_rect(6 + WF_W / 2, 30, 1, 114, 0xFF3333FF);
 
-        for (int row = 0; row < WF_H; ++row)
-            memcpy(g_draw_buf + (148 + row) * 512 + 6, g_wf_hist[(g_wf_head + row) % WF_H], WF_W * sizeof(uint32_t));
+        /* Hardware-GE-Blit fuer den Wasserfall */
+        ge_blit_waterfall();
 
         draw_rect(352, 30, 122, 224, 0xFF241812);
         draw_text(358, 36, "RADIO / DEMOD", 0xFFF2C840);
@@ -319,15 +365,18 @@ int main(void) {
         }
 
         draw_rect(0, 256, 480, 16, 0xFF2B1C14);
-        char foot[80]; snprintf(foot, sizeof(foot), "[X]Band [/\\]Mod [[]Step [R]Rec [SEL]LAN | %s", net_status);
+        char foot[80]; snprintf(foot, sizeof(foot), "[X]Band [L]IrDA [R]Rec [O]Play [SEL]LAN | %s", net_status);
         draw_text(6, 260, foot, 0xFFCCCCCC);
 
         flip_screen();
         frame++;
     }
+    if (irda_fd >= 0) sceIoClose(irda_fd);
     if (rec_fd >= 0) sceIoClose(rec_fd);
+    if (play_fd >= 0) sceIoClose(play_fd);
     if (rtl_sock >= 0) close(rtl_sock);
     if (aud_ch >= 0) sceAudioChRelease(aud_ch);
+    sceGuTerm();
     sceKernelExitGame();
     return 0;
 }

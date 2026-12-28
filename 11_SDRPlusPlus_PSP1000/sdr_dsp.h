@@ -6,20 +6,51 @@
 #ifndef M_PI
 #define M_PI 3.14159265358979323846f
 #endif
+
 typedef enum { DEMOD_WFM=0, DEMOD_NFM, DEMOD_AM, DEMOD_USB, DEMOD_LSB, DEMOD_CW, DEMOD_COUNT } DemodMode;
 static const char *DEMOD_NAMES[DEMOD_COUNT] = { "WFM (UKW)", "NFM (Funk)", "AM (Flug/MW)", "USB (SSB)", "LSB (SSB)", "CW (Morse)" };
 static const int DEMOD_BW_HZ[DEMOD_COUNT] = { 180000, 12500, 10000, 2800, 2800, 600 };
+
 #define FFT_SIZE 256
+
 typedef struct {
-    float cos_tbl[FFT_SIZE/2], sin_tbl[FFT_SIZE/2], win[FFT_SIZE];
+    float cos_tbl[FFT_SIZE/2] __attribute__((aligned(16)));
+    float sin_tbl[FFT_SIZE/2] __attribute__((aligned(16)));
+    float win[FFT_SIZE] __attribute__((aligned(16)));
     float prev_i, prev_q, dc_i, dc_q, agc_gain, deemph_state, bfo_phase;
 } SdrDspState;
 
+/* VFPU-Vektor-Multiplikation (4 Floats parallel auf der Sony Allerex VFPU) */
+static inline void vfpu_mul4(float *dst, const float *a, const float *b) {
+    __asm__ volatile (
+        "lv.q   C000, 0(%1)\n"
+        "lv.q   C010, 0(%2)\n"
+        "vmul.q C020, C000, C010\n"
+        "sv.q   C020, 0(%0)\n"
+        : : "r"(dst), "r"(a), "r"(b) : "memory"
+    );
+}
+
+/* VFPU-Betragsquadrat (re^2 + im^2 fuer 4 FFT-Bins gleichzeitig) */
+static inline void vfpu_mag2_4(float *dst, const float *re, const float *im) {
+    __asm__ volatile (
+        "lv.q   C000, 0(%1)\n"
+        "lv.q   C010, 0(%2)\n"
+        "vmul.q C000, C000, C000\n"
+        "vmul.q C010, C010, C010\n"
+        "vadd.q C020, C000, C010\n"
+        "sv.q   C020, 0(%0)\n"
+        : : "r"(dst), "r"(re), "r"(im) : "memory"
+    );
+}
+
 static void sdr_dsp_init(SdrDspState *st) {
-    memset(st, 0, sizeof(*st)); st->agc_gain = 1.0f;
+    memset(st, 0, sizeof(*st));
+    st->agc_gain = 1.0f;
     for (int i = 0; i < FFT_SIZE/2; ++i) {
         float a = -2.0f * M_PI * (float)i / (float)FFT_SIZE;
-        st->cos_tbl[i] = cosf(a); st->sin_tbl[i] = sinf(a);
+        st->cos_tbl[i] = cosf(a);
+        st->sin_tbl[i] = sinf(a);
     }
     for (int i = 0; i < FFT_SIZE; ++i) {
         float a = 2.0f * M_PI * (float)i / (float)(FFT_SIZE - 1);
@@ -47,32 +78,53 @@ static void sdr_fft256(SdrDspState *st, float *re, float *im) {
 }
 
 static int sdr_demodulate_u8(SdrDspState *st, const uint8_t *iq, int num_pairs, DemodMode mode, int squelch_db, float *spec_db_out, int16_t *pcm_out) {
-    float re[FFT_SIZE], im[FFT_SIZE];
+    float re[FFT_SIZE] __attribute__((aligned(16)));
+    float im[FFT_SIZE] __attribute__((aligned(16)));
+    float mag2[FFT_SIZE] __attribute__((aligned(16)));
     int fft_n = (num_pairs < FFT_SIZE) ? num_pairs : FFT_SIZE;
+
     for (int i = 0; i < fft_n; ++i) {
-        re[i] = (((float)iq[i*2] - 127.5f) / 128.0f) * st->win[i];
-        im[i] = (((float)iq[i*2+1] - 127.5f) / 128.0f) * st->win[i];
+        re[i] = ((float)iq[i*2] - 127.5f) * (1.0f / 128.0f);
+        im[i] = ((float)iq[i*2+1] - 127.5f) * (1.0f / 128.0f);
     }
     for (int i = fft_n; i < FFT_SIZE; ++i) { re[i] = 0.0f; im[i] = 0.0f; }
+
+    /* VFPU 4x-Vektorfensterung (Blackman-Harris) */
+    for (int i = 0; i < FFT_SIZE; i += 4) {
+        vfpu_mul4(&re[i], &re[i], &st->win[i]);
+        vfpu_mul4(&im[i], &im[i], &st->win[i]);
+    }
+
     sdr_fft256(st, re, im);
+
+    /* VFPU 4x-Vektor-Leistungsspektrum (re^2 + im^2) */
+    for (int i = 0; i < FFT_SIZE; i += 4) {
+        vfpu_mag2_4(&mag2[i], &re[i], &im[i]);
+    }
+
     float peak_db = -120.0f;
     for (int b = 0; b < FFT_SIZE; ++b) {
         int sb = (b + FFT_SIZE/2) & (FFT_SIZE - 1);
-        float db = 10.0f * log10f(re[sb]*re[sb] + im[sb]*im[sb] + 1e-12f) - 24.0f;
+        float db = 10.0f * log10f(mag2[sb] + 1e-12f) - 24.0f;
         if (db < -110.0f) db = -110.0f; if (db > 0.0f) db = 0.0f;
-        spec_db_out[b] = db; if (db > peak_db) peak_db = db;
+        spec_db_out[b] = db;
+        if (db > peak_db) peak_db = db;
     }
+
     int muted = (peak_db < (float)squelch_db);
     for (int i = 0; i < num_pairs; ++i) {
-        float fi = ((float)iq[i*2] - 127.5f) / 128.0f, fq = ((float)iq[i*2+1] - 127.5f) / 128.0f;
-        st->dc_i = 0.995f*st->dc_i + 0.005f*fi; st->dc_q = 0.995f*st->dc_q + 0.005f*fq;
+        float fi = ((float)iq[i*2] - 127.5f) * (1.0f / 128.0f);
+        float fq = ((float)iq[i*2+1] - 127.5f) * (1.0f / 128.0f);
+        st->dc_i = 0.995f*st->dc_i + 0.005f*fi;
+        st->dc_q = 0.995f*st->dc_q + 0.005f*fq;
         fi -= st->dc_i; fq -= st->dc_q;
         float smp = 0.0f;
         if (!muted) {
             if (mode == DEMOD_WFM || mode == DEMOD_NFM) {
                 float dot = fi*st->prev_i + fq*st->prev_q, crs = fq*st->prev_i - fi*st->prev_q;
                 smp = atan2f(crs, dot + 1e-9f) * (mode == DEMOD_WFM ? 0.32f : 0.65f);
-                st->deemph_state = st->deemph_state*0.75f + smp*0.25f; smp = st->deemph_state;
+                st->deemph_state = st->deemph_state*0.75f + smp*0.25f;
+                smp = st->deemph_state;
             } else if (mode == DEMOD_AM) {
                 float env = sqrtf(fi*fi + fq*fq);
                 st->agc_gain = st->agc_gain*0.99f + (0.35f / (env + 0.02f))*0.01f;
