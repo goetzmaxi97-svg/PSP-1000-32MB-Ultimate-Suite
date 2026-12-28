@@ -58,6 +58,18 @@ static const OfflinePlace G_DB_PLACES[] = {
     { "Welt",       "Dubai Burj Khalifa",        25.1972f, 55.2744f, 1.018f, 5 },
     { "Welt",       "Tokio / Shibuya",           35.6595f,139.7004f, 1.022f, 40 },
     { "Welt",       "Mount Fuji (3776 m)",       35.3606f,138.7274f, 1.022f, 3776 },
+    { "Oberbayern", "Trostberg an der Alz",      48.0275f, 12.5560f, 1.009f, 488 },
+    { "Oberbayern", "Passau Dreifluesseeck",     48.5735f, 13.4750f, 1.010f, 305 },
+    { "Oberbayern", "Schloss Neuschwanstein",    47.5576f, 10.7498f, 1.012f, 965 },
+    { "Alpen",      "Flughafen Salzburg (SZG)",  47.7933f, 13.0043f, 1.012f, 430 },
+    { "Alpen",      "Flughafen Innsbruck (INN)", 47.2602f, 11.3440f, 1.012f, 581 },
+    { "Alpen",      "Kitzbuehel / Hahnenkamm",  47.4464f, 12.3919f, 1.014f, 1712 },
+    { "Alpen",      "Achensee / Pertisau",       47.4410f, 11.7010f, 1.014f, 929 },
+    { "Alpen",      "Dachstein Gletscher",       47.4750f, 13.6055f, 1.015f, 2995 },
+    { "Europa",     "CERN Genf / Teilchenbeschl.",46.2330f, 6.0557f, 1.018f, 435 },
+    { "Europa",     "Kap Arkona / Ruegen",       54.6768f, 13.4375f, 1.018f, 45 },
+    { "Welt",       "Cape Canaveral / NASA",     28.3922f,-80.6077f, 1.020f, 3 },
+    { "Welt",       "ISS Bodenstation Kourou",    5.1673f,-52.6832f, 1.022f, 14 },
     { "Welt",       "Rio de Janeiro Cristo",    -22.9519f,-43.2105f, 1.022f, 710 },
     { "Welt",       "Sydney Opera House",       -33.8568f,151.2153f, 1.020f, 4 }
 };

@@ -121,7 +121,7 @@ static void xml_load_file(int idx) {
     if (idx >= g_xml_doc.file_count) idx = 0;
     g_xml_doc.cur_file = idx;
 
-    char path[96]; snprintf(path, sizeof(path), "ms0:/EARTH/%s", g_xml_doc.files[idx]);
+    char path[96]; snprintf(path, sizeof(path), "ms0:/EARTH/%.47s", g_xml_doc.files[idx]);
     SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0);
     if (fd < 0) return;
     static char buf[65536];

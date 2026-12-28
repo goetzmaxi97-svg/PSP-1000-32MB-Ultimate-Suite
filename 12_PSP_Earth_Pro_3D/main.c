@@ -20,7 +20,7 @@
 #include "earth_xml.h"
 #include "offline_db.h"
 
-PSP_MODULE_INFO("PSPEarthPro", 0, 26, 1);
+PSP_MODULE_INFO("PSPEarthPro", 0, 27, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #ifndef M_PI
@@ -59,7 +59,7 @@ static int g_vec_count = 0;
 static float g_gpx_lon[MAX_GPX_PTS];
 static float g_gpx_lat[MAX_GPX_PTS];
 static int g_gpx_count = 0;
-static char g_gpx_name[48] = "haiming_inn_runde.gpx";
+static char __attribute__((unused)) g_gpx_name[48] = "haiming_inn_runde.gpx";
 
 typedef struct { float u, v; uint32_t color; float x, y, z; } EarthVertex;
 typedef struct { uint32_t color; float x, y, z; } LineVertex;
@@ -88,6 +88,10 @@ static int g_cfg_camspeed  = 1; /* 0=Sanft, 1=Normal, 2=Schnell */
 static int g_cfg_tab       = 0; /* 0=Grafik, 1=Ebenen, 2=System */
 static int g_cfg_saved_msg = 0;
 static int g_flight_sim    = 0;
+static float g_flight_hdg  = 0.0f;   /* Kurs in Grad (0=Nord, 90=Ost, 180=Sued, 270=West) */
+static float g_flight_spd  = 320.0f; /* Geschwindigkeit in Knoten (kt) */
+static int g_sun_timelapse = 0;      /* 24h Sonnen-Zeitraffer Modus */
+static float g_aurora_time = 0.0f;
 
 static void save_settings_cfg(void) {
     SceUID fd = sceIoOpen("ms0:/EARTH/settings.cfg", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
@@ -738,6 +742,8 @@ int main(void) {
         g_tiles_loaded_tick = 0;
         g_cloud_drift += 0.00012f; if (g_cloud_drift > 1.0f) g_cloud_drift -= 1.0f;
         g_water_phase += 0.08f;
+        g_aurora_time += 0.045f;
+        if (g_sun_timelapse) { g_cfg_rtc = 0; sun_deg += 0.85f; if (sun_deg >= 360.0f) sun_deg -= 360.0f; rebuild_globe_mesh(sun_deg); }
         sceCtrlSetSamplingCycle(0); sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
         sceCtrlPeekBufferPositive(&pad, 1);
         uint32_t pr = pad.Buttons & ~prev; prev = pad.Buttons;
@@ -837,9 +843,31 @@ int main(void) {
             int ax = (int)pad.Lx - 128, ay = (int)pad.Ly - 128;
 
             if (g_flight_sim) {
-                cam_lat += 0.015f;
-                if (abs(ax) > 22) cam_lon += ((float)ax / 128.0f) * 0.035f;
-                if (abs(ay) > 22) { tilt_deg -= ((float)ay / 128.0f) * 0.8f; if (tilt_deg < 12.0f) tilt_deg = 12.0f; if (tilt_deg > 64.0f) tilt_deg = 64.0f; }
+                if (pr & PSP_CTRL_CIRCLE) { g_flight_sim = 0; tilt_deg = 0.0f; }
+                if (pad.Buttons & PSP_CTRL_RTRIGGER) { g_flight_spd += 6.0f; if (g_flight_spd > 950.0f) g_flight_spd = 950.0f; }
+                if (pad.Buttons & PSP_CTRL_LTRIGGER) { g_flight_spd -= 6.0f; if (g_flight_spd < 120.0f) g_flight_spd = 120.0f; }
+                if (abs(ax) > 20) {
+                    g_flight_hdg += ((float)ax / 128.0f) * 2.2f;
+                    if (g_flight_hdg < 0.0f) g_flight_hdg += 360.0f;
+                    if (g_flight_hdg >= 360.0f) g_flight_hdg -= 360.0f;
+                }
+                if (abs(ay) > 20) {
+                    cam_dist += ((float)ay / 128.0f) * 0.00045f;
+                    if (cam_dist < 1.0035f) cam_dist = 1.0035f;
+                    if (cam_dist > 1.25f) cam_dist = 1.25f;
+                    tilt_deg = 56.0f - (cam_dist - 1.0035f) * 140.0f;
+                    if (tilt_deg < 18.0f) tilt_deg = 18.0f;
+                }
+                float h_rad = g_flight_hdg * 0.01745329f;
+                float step = (g_flight_spd / 320.0f) * 0.012f;
+                float cos_lat = cosf(cam_lat * 0.01745329f);
+                if (cos_lat < 0.25f) cos_lat = 0.25f;
+                cam_lat += cosf(h_rad) * step;
+                cam_lon += (sinf(h_rad) * step) / cos_lat;
+                if (cam_lat > 85.0f) cam_lat = 85.0f;
+                if (cam_lat < -85.0f) cam_lat = -85.0f;
+                if (cam_lon > 180.0f) cam_lon -= 360.0f;
+                if (cam_lon < -180.0f) cam_lon += 360.0f;
             } else if (pad.Buttons & PSP_CTRL_LTRIGGER) {
                 if (pad.Buttons & PSP_CTRL_UP)    { tilt_deg += 1.4f; if (tilt_deg > 64.0f) tilt_deg = 64.0f; }
                 if (pad.Buttons & PSP_CTRL_DOWN)  { tilt_deg -= 1.4f; if (tilt_deg < 0.0f) tilt_deg = 0.0f; }
@@ -1051,6 +1079,34 @@ int main(void) {
             sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
             sceGuDisable(GU_BLEND);
             sceGuDisable(GU_TEXTURE_2D);
+        }
+
+        /* Pass A2: Polarlichter (Aurora Borealis & Australis auf der Nachtseite im Orbit) */
+        if (g_cfg_sun && g_cfg_atmo && cam_dist > 1.08f) {
+            sceGuEnable(GU_BLEND);
+            sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0x00FFFFFF);
+            for (int pole = 0; pole < 2; ++pole) {
+                float base_lat = (pole == 0) ? 67.5f : -68.5f;
+                LineVertex *av = (LineVertex *)sceGuGetMemory(66 * sizeof(LineVertex));
+                for (int s_i = 0; s_i <= 32; ++s_i) {
+                    float lon = -180.0f + (float)s_i * (360.0f / 32.0f);
+                    float wave = sinf(lon * 0.14f + g_aurora_time + (float)pole * 2.1f) * 2.2f;
+                    float lat0 = base_lat + wave - 1.8f;
+                    float lat1 = base_lat + wave + 2.6f;
+                    float nx, ny, nz;
+                    lonlat_to_xyz(lon, base_lat, 1.0f, &nx, &ny, &nz);
+                    float nd = nx*g_sun_vec[0] + ny*g_sun_vec[1] + nz*g_sun_vec[2];
+                    int aa = (nd < 0.02f) ? (int)((0.02f - nd) * 210.0f) : 0;
+                    if (aa > 135) aa = 135;
+                    av[s_i*2].color = ((uint32_t)aa << 24) | 0x0066FF44u;
+                    lonlat_to_xyz(lon, lat0, 1.0055f, &av[s_i*2].x, &av[s_i*2].y, &av[s_i*2].z);
+                    av[s_i*2+1].color = 0x00AAFF22u;
+                    lonlat_to_xyz(lon, lat1, 1.0125f, &av[s_i*2+1].x, &av[s_i*2+1].y, &av[s_i*2+1].z);
+                }
+                sceGumDrawArray(GU_TRIANGLE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 66, 0, av);
+            }
+            sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+            sceGuDisable(GU_BLEND);
         }
 
         /* Pass B: Parallax Wolken-Bodenschatten direkt auf der Erdoberflaeche */
@@ -1294,7 +1350,34 @@ int main(void) {
         }
 
         if (g_cfg_saved_msg > 0) g_cfg_saved_msg--;
-        if (ui_mode == 2) {
+        if (g_flight_sim && ui_mode == 0) {
+            /* Gruenes Cockpit-HUD (Kompass-Kurs, Geschwindigkeit, Hoehe & Kuenstlicher Horizont) */
+            uint32_t hud_g = 0xFF44FF66u;
+            int roll_off = (int)(((float)((int)pad.Lx - 128) / 128.0f) * 18.0f);
+            ui_rect(175, 136 - roll_off / 2, 48, 1, hud_g);
+            ui_rect(257, 136 + roll_off / 2, 48, 1, hud_g);
+            ui_rect(236, 136, 8, 1, 0xFF00E5FFu);
+            ui_rect(240, 132, 1, 9, 0xFF00E5FFu);
+
+            char hdg_s[28], spd_s[28], alt_s[28];
+            int alt_m = (int)((cam_dist - 1.0f) * 6371000.0f);
+            snprintf(hdg_s, sizeof(hdg_s), "HDG %03d DEG", (int)g_flight_hdg);
+            snprintf(spd_s, sizeof(spd_s), "SPD %d KT (%d KM/H)", (int)g_flight_spd, (int)(g_flight_spd * 1.852f));
+            snprintf(alt_s, sizeof(alt_s), "ALT %d M", alt_m);
+
+            ui_rect(196, 24, 88, 13, 0xAA08180Cu);
+            ui_text(204, 27, hdg_s, hud_g);
+            ui_rect(12, 128, 134, 14, 0xAA08180Cu);
+            ui_text(16, 131, spd_s, hud_g);
+            ui_rect(384, 128, 84, 14, 0xAA08180Cu);
+            ui_text(390, 131, alt_s, hud_g);
+            ui_text(132, 244, "[Stick] Kurs/Hoehe  [L/R] Schub  [O] Flug beenden", hud_g);
+        } else if (g_sun_timelapse && ui_mode == 0) {
+            ui_rect(156, 24, 168, 13, 0xBB141B26u);
+            ui_text(162, 27, "24H SONNEN-ZEITRAFFER [Vi-Eck]", 0xFF38BDF8u);
+        }
+
+                if (ui_mode == 2) {
             ui_panel(30, 26, 420, 212, 0xFF141B26, 0xFF4A90E2);
             ui_rect(31, 27, 418, 18, 0xFF224B82);
             ui_text(40, 32, "GOOGLE EARTH PRO 2026 - EINSTELLUNGEN", 0xFFFFFFFF);
