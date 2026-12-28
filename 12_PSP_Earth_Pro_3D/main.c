@@ -211,17 +211,17 @@ static void rebuild_globe_mesh(float sun_deg) {
                 } else {
                     float ndotl = nx * sx + ny * sy + nz * sz;
                     if (ndotl - 0.06f > 0.0f) {
-                        float lit = (0.42f + 0.58f * ndotl) * boost; if (lit - 1.0f > 0.0f) lit = 1.0f;
+                        float lit = (0.78f + 0.22f * ndotl) * boost; if (lit - 1.0f > 0.0f) lit = 1.0f;
                         uint8_t lv = (uint8_t)(lit * 255.0f);
                         q[k].color = 0xFF000000u | ((uint32_t)lv << 16) | ((uint32_t)lv << 8) | (uint32_t)lv;
                     } else if (ndotl + 0.15f > 0.0f) {
                         float t = (ndotl + 0.15f) / 0.21f;
-                        uint8_t cr = (uint8_t)((36.0f + t * 145.0f) * boost);
-                        uint8_t cg = (uint8_t)((28.0f + t * 92.0f) * boost);
-                        uint8_t cb = (uint8_t)((42.0f + t * 62.0f) * boost);
+                        uint8_t cr = (uint8_t)((118.0f + t * 110.0f) * boost);
+                        uint8_t cg = (uint8_t)((105.0f + t * 105.0f) * boost);
+                        uint8_t cb = (uint8_t)((115.0f + t * 95.0f) * boost);
                         q[k].color = 0xFF000000u | ((uint32_t)cb << 16) | ((uint32_t)cg << 8) | (uint32_t)cr;
                     } else {
-                        q[k].color = 0xFF281A14u;
+                        q[k].color = 0xFF7A685Eu;
                     }
                 }
             }
@@ -246,7 +246,7 @@ static void rebuild_globe_mesh(float sun_deg) {
                 float nx, ny, nz, rad = get_relief_r(lons[k], lats[k]) + 0.001f;
                 lonlat_to_xyz(lons[k], lats[k], 1.0f, &nx, &ny, &nz);
                 q[k].x = nx * rad; q[k].y = ny * rad; q[k].z = nz * rad;
-                q[k].u = us[k]; q[k].v = vs[k]; q[k].color = 0xFFFFFFFFu;
+                q[k].u = us[k]; q[k].v = vs[k]; q[k].color = g_cfg_sun ? 0xFFE8E4E0u : 0xFFFFFFFFu;
             }
             g_bayern_verts[bi]=q[0]; g_bayern_verts[bi+1]=q[2]; g_bayern_verts[bi+2]=q[1];
             g_bayern_verts[bi+3]=q[1]; g_bayern_verts[bi+4]=q[2]; g_bayern_verts[bi+5]=q[3];
@@ -468,8 +468,8 @@ int main(void) {
             }
         } else {
             /* Fluessige 60-FPS Globus-Steuerung (Analog-Stick + Steuerkreuz + X/O Zoom + L-Tilt/Sonne) */
-            float spd = (cam_dist - 1.015f) * 1.45f;
-            if (0.004f - spd > 0.0f) spd = 0.004f;
+            float spd = (cam_dist - 1.0002f) * 1.35f;
+            if (0.0008f - spd > 0.0f) spd = 0.0008f;
             int ax = (int)pad.Lx - 128, ay = (int)pad.Ly - 128;
 
             if (g_flight_sim) {
@@ -494,8 +494,8 @@ int main(void) {
             if (cam_lon - 180.0f > 0.0f) cam_lon -= 360.0f;
             if (-180.0f - cam_lon > 0.0f) cam_lon += 360.0f;
 
-            if (pad.Buttons & PSP_CTRL_CROSS)  { fly_active = 0; cam_dist -= 0.042f * (cam_dist - 1.015f); if (1.028f - cam_dist > 0.0f) cam_dist = 1.028f; }
-            if (pad.Buttons & PSP_CTRL_CIRCLE) { fly_active = 0; cam_dist += 0.042f * (cam_dist - 1.015f); if (cam_dist - 4.20f > 0.0f) cam_dist = 4.20f; }
+            if (pad.Buttons & PSP_CTRL_CROSS)  { fly_active = 0; cam_dist -= 0.045f * (cam_dist - 1.0002f); if (1.0006f - cam_dist > 0.0f) cam_dist = 1.0006f; }
+            if (pad.Buttons & PSP_CTRL_CIRCLE) { fly_active = 0; cam_dist += 0.045f * (cam_dist - 1.0002f); if (cam_dist - 4.20f > 0.0f) cam_dist = 4.20f; }
             if (pr & PSP_CTRL_TRIANGLE) { ui_mode = 3; place_cur = 0; }
             if (pr & PSP_CTRL_RTRIGGER) { g_cfg_sidebar ^= 1; }
         }
@@ -510,7 +510,7 @@ int main(void) {
         int vp_h = (ui_mode == 1) ? 240 : 256;
         sceGuViewport(2048 - 240 + vp_x + (vp_w / 2), 2048 - 136 + vp_y + (vp_h / 2), vp_w, vp_h);
         sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
-        sceGumPerspective(46.0f, (float)vp_w / (float)vp_h, 0.006f, 25.0f);
+        sceGumPerspective(46.0f, (float)vp_w / (float)vp_h, 0.0004f, 25.0f);
         sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
         ScePspFVector3 eye = { 0.0f, 0.0f, cam_dist }, at = { 0.0f, 0.0f, 0.0f }, up = { 0.0f, 1.0f, 0.0f };
         sceGumLookAt(&eye, &at, &up);
@@ -555,11 +555,13 @@ int main(void) {
             sceGuTexFilter(GU_LINEAR_MIPMAP_LINEAR, GU_LINEAR);
             sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, S_VCOUNT, 0, g_globe_verts);
 
-            if (g_has_bayern && g_bayern_m0 && 1.50f - cam_dist > 0.0f) {
+            if (g_has_bayern && g_bayern_m0 && 1.65f - cam_dist > 0.0f) {
+                sceGuDepthMask(GU_TRUE);
                 sceGuTexMode(GU_PSM_5650, 0, 0, 1);
                 sceGuTexImage(0, 512, 512, 512, g_bayern_m0);
                 sceGuTexFilter(GU_LINEAR, GU_LINEAR);
                 sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 8 * 8 * 6, 0, g_bayern_verts);
+                sceGuDepthMask(GU_FALSE);
             }
             sceGuDisable(GU_TEXTURE_2D);
         }
