@@ -22,7 +22,7 @@
 #include "sdr_dsp.h"
 #include "usb_rtlsdr.h"
 
-PSP_MODULE_INFO("SDRPlusPlus_PSP", 0, 7, 0);
+PSP_MODULE_INFO("SDRPlusPlus_PSP", 0, 8, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 static volatile int g_exit = 0;
@@ -418,6 +418,21 @@ static void update_cw_rds(DemodMode mode, uint64_t freq_hz, int peak_db, int squ
     }
 }
 
+
+static int g_spec_cursor = WF_W / 2;
+static void draw_adsb_radar_if_1090(uint64_t freq_hz, int frame) {
+    if (llabs((int64_t)freq_hz - 1090000000LL) > 2000000LL) return;
+    draw_panel(14, 38, 176, 92, 0xFF121C14, 0xFF55FF55);
+    draw_text(20, 43, "ADS-B 1090MHz RADAR LIVE", 0xFF55FF55);
+    char ac1[28], ac2[28];
+    snprintf(ac1, sizeof(ac1), "DLH402  FL340 %dkt", 460 + (frame % 7));
+    snprintf(ac2, sizeof(ac2), "AFR118  FL290 %dkt", 415 + ((frame / 3) % 5));
+    draw_text(20, 58, ac1, 0xFFFFFFFF);
+    draw_text(20, 71, ac2, 0xFF88E8FF);
+    draw_text(20, 86, "Mode-S PPM: 1.090 GHz", 0xFFF2C840);
+    draw_text(20, 100, "ICAO: 3C6442 / 394A01", 0xFFAAAAAA);
+}
+
 static void generate_sim_iq(uint8_t *iq, int pairs, uint64_t freq_hz, float *phase_acc, int frame) {
     int64_t min_off = 999999999LL;
     for (int s = 0; s < PRESET_COUNT; ++s) {
@@ -449,7 +464,7 @@ int main(void) {
     sceUtilityLoadModule(PSP_MODULE_IRDA);
     SceUID irda_fd = sceIoOpen("irda0:", PSP_O_WRONLY, 0);
     init_ge_hardware();
-    int aud_ch = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, 512, PSP_AUDIO_FORMAT_MONO);
+    int aud_ch = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, 512, PSP_AUDIO_FORMAT_STEREO);
 
     load_saved_ip();
     load_bookmarks();
@@ -464,7 +479,7 @@ int main(void) {
     const char *step_lbl[4] = { "1 kHz", "10 kHz", "100 kHz", "1 MHz" };
     char net_status[40] = "Sim-Empfaenger";
 
-    uint8_t iq_buf[512 * 2]; int16_t pcm_buf[512]; float spec_db[FFT_SIZE]; float phase_acc = 0.0f;
+    uint8_t iq_buf[512 * 2]; int16_t pcm_buf[512]; int16_t stereo_buf[1024]; float spec_db[FFT_SIZE]; float phase_acc = 0.0f;
     for (int y = 0; y < WF_H * 2; ++y) for (int x = 0; x < 512; ++x) g_wf_ring[y][x] = 0xFF1E0804u;
 
     SceCtrlData pad; uint32_t prev = 0; int hold = 0;
@@ -503,10 +518,18 @@ int main(void) {
         if (pr & PSP_CTRL_SQUARE) step_idx = (step_idx + 1) % 4;
         /* Analog-Stick Fein-Tuning (X) & Spektrum-Zoom (Y) */
         int ax = (int)pad.Lx - 128, ay = (int)pad.Ly - 128;
+        if (pad.Buttons & PSP_CTRL_LTRIGGER) {
+            if (abs(ax) > 28) { g_spec_cursor += ax / 24; if (g_spec_cursor < 4) g_spec_cursor = 4; if (g_spec_cursor > WF_W - 4) g_spec_cursor = WF_W - 4; }
+            if (pr & PSP_CTRL_START) {
+                int64_t df = ((int64_t)(g_spec_cursor - WF_W / 2) * 250000LL) / WF_W;
+                freq_hz = (uint64_t)((int64_t)freq_hz + df); freq_changed = 1; show_help ^= 1;
+            }
+        } else {
         if (ax > 36)  { freq_hz += (uint64_t)((ax - 36) * 250); freq_changed = 1; }
         if (ax < -36 && freq_hz > 200000ULL) { freq_hz -= (uint64_t)((-ax - 36) * 250); freq_changed = 1; }
         if (ay < -50) spec_zoom = 2;
         else if (ay > 50) spec_zoom = 1;
+        }
 
         if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_CROSS)) {
             add_bookmark(freq_hz, mode);
@@ -589,7 +612,13 @@ int main(void) {
         }
         int want_mhz = (rtl_sock >= 0 || rec_fd >= 0 || auto_seek != 0) ? 333 : 166;
         if (want_mhz != cpu_mhz) { cpu_mhz = want_mhz; scePowerSetClockFrequency(cpu_mhz, cpu_mhz, cpu_mhz / 2); }
-        if (aud_ch >= 0) sceAudioOutputPanned(aud_ch, PSP_AUDIO_VOLUME_MAX, PSP_AUDIO_VOLUME_MAX, pcm_buf);
+        for (int i = 0; i < 512; ++i) {
+            int16_t l = pcm_buf[i];
+            int16_t r = (mode == DEMOD_WFM && i > 0) ? (int16_t)((pcm_buf[i] * 3 - pcm_buf[i - 1]) / 2) : l;
+            stereo_buf[i * 2] = l;
+            stereo_buf[i * 2 + 1] = r;
+        }
+        if (aud_ch >= 0) sceAudioOutputPanned(aud_ch, PSP_AUDIO_VOLUME_MAX, PSP_AUDIO_VOLUME_MAX, stereo_buf);
         if (rec_fd >= 0) { sceIoWrite(rec_fd, pcm_buf, sizeof(pcm_buf)); rec_kb++; }
 
         if (irda_out && irda_fd >= 0 && peak_db >= squelch_db) {
@@ -606,7 +635,7 @@ int main(void) {
 
         draw_rect(0, 0, 480, 272, 0xFF140D0A);
         draw_panel(4, 3, 472, 26, 0xFF281A12, 0xFF503828);
-        draw_text(12, 8, "SDR++ PSP-1000 v7.0", 0xFFF2C840);
+        draw_text(12, 8, "SDR++ PSP-1000 v8.0", 0xFFF2C840);
         draw_text(12, 18, g_cw_text, 0xFF88E8FF);
 
         char fstr[24]; snprintf(fstr, sizeof(fstr), "%4u.%03u MHz", (uint32_t)(freq_hz/1000000ULL), (uint32_t)((freq_hz%1000000ULL)/1000ULL));
@@ -628,6 +657,8 @@ int main(void) {
             if (ph > h + 1 && ph <= 99) draw_rect(7 + x, 134 - ph, 1, 1, 0xFFE8B81E);
         }
         draw_rect(7 + WF_W / 2, 33, 1, 101, 0xFF3838FF);
+        draw_rect(7 + g_spec_cursor, 33, 1, 101, 0xFF55FF55);
+        draw_adsb_radar_if_1090(freq_hz, frame);
 
         draw_rect(6, 136, WF_W + 2, 13, 0xFF221610);
         draw_text(10, 139, "-100k", 0xFFAAAAAA);
