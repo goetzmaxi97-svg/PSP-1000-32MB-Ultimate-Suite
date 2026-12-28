@@ -312,6 +312,163 @@ static int rtl_tcp_connect_lan(char *status_out, int out_sz) {
     }
     snprintf(status_out, out_sz, "Kein rtl_tcp -> Sim"); return -1;
 }
+
+static void update_cw_rds_adsb(DemodMode mode, uint64_t freq_hz, int peak_db, int squelch_db) {
+    if (llabs((int64_t)freq_hz - 1090000000LL) < 2000000LL && peak_db >= squelch_db) {
+        snprintf(g_cw_text, sizeof(g_cw_text), "ADS-B 1090MHz %d dB", peak_db);
+        return;
+    }
+    if (mode == DEMOD_CW) {
+        if (peak_db >= squelch_db) { g_cw_on++; g_cw_off = 0; }
+        else {
+            if (g_cw_on > 0 && g_cw_slen < 6) { g_cw_sym[g_cw_slen++] = (g_cw_on >= 5) ? '-' : '.'; g_cw_sym[g_cw_slen] = 0; }
+            g_cw_on = 0; g_cw_off++;
+            if (g_cw_off == 6 && g_cw_slen > 0) {
+                if (g_cw_pos >= 25) { memcpy(g_cw_text + 8, g_cw_text + 9, 17); g_cw_pos = 24; }
+                g_cw_text[g_cw_pos++] = (strcmp(g_cw_sym, "...") == 0) ? 'S' : ((strcmp(g_cw_sym, "---") == 0) ? 'O' : 'E');
+                g_cw_text[g_cw_pos] = 0; g_cw_slen = 0; g_cw_sym[0] = 0;
+            }
+        }
+    } else if (peak_db >= squelch_db) {
+        if (llabs((int64_t)freq_hz - 100000000LL) < 80000LL) strcpy(g_cw_text, "RDS: BAYERN 3 [FM]");
+        else if (llabs((int64_t)freq_hz - 101500000LL) < 80000LL) strcpy(g_cw_text, "RDS: ANTENNE [FM]");
+        else if (llabs((int64_t)freq_hz - 121500000LL) < 50000LL) strcpy(g_cw_text, "AIR: GUARD 121.5");
+        else if (llabs((int64_t)freq_hz - 145500000LL) < 25000LL) strcpy(g_cw_text, "AFU: 2m ANRUF");
+        else strcpy(g_cw_text, "TRAEGER AKTIV");
+    } else strcpy(g_cw_text, "RDS/CW: KEIN SIGNAL");
+}
+
+static void generate_sim_iq(uint8_t *iq, int pairs, uint64_t freq_hz, float *phase_acc, int frame) {
+    int64_t min_off = 999999999LL;
+    for (int s = 0; s < PRESET_COUNT; ++s) {
+        int64_t d = (int64_t)freq_hz - (int64_t)PRESETS[s].freq;
+        if (llabs(d) < llabs(min_off)) min_off = d;
+    }
+    float mod_tone = (frame % 30 < 15) ? 680.0f : 440.0f;
+    float carrier_amp = (llabs(min_off) < 120000LL) ? (0.68f * expf(-(float)llabs(min_off) / 60000.0f)) : 0.02f;
+    float offset_norm = (float)min_off / 250000.0f;
+    if (offset_norm > 0.45f) offset_norm = 0.45f;
+    if (offset_norm < -0.45f) offset_norm = -0.45f;
+    for (int i = 0; i < pairs; ++i) {
+        *phase_acc += 2.0f * M_PI * offset_norm;
+        if (*phase_acc > 2.0f * M_PI) *phase_acc -= 2.0f * M_PI;
+        if (*phase_acc < -2.0f * M_PI) *phase_acc += 2.0f * M_PI;
+        float fm_dev = 0.25f * sinf(2.0f * M_PI * mod_tone * (float)i / 22050.0f);
+        float ni = ((float)(rand() & 255) - 127.5f) * 0.0012f, nq = ((float)(rand() & 255) - 127.5f) * 0.0012f;
+        int ii = (int)((carrier_amp * cosf(*phase_acc + fm_dev) + ni) * 120.0f + 127.5f);
+        int qq = (int)((carrier_amp * sinf(*phase_acc + fm_dev) + nq) * 120.0f + 127.5f);
+        if (ii < 0) ii = 0;
+        if (ii > 255) ii = 255;
+        if (qq < 0) qq = 0;
+        if (qq > 255) qq = 255;
+        iq[i * 2] = (uint8_t)ii; iq[i * 2 + 1] = (uint8_t)qq;
+    }
+}
+
+int main(void) {
+    scePowerSetClockFrequency(333, 333, 166);
+    int thid = sceKernelCreateThread("cb_thread", cb_thread, 0x11, 0xFA0, 0, NULL);
+    if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
+
+    sceUtilityLoadModule(PSP_MODULE_IRDA);
+    SceUID irda_fd = sceIoOpen("irda0:", PSP_O_WRONLY, 0);
+    init_ge_hardware();
+    int aud_ch = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, 512, PSP_AUDIO_FORMAT_STEREO);
+
+    load_saved_ip();
+    load_bookmarks();
+    SdrDspState dsp; sdr_dsp_init(&dsp);
+    for (int i = 0; i < FFT_SIZE; ++i) g_peak_hold[i] = -110.0f;
+
+    int preset_idx = 0, squelch_db = -85, step_idx = 2, rtl_sock = -1, frame = 0;
+    int auto_seek = 0, cpu_mhz = 333, spec_zoom = 1, show_help = 0, use_usb_sdr = 0, cursor_x = WF_W / 2;
+    uint64_t freq_hz = PRESETS[0].freq; DemodMode mode = PRESETS[0].mode;
+    SceUID rec_fd = -1; unsigned int rec_kb = 0;
+    const uint64_t steps[4] = { 1000ULL, 10000ULL, 100000ULL, 1000000ULL };
+    const char *step_lbl[4] = { "1 kHz", "10 kHz", "100 kHz", "1 MHz" };
+    char net_status[40] = "Sim-Empfaenger";
+
+    uint8_t iq_buf[512 * 2]; int16_t pcm_buf[512]; int16_t st_buf[1024]; float spec_db[FFT_SIZE]; float phase_acc = 0.0f;
+    for (int y = 0; y < WF_H * 2; ++y) for (int x = 0; x < 512; ++x) g_wf_ring[y][x] = 0xFF1E0804u;
+
+    SceCtrlData pad; uint32_t prev = 0; int hold = 0;
+    while (!g_exit) {
+        sceCtrlSetSamplingCycle(0); sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
+        sceCtrlPeekBufferPositive(&pad, 1);
+        uint32_t pr = pad.Buttons & ~prev;
+        uint32_t nav = pad.Buttons & (PSP_CTRL_LEFT | PSP_CTRL_RIGHT);
+        if (nav && pad.Buttons == prev) { if (++hold > 10 && (hold % 2 == 0)) pr |= nav; } else if (!nav) hold = 0;
+        prev = pad.Buttons;
+
+        int freq_changed = 0;
+        int ax = (int)pad.Lx - 128, ay = (int)pad.Ly - 128;
+
+        if (pad.Buttons & PSP_CTRL_LTRIGGER) {
+            if (abs(ax) > 28) { cursor_x += ax / 24; if (cursor_x < 4) cursor_x = 4; if (cursor_x > WF_W - 4) cursor_x = WF_W - 4; }
+            if (pr & PSP_CTRL_START) {
+                int64_t df = ((int64_t)(cursor_x - WF_W / 2) * 250000LL) / WF_W;
+                freq_hz = (uint64_t)((int64_t)freq_hz + df); freq_changed = 1;
+            }
+            if (pr & PSP_CTRL_RIGHT) { auto_seek = 1; snprintf(net_status, sizeof(net_status), "CSV-Scan + ..."); }
+            if (pr & PSP_CTRL_LEFT)  { auto_seek = -1; snprintf(net_status, sizeof(net_status), "CSV-Scan - ..."); }
+            if (pr & PSP_CTRL_UP)    { usb_rtlsdr_set_gain(g_rtl_usb.gain_tenth_db + 35); snprintf(net_status, sizeof(net_status), "Gain: %d.%d dB", g_rtl_usb.gain_tenth_db/10, g_rtl_usb.gain_tenth_db%10); }
+            if (pr & PSP_CTRL_DOWN)  { usb_rtlsdr_set_gain(g_rtl_usb.gain_tenth_db - 35); snprintf(net_status, sizeof(net_status), "Gain: %d.%d dB", g_rtl_usb.gain_tenth_db/10, g_rtl_usb.gain_tenth_db%10); }
+            if (pr & PSP_CTRL_TRIANGLE) { for (int i = 0; i < FFT_SIZE; ++i) g_peak_hold[i] = -110.0f; }
+            if (pr & PSP_CTRL_SQUARE)   { g_wf_palette = (g_wf_palette + 1) % 3; }
+            if (pr & PSP_CTRL_CROSS)    { add_bookmark(freq_hz, mode); preset_idx = PRESET_COUNT - 1; snprintf(net_status, sizeof(net_status), "Bookmark gespeichert!"); }
+            if (pr & PSP_CTRL_CIRCLE)   {
+                use_usb_sdr ^= 1;
+                if (use_usb_sdr) { usb_rtlsdr_init(); usb_rtlsdr_set_freq(freq_hz); snprintf(net_status, sizeof(net_status), "%s", g_rtl_usb.chip_info); }
+                else { usb_rtlsdr_shutdown(); snprintf(net_status, sizeof(net_status), "USB-RTL aus"); }
+            }
+            if (pr & PSP_CTRL_SELECT && prompt_osk_server_ip(g_saved_ip, sizeof(g_saved_ip))) {
+                if (rtl_sock >= 0) close(rtl_sock);
+                rtl_sock = rtl_tcp_connect_direct(g_saved_ip, net_status, sizeof(net_status));
+                if (rtl_sock >= 0) rtl_tcp_send_cmd(rtl_sock, 0x01, (uint32_t)freq_hz);
+            }
+        } else {
+            if (ax > 36)  { freq_hz += (uint64_t)((ax - 36) * 250); freq_changed = 1; }
+            if (ax < -36 && freq_hz > 200000ULL) { freq_hz -= (uint64_t)((-ax - 36) * 250); freq_changed = 1; }
+            if (ay < -50) spec_zoom = 2;
+            if (ay > 50)  spec_zoom = 1;
+            if (pr & PSP_CTRL_START) show_help ^= 1;
+            if (pr & PSP_CTRL_LEFT)  { auto_seek = 0; if (freq_hz > steps[step_idx] + 100000ULL) { freq_hz -= steps[step_idx]; freq_changed = 1; } }
+            if (pr & PSP_CTRL_RIGHT) { auto_seek = 0; if (freq_hz < 1700000000ULL) { freq_hz += steps[step_idx]; freq_changed = 1; } }
+            if (pr & PSP_CTRL_UP)    { if (squelch_db < -10) squelch_db += 5; }
+            if (pr & PSP_CTRL_DOWN)  { if (squelch_db > -110) squelch_db -= 5; }
+            if (pr & PSP_CTRL_TRIANGLE) mode = (DemodMode)((mode + 1) % DEMOD_COUNT);
+            if (pr & PSP_CTRL_SQUARE)   step_idx = (step_idx + 1) % 4;
+            if (pr & PSP_CTRL_CROSS) {
+                preset_idx = (preset_idx + 1) % PRESET_COUNT;
+                freq_hz = PRESETS[preset_idx].freq; mode = PRESETS[preset_idx].mode; freq_changed = 1;
+            }
+            if (pr & PSP_CTRL_RTRIGGER) {
+                if (rec_fd < 0) {
+                    sceIoMkdir("ms0:/SDR", 0777);
+                    char rp[64]; snprintf(rp, sizeof(rp), "ms0:/SDR/audio_%uMHz.wav", (unsigned int)(freq_hz / 1000000ULL));
+                    rec_fd = sceIoOpen(rp, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+                    if (rec_fd >= 0) { write_wav_header(rec_fd, 0, 22050); rec_kb = 0; }
+                } else {
+                    write_wav_header(rec_fd, rec_kb * 1024, 22050); sceIoClose(rec_fd); rec_fd = -1;
+                    snprintf(net_status, sizeof(net_status), "WAV OK (%u KB)", rec_kb);
+                }
+            }
+            if (pr & PSP_CTRL_SELECT) {
+                if (rtl_sock >= 0) { close(rtl_sock); rtl_sock = -1; snprintf(net_status, sizeof(net_status), "Sim-Empfaenger"); }
+                else {
+                    if (g_saved_ip[0]) rtl_sock = rtl_tcp_connect_direct(g_saved_ip, net_status, sizeof(net_status));
+                    if (rtl_sock < 0) rtl_sock = rtl_tcp_connect_lan(net_status, sizeof(net_status));
+                    if (rtl_sock >= 0) rtl_tcp_send_cmd(rtl_sock, 0x01, (uint32_t)freq_hz);
+                }
+            }
+        }
+        if (freq_changed) {
+            if (rtl_sock >= 0) rtl_tcp_send_cmd(rtl_sock, 0x01, (uint32_t)freq_hz);
+            if (use_usb_sdr) usb_rtlsdr_set_freq(freq_hz);
+        }
+
+        int got_src = 0;
+        if (use_usb_sdr && usb_rtlsdr_read_iq(iq_buf, sizeof(iq_buf)) == sizeof(iq_buf)) {
             got_src = 1;
             strncpy(net_status, g_rtl_usb.chip_info, sizeof(net_status) - 1);
         } else if (rtl_sock >= 0 && recv(rtl_sock, iq_buf, sizeof(iq_buf), MSG_DONTWAIT) == sizeof(iq_buf)) {
