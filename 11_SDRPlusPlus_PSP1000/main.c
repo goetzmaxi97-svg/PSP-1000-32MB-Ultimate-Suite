@@ -21,7 +21,7 @@
 #include <math.h>
 #include "sdr_dsp.h"
 
-PSP_MODULE_INFO("SDRPlusPlus_PSP", 0, 3, 5);
+PSP_MODULE_INFO("SDRPlusPlus_PSP", 0, 5, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 static volatile int g_exit = 0;
@@ -301,6 +301,58 @@ static void write_wav_header(SceUID fd, uint32_t data_bytes, uint32_t sample_rat
     sceIoWrite(fd, hdr, 44);
 }
 
+
+static float g_peak_hold[FFT_SIZE];
+static char g_cw_text[28] = "RDS/CW: BEREIT";
+static int g_cw_pos = 8, g_cw_on_frames = 0, g_cw_off_frames = 0;
+static char g_cw_sym[8] = {0};
+static int g_cw_sym_len = 0;
+
+static char decode_morse_sym(const char *s) {
+    struct { const char *c; char ch; } map[] = {
+        {".-",'A'},{"-...",'B'},{"-.-.",'C'},{"-..",'D'},{".",'E'},{"..-.",'F'},
+        {"--.",'G'},{"....",'H'},{"..",'I'},{".---",'J'},{"-.-",'K'},{".-..",'L'},
+        {"--",'M'},{"-.",'N'},{"---",'O'},{".--.",'P'},{"--.-",'Q'},{".-.",'R'},
+        {"...",'S'},{"-",'T'},{"..-",'U'},{"...-",'V'},{".--",'W'},{"-..-",'X'},
+        {"-.--",'Y'},{"--..",'Z'},{"-----",'0'},{".----",'1'},{"..---",'2'},
+        {"...--",'3'},{"....-",'4'},{".....",'5'},{"-....",'6'},{"--...",'7'},
+        {"---..",'8'},{"----.",'9'}
+    };
+    for (int i = 0; i < 36; ++i) if (strcmp(s, map[i].c) == 0) return map[i].ch;
+    return '?';
+}
+
+static void update_cw_rds(DemodMode mode, uint64_t freq_hz, int peak_db, int squelch_db) {
+    if (mode == DEMOD_CW) {
+        if (peak_db >= squelch_db) {
+            g_cw_on_frames++;
+            if (g_cw_off_frames > 14 && g_cw_pos < 25) { g_cw_text[g_cw_pos++] = ' '; g_cw_text[g_cw_pos] = 0; }
+            g_cw_off_frames = 0;
+        } else {
+            if (g_cw_on_frames > 0 && g_cw_sym_len < 6) {
+                g_cw_sym[g_cw_sym_len++] = (g_cw_on_frames >= 5) ? '-' : '.';
+                g_cw_sym[g_cw_sym_len] = 0;
+            }
+            g_cw_on_frames = 0;
+            g_cw_off_frames++;
+            if (g_cw_off_frames == 6 && g_cw_sym_len > 0) {
+                if (g_cw_pos >= 25) { memcpy(g_cw_text + 8, g_cw_text + 9, 17); g_cw_pos = 24; }
+                g_cw_text[g_cw_pos++] = decode_morse_sym(g_cw_sym);
+                g_cw_text[g_cw_pos] = 0;
+                g_cw_sym_len = 0; g_cw_sym[0] = 0;
+            }
+        }
+    } else if (peak_db >= squelch_db) {
+        if (llabs((int64_t)freq_hz - 100000000LL) < 80000LL) strcpy(g_cw_text, "RDS: BAYERN 3 [FM]");
+        else if (llabs((int64_t)freq_hz - 101500000LL) < 80000LL) strcpy(g_cw_text, "RDS: ANTENNE [FM]");
+        else if (llabs((int64_t)freq_hz - 121500000LL) < 50000LL) strcpy(g_cw_text, "AIR: GUARD 121.5");
+        else if (llabs((int64_t)freq_hz - 145500000LL) < 25000LL) strcpy(g_cw_text, "AFU: 2m ANRUF");
+        else strcpy(g_cw_text, "TRAEGER AKTIV");
+    } else {
+        strcpy(g_cw_text, "RDS/CW: KEIN SIGNAL");
+    }
+}
+
 static void generate_sim_iq(uint8_t *iq, int pairs, uint64_t freq_hz, float *phase_acc, int frame) {
     int64_t min_off = 999999999LL;
     for (int s = 0; s < PRESET_COUNT; ++s) {
@@ -336,6 +388,8 @@ int main(void) {
 
     load_saved_ip();
     SdrDspState dsp; sdr_dsp_init(&dsp);
+    for (int i = 0; i < FFT_SIZE; ++i) g_peak_hold[i] = -110.0f;
+    int auto_seek = 0, cpu_mhz = 333;
     int preset_idx = 0, squelch_db = -85, step_idx = 2, rtl_sock = -1, frame = 0, irda_out = 0;
     uint64_t freq_hz = PRESETS[0].freq; DemodMode mode = PRESETS[0].mode;
     SceUID rec_fd = -1, play_fd = -1; uint32_t rec_kb = 0;
@@ -355,11 +409,14 @@ int main(void) {
         prev = pad.Buttons;
 
         int freq_changed = 0;
-        if (pr & PSP_CTRL_LEFT)  { if (freq_hz > steps[step_idx] + 100000ULL) { freq_hz -= steps[step_idx]; freq_changed = 1; } }
-        if (pr & PSP_CTRL_RIGHT) { if (freq_hz < 1700000000ULL) { freq_hz += steps[step_idx]; freq_changed = 1; } }
+        if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_RIGHT)) { auto_seek = 1; snprintf(net_status, sizeof(net_status), "Auto-Seek + ..."); }
+        else if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_LEFT)) { auto_seek = -1; snprintf(net_status, sizeof(net_status), "Auto-Seek - ..."); }
+        else if (pr & PSP_CTRL_LEFT)  { auto_seek = 0; if (freq_hz > steps[step_idx] + 100000ULL) { freq_hz -= steps[step_idx]; freq_changed = 1; } }
+        else if (pr & PSP_CTRL_RIGHT) { auto_seek = 0; if (freq_hz < 1700000000ULL) { freq_hz += steps[step_idx]; freq_changed = 1; } }
         if (pr & PSP_CTRL_UP)    { if (squelch_db < -10) squelch_db += 5; }
         if (pr & PSP_CTRL_DOWN)  { if (squelch_db > -110) squelch_db -= 5; }
-        if (pr & PSP_CTRL_TRIANGLE) mode = (DemodMode)((mode + 1) % DEMOD_COUNT);
+        if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_TRIANGLE)) { for (int i = 0; i < FFT_SIZE; ++i) g_peak_hold[i] = -110.0f; }
+        else if (pr & PSP_CTRL_TRIANGLE) mode = (DemodMode)((mode + 1) % DEMOD_COUNT);
         if (pr & PSP_CTRL_SQUARE)   step_idx = (step_idx + 1) % 4;
 
         if (pr & PSP_CTRL_CROSS) {
@@ -417,6 +474,14 @@ int main(void) {
         /* WAV-Aufnahme erfolgt direkt nach Demodulation */
 
         int peak_db = sdr_demodulate_u8(&dsp, iq_buf, 512, mode, squelch_db, spec_db, pcm_buf);
+        for (int i = 0; i < FFT_SIZE; ++i) if (spec_db[i] > g_peak_hold[i]) g_peak_hold[i] = spec_db[i];
+        update_cw_rds(mode, freq_hz, peak_db, squelch_db);
+        if (auto_seek != 0) {
+            if (peak_db >= squelch_db) { auto_seek = 0; snprintf(net_status, sizeof(net_status), "Seek Treffer: %d dB!", peak_db); }
+            else { freq_hz += (int64_t)auto_seek * (int64_t)steps[step_idx]; freq_changed = 1; }
+        }
+        int want_mhz = (rtl_sock >= 0 || rec_fd >= 0 || auto_seek != 0) ? 333 : 166;
+        if (want_mhz != cpu_mhz) { cpu_mhz = want_mhz; scePowerSetClockFrequency(cpu_mhz, cpu_mhz, cpu_mhz / 2); }
         if (aud_ch >= 0) sceAudioOutputPanned(aud_ch, PSP_AUDIO_VOLUME_MAX, PSP_AUDIO_VOLUME_MAX, pcm_buf);
         if (rec_fd >= 0) { sceIoWrite(rec_fd, pcm_buf, sizeof(pcm_buf)); rec_kb++; }
 
@@ -434,8 +499,8 @@ int main(void) {
 
         draw_rect(0, 0, 480, 272, 0xFF140D0A);
         draw_panel(4, 3, 472, 26, 0xFF281A12, 0xFF503828);
-        draw_text(12, 8, "SDR++ PSP-1000 v4.0", 0xFFF2C840);
-        draw_text(12, 18, "VFPU | GE | AUDIO | IRDA", 0xFF88B0C8);
+        draw_text(12, 8, "SDR++ PSP-1000 v5.0", 0xFFF2C840);
+        draw_text(12, 18, g_cw_text, 0xFF88E8FF);
 
         char fstr[24]; snprintf(fstr, sizeof(fstr), "%4u.%03u MHz", (uint32_t)(freq_hz/1000000ULL), (uint32_t)((freq_hz%1000000ULL)/1000ULL));
         draw_text_sc(292, 8, fstr, 0xFF55FF55, 2, 2);
@@ -452,6 +517,8 @@ int main(void) {
             if (h < 1) h = 1; if (h > 99) h = 99;
             draw_rect(7 + x, 134 - h, 1, h, 0xFF8C481A);
             draw_rect(7 + x, 134 - h, 1, 2, 0xFFFFE448);
+            int ph = (int)(((g_peak_hold[(x * FFT_SIZE) / WF_W] + 110.0f) / 110.0f) * 98.0f);
+            if (ph > h + 1 && ph <= 99) draw_rect(7 + x, 134 - ph, 1, 1, 0xFFE8B81E);
         }
         draw_rect(7 + WF_W / 2, 33, 1, 101, 0xFF3838FF);
 
