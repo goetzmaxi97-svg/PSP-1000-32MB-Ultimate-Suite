@@ -190,7 +190,7 @@ int main(void) {
 
     float sun_deg = 25.0f;
     ScePspDateTime dt;
-    if (sceRtcGetCurrentClockLocalTime(&dt) >= 0) sun_deg = (12.0f - ((float)dt.hour + (float)dt.minutes / 60.0f)) * 15.0f;
+    if (sceRtcGetCurrentClockLocalTime(&dt) >= 0) sun_deg = (12.0f - ((float)dt.hour + (float)dt.minute / 60.0f)) * 15.0f;
 
     build_satellite_texture();
     build_globe_mesh(sun_deg);
