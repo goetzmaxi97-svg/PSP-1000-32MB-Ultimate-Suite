@@ -641,7 +641,7 @@ int main(void) {
 
             sceGumPushMatrix();
             sceGumRotateY((cloud_rot - sinf(sun_deg * (M_PI / 180.0f)) * 1.4f) * (M_PI / 180.0f));
-            sceGumScale(0.991f, 0.991f, 0.991f);
+            ScePspFVector3 csc = { 0.991f, 0.991f, 0.991f }; sceGumScale(&csc);
             sceGuTexEnvColor(0x55000000u);
             sceGuTexFunc(GU_TFX_BLEND, GU_TCC_RGBA);
             sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 64 * 128 * 6, 0, g_cloud_verts);
