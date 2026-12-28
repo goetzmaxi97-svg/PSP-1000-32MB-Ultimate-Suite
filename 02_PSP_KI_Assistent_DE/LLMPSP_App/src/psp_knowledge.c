@@ -91,7 +91,7 @@ static int try_live_system_or_math(const char *q_norm, char *out, size_t max_len
         ScePspDateTime t;
         if (sceRtcGetCurrentClock(&t, 0) == 0) {
             snprintf(out, max_len, "Aktuelle PSP-Systemzeit: %02d:%02d:%02d Uhr am %02d.%02d.%04d.",
-                     t.hour, t.minute, t.seconds, t.day, t.month, t.year);
+                     t.hour, t.minute, t.second, t.day, t.month, t.year);
             return 1;
         }
     }
