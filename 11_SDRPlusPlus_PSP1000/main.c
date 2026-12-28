@@ -196,6 +196,111 @@ static int rtl_tcp_connect_lan(char *status_out, int out_sz) {
     snprintf(status_out, out_sz, "Kein rtl_tcp -> Sim"); return -1;
 }
 
+
+static char g_saved_ip[32] = "";
+
+static void load_saved_ip(void) {
+    SceUID fd = sceIoOpen("ms0:/SDR/rtl_tcp.cfg", PSP_O_RDONLY, 0);
+    if (fd >= 0) {
+        int r = sceIoRead(fd, g_saved_ip, 31);
+        if (r > 0) {
+            g_saved_ip[r] = 0;
+            for (int i = 0; g_saved_ip[i]; ++i)
+                if (g_saved_ip[i] == '\r' || g_saved_ip[i] == '\n' || g_saved_ip[i] == ' ') g_saved_ip[i] = 0;
+        }
+        sceIoClose(fd);
+    }
+}
+
+static int prompt_osk_server_ip(char *ip_out, int max_len) {
+    unsigned short intext[32] = {0}, outtext[32] = {0}, desc[32] = {0};
+    const char *d = "rtl_tcp Server-IP:";
+    const char *def = ip_out[0] ? ip_out : "192.168.178.20";
+    for (int i = 0; d[i] && i < 31; ++i) desc[i] = (unsigned char)d[i];
+    for (int i = 0; def[i] && i < 31; ++i) intext[i] = (unsigned char)def[i];
+
+    SceUtilityOskData data;
+    memset(&data, 0, sizeof(data));
+    data.language = PSP_UTILITY_OSK_LANGUAGE_DEFAULT;
+    data.lines = 1;
+    data.unk_24 = 1;
+    data.inputtype = PSP_UTILITY_OSK_INPUTTYPE_ALL;
+    data.desc = desc;
+    data.intext = intext;
+    data.outtextlength = 32;
+    data.outtextlimit = 31;
+    data.outtext = outtext;
+
+    SceUtilityOskParams params;
+    memset(&params, 0, sizeof(params));
+    params.base.size = sizeof(params);
+    params.base.language = PSP_SYSTEMPARAM_LANGUAGE_GERMAN;
+    params.base.buttonSwap = PSP_UTILITY_ACCEPT_CROSS;
+    params.base.graphicsThread = 17;
+    params.base.accessThread = 19;
+    params.base.fontThread = 18;
+    params.base.soundThread = 16;
+    params.datacount = 1;
+    params.data = &data;
+
+    if (sceUtilityOskInitStart(&params) < 0) return 0;
+    while (1) {
+        int st = sceUtilityOskGetStatus();
+        if (st == PSP_UTILITY_DIALOG_VISIBLE) sceUtilityOskUpdate(1);
+        else if (st == PSP_UTILITY_DIALOG_QUIT) sceUtilityOskShutdownStart();
+        else if (st == PSP_UTILITY_DIALOG_NONE) break;
+        flip_screen();
+    }
+    if (data.result == PSP_UTILITY_OSK_RESULT_CHANGED) {
+        int o = 0;
+        for (int i = 0; outtext[i] && o + 1 < max_len; ++i)
+            if (outtext[i] < 128) ip_out[o++] = (char)outtext[i];
+        ip_out[o] = 0;
+        sceIoMkdir("ms0:/SDR", 0777);
+        SceUID fd = sceIoOpen("ms0:/SDR/rtl_tcp.cfg", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+        if (fd >= 0) { sceIoWrite(fd, ip_out, o); sceIoClose(fd); }
+        return o > 6;
+    }
+    return 0;
+}
+
+static int rtl_tcp_connect_direct(const char *ip, char *status_out, int out_sz) {
+    if (sceWlanGetSwitchState() != 1) { snprintf(status_out, out_sz, "WLAN AUS -> Sim"); return -1; }
+    int s = socket(AF_INET, SOCK_STREAM, 0);
+    if (s < 0) return -1;
+    int fl = fcntl(s, F_GETFL, 0); fcntl(s, F_SETFL, fl | O_NONBLOCK);
+    struct sockaddr_in sa; memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET; sa.sin_port = htons(1234); sa.sin_addr.s_addr = inet_addr(ip);
+    connect(s, (struct sockaddr *)&sa, sizeof(sa));
+    fd_set wf; FD_ZERO(&wf); FD_SET(s, &wf); struct timeval tv = {1, 500000};
+    if (select(s + 1, NULL, &wf, NULL, &tv) > 0) {
+        int err = 0; socklen_t el = sizeof(err);
+        if (getsockopt(s, SOL_SOCKET, SO_ERROR, &err, &el) == 0 && err == 0) {
+            fcntl(s, F_SETFL, fl); uint8_t dh[12]; recv(s, dh, 12, MSG_DONTWAIT);
+            rtl_tcp_send_cmd(s, 0x02, 250000);
+            snprintf(status_out, out_sz, "rtl_tcp: %s", ip); return s;
+        }
+    }
+    close(s);
+    snprintf(status_out, out_sz, "Fehler: %s:1234", ip);
+    return -1;
+}
+
+static void write_wav_header(SceUID fd, uint32_t data_bytes, uint32_t sample_rate) {
+    uint8_t hdr[44];
+    uint32_t riff_sz = data_bytes + 36;
+    uint32_t byte_rate = sample_rate * 2;
+    memcpy(hdr + 0, "RIFF", 4); memcpy(hdr + 4, &riff_sz, 4);
+    memcpy(hdr + 8, "WAVEfmt ", 8);
+    uint32_t fmt_sz = 16; uint16_t pcm = 1, ch = 1, align = 2, bits = 16;
+    memcpy(hdr + 16, &fmt_sz, 4); memcpy(hdr + 20, &pcm, 2); memcpy(hdr + 22, &ch, 2);
+    memcpy(hdr + 24, &sample_rate, 4); memcpy(hdr + 28, &byte_rate, 4);
+    memcpy(hdr + 32, &align, 2); memcpy(hdr + 34, &bits, 2);
+    memcpy(hdr + 36, "data", 4); memcpy(hdr + 40, &data_bytes, 4);
+    sceIoLseek32(fd, 0, PSP_SEEK_SET);
+    sceIoWrite(fd, hdr, 44);
+}
+
 static void generate_sim_iq(uint8_t *iq, int pairs, uint64_t freq_hz, float *phase_acc, int frame) {
     int64_t min_off = 999999999LL;
     for (int s = 0; s < PRESET_COUNT; ++s) {
@@ -229,6 +334,7 @@ int main(void) {
     init_ge_hardware();
     int aud_ch = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, 512, PSP_AUDIO_FORMAT_MONO);
 
+    load_saved_ip();
     SdrDspState dsp; sdr_dsp_init(&dsp);
     int preset_idx = 0, squelch_db = -85, step_idx = 2, rtl_sock = -1, frame = 0, irda_out = 0;
     uint64_t freq_hz = PRESETS[0].freq; DemodMode mode = PRESETS[0].mode;
@@ -266,9 +372,14 @@ int main(void) {
         if (pr & PSP_CTRL_RTRIGGER) {
             if (rec_fd < 0) {
                 sceIoMkdir("ms0:/SDR", 0777);
-                char rpath[64]; snprintf(rpath, sizeof(rpath), "ms0:/SDR/rec_%uMHz.iq", (uint32_t)(freq_hz / 1000000ULL));
-                rec_fd = sceIoOpen(rpath, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777); rec_kb = 0;
-            } else { sceIoClose(rec_fd); rec_fd = -1; }
+                char rpath[64]; snprintf(rpath, sizeof(rpath), "ms0:/SDR/audio_%uMHz.wav", (uint32_t)(freq_hz / 1000000ULL));
+                rec_fd = sceIoOpen(rpath, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+                if (rec_fd >= 0) { write_wav_header(rec_fd, 0, 22050); rec_kb = 0; }
+            } else {
+                write_wav_header(rec_fd, rec_kb * 1024, 22050);
+                sceIoClose(rec_fd); rec_fd = -1;
+                snprintf(net_status, sizeof(net_status), "WAV gespeichert (%u KB)", rec_kb);
+            }
         }
         if (pr & PSP_CTRL_CIRCLE) {
             if (play_fd < 0) {
@@ -277,13 +388,20 @@ int main(void) {
                 snprintf(net_status, sizeof(net_status), (play_fd >= 0) ? "Play .iq aktiv" : "Keine .iq-Datei");
             } else { sceIoClose(play_fd); play_fd = -1; snprintf(net_status, sizeof(net_status), "Play gestoppt"); }
         }
-        if (pr & PSP_CTRL_SELECT) {
+        if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_SELECT)) {
+            if (prompt_osk_server_ip(g_saved_ip, sizeof(g_saved_ip))) {
+                if (rtl_sock >= 0) { close(rtl_sock); rtl_sock = -1; }
+                rtl_sock = rtl_tcp_connect_direct(g_saved_ip, net_status, sizeof(net_status));
+                if (rtl_sock >= 0) rtl_tcp_send_cmd(rtl_sock, 0x01, (uint32_t)freq_hz);
+            }
+        } else if (pr & PSP_CTRL_SELECT) {
             if (rtl_sock >= 0) { close(rtl_sock); rtl_sock = -1; snprintf(net_status, sizeof(net_status), "Sim-Empfaenger"); }
             else {
                 draw_rect(0, 255, 480, 17, 0xFF2B1C14);
-                draw_text(8, 259, "Scanne WLAN nach rtl_tcp-Server (:1234)...", 0xFF55FF55);
+                draw_text(8, 259, g_saved_ip[0] ? "Verbinde mit gespeicherter rtl_tcp-IP..." : "Scanne WLAN nach rtl_tcp-Server (:1234)...", 0xFF55FF55);
                 flip_screen();
-                rtl_sock = rtl_tcp_connect_lan(net_status, sizeof(net_status));
+                if (g_saved_ip[0]) rtl_sock = rtl_tcp_connect_direct(g_saved_ip, net_status, sizeof(net_status));
+                if (rtl_sock < 0)  rtl_sock = rtl_tcp_connect_lan(net_status, sizeof(net_status));
                 if (rtl_sock >= 0) rtl_tcp_send_cmd(rtl_sock, 0x01, (uint32_t)freq_hz);
             }
         }
@@ -296,10 +414,11 @@ int main(void) {
             else sceIoLseek32(play_fd, 0, PSP_SEEK_SET);
         }
         if (!got_src) generate_sim_iq(iq_buf, 512, freq_hz, &phase_acc, frame);
-        if (rec_fd >= 0) { sceIoWrite(rec_fd, iq_buf, sizeof(iq_buf)); rec_kb++; }
+        /* WAV-Aufnahme erfolgt direkt nach Demodulation */
 
         int peak_db = sdr_demodulate_u8(&dsp, iq_buf, 512, mode, squelch_db, spec_db, pcm_buf);
         if (aud_ch >= 0) sceAudioOutputPanned(aud_ch, PSP_AUDIO_VOLUME_MAX, PSP_AUDIO_VOLUME_MAX, pcm_buf);
+        if (rec_fd >= 0) { sceIoWrite(rec_fd, pcm_buf, sizeof(pcm_buf)); rec_kb++; }
 
         if (irda_out && irda_fd >= 0 && peak_db >= squelch_db) {
             uint8_t ir_pkt[4] = { 0xA5, (uint8_t)(freq_hz / 1000000ULL), (uint8_t)(peak_db + 128), (uint8_t)mode };
@@ -315,7 +434,7 @@ int main(void) {
 
         draw_rect(0, 0, 480, 272, 0xFF140D0A);
         draw_panel(4, 3, 472, 26, 0xFF281A12, 0xFF503828);
-        draw_text(12, 8, "SDR++ PSP-1000 v3.5", 0xFFF2C840);
+        draw_text(12, 8, "SDR++ PSP-1000 v4.0", 0xFFF2C840);
         draw_text(12, 18, "VFPU | GE | AUDIO | IRDA", 0xFF88B0C8);
 
         char fstr[24]; snprintf(fstr, sizeof(fstr), "%4u.%03u MHz", (uint32_t)(freq_hz/1000000ULL), (uint32_t)((freq_hz%1000000ULL)/1000ULL));
@@ -375,14 +494,14 @@ int main(void) {
         draw_rect(0, 255, 480, 17, 0xFF281A12);
         char foot[80];
         if (rec_fd >= 0) snprintf(foot, sizeof(foot), "[REC %uKB] [L]IrDA [R]Stop [O]Play [SEL]WLAN | %s", rec_kb, net_status);
-        else snprintf(foot, sizeof(foot), "[X]Band [L]IrDA [R]Rec [O]Play [SEL]WLAN | %s", net_status);
+        else snprintf(foot, sizeof(foot), "[X]Band [R]WAV [L+SEL]IP [SEL]WLAN | %s", net_status);
         draw_text(6, 260, foot, 0xFFDDDDDD);
 
         flip_screen();
         frame++;
     }
     if (irda_fd >= 0) sceIoClose(irda_fd);
-    if (rec_fd >= 0) sceIoClose(rec_fd);
+    if (rec_fd >= 0) { write_wav_header(rec_fd, rec_kb * 1024, 22050); sceIoClose(rec_fd); }
     if (play_fd >= 0) sceIoClose(play_fd);
     if (rtl_sock >= 0) close(rtl_sock);
     if (aud_ch >= 0) sceAudioChRelease(aud_ch);
