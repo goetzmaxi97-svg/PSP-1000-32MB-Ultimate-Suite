@@ -443,9 +443,10 @@ int main(void) {
     if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
 
     float sun_deg = -22.0f, cloud_rot = 0.0f;
+    float cam_lon = 12.82f, cam_lat = 48.21f, cam_dist = 2.65f, tilt_deg = 0.0f;
     load_all_photoreal_assets();
     update_network_auto_status();
-    update_photoreal_globe(sun_deg);
+    update_photoreal_globe(sun_deg, cam_lon, cam_lat);
     xml_scan_folder();
     xml_load_file(0);
 
@@ -469,7 +470,6 @@ int main(void) {
     sceGuFinish(); sceGuSync(0, 0);
     sceDisplayWaitVblankStart(); sceGuDisplay(GU_TRUE);
 
-    float cam_lon = 12.82f, cam_lat = 48.21f, cam_dist = 2.65f, tilt_deg = 0.0f;
     int ruler_on = 0, pm_jump = 0, show_options = 0, opt_cur = 0, net_tick = 0;
     float ruler_lon = 12.82f, ruler_lat = 48.21f;
     void *fbp0 = (void *)0x0;
@@ -489,8 +489,8 @@ int main(void) {
             if (pr & PSP_CTRL_DOWN) opt_cur = (opt_cur + 1) % 6;
             if (pr & (PSP_CTRL_CROSS | PSP_CTRL_LEFT | PSP_CTRL_RIGHT)) {
                 if (opt_cur == 0) { g_net_mode = (g_net_mode + 1) % 3; update_network_auto_status(); }
-                else if (opt_cur == 1) { g_opt_sun_on ^= 1; update_photoreal_globe(sun_deg); }
-                else if (opt_cur == 2) { g_opt_relief ^= 1; update_photoreal_globe(sun_deg); }
+                else if (opt_cur == 1) { g_opt_sun_on ^= 1; update_photoreal_globe(sun_deg, cam_lon, cam_lat); }
+                else if (opt_cur == 2) { g_opt_relief ^= 1; update_photoreal_globe(sun_deg, cam_lon, cam_lat); }
                 else if (opt_cur == 3) g_opt_clouds ^= 1;
                 else if (opt_cur == 4) g_opt_borders ^= 1;
                 else if (opt_cur == 5) { g_flight_sim ^= 1; if (g_flight_sim) { tilt_deg = 48.0f; cam_dist = 1.12f; } else tilt_deg = 0.0f; }
@@ -499,23 +499,24 @@ int main(void) {
         } else {
             float spd = (cam_dist - 1.012f) * 1.15f; if (spd < 0.006f) spd = 0.006f;
             int ax = (int)pad.Lx - 128, ay = (int)pad.Ly - 128;
+            int need_light = 0;
             if (g_flight_sim) {
-                cam_lat += 0.035f;
+                cam_lat += 0.035f; need_light = 1;
                 if (abs(ax) > 25) cam_lon += ((float)ax / 128.0f) * 0.06f;
                 if (abs(ay) > 25) { tilt_deg -= ((float)ay / 128.0f) * 0.8f; if (tilt_deg < 15.0f) tilt_deg = 15.0f; if (tilt_deg > 65.0f) tilt_deg = 65.0f; }
             } else if (pad.Buttons & PSP_CTRL_LTRIGGER) {
                 if (pad.Buttons & PSP_CTRL_UP)    { tilt_deg += 1.2f; if (tilt_deg > 62.0f) tilt_deg = 62.0f; }
                 if (pad.Buttons & PSP_CTRL_DOWN)  { tilt_deg -= 1.2f; if (tilt_deg < 0.0f) tilt_deg = 0.0f; }
-                if (pad.Buttons & PSP_CTRL_LEFT)  { sun_deg -= 3.5f; update_photoreal_globe(sun_deg); }
-                if (pad.Buttons & PSP_CTRL_RIGHT) { sun_deg += 3.5f; update_photoreal_globe(sun_deg); }
-                if (pr & PSP_CTRL_TRIANGLE) osk_search_and_save_pin(&cam_lat, &cam_lon);
+                if (pad.Buttons & PSP_CTRL_LEFT)  { sun_deg -= 3.5f; need_light = 1; }
+                if (pad.Buttons & PSP_CTRL_RIGHT) { sun_deg += 3.5f; need_light = 1; }
+                if (pr & PSP_CTRL_TRIANGLE) { osk_search_and_save_pin(&cam_lat, &cam_lon); need_light = 1; }
             } else {
-                if (abs(ax) > 28) cam_lon += ((float)ax / 128.0f) * spd * 1.6f;
-                if (abs(ay) > 28) cam_lat -= ((float)ay / 128.0f) * spd * 1.6f;
-                if (pad.Buttons & PSP_CTRL_LEFT)  cam_lon -= spd;
-                if (pad.Buttons & PSP_CTRL_RIGHT) cam_lon += spd;
-                if (pad.Buttons & PSP_CTRL_UP)    cam_lat += spd;
-                if (pad.Buttons & PSP_CTRL_DOWN)  cam_lat -= spd;
+                if (abs(ax) > 28) { cam_lon += ((float)ax / 128.0f) * spd * 1.6f; need_light = 1; }
+                if (abs(ay) > 28) { cam_lat -= ((float)ay / 128.0f) * spd * 1.6f; need_light = 1; }
+                if (pad.Buttons & PSP_CTRL_LEFT)  { cam_lon -= spd; need_light = 1; }
+                if (pad.Buttons & PSP_CTRL_RIGHT) { cam_lon += spd; need_light = 1; }
+                if (pad.Buttons & PSP_CTRL_UP)    { cam_lat += spd; need_light = 1; }
+                if (pad.Buttons & PSP_CTRL_DOWN)  { cam_lat -= spd; need_light = 1; }
                 if (pr & PSP_CTRL_TRIANGLE) { ruler_on ^= 1; ruler_lon = cam_lon; ruler_lat = cam_lat; }
             }
             if (cam_lat > 85.0f) cam_lat = 85.0f;
@@ -527,8 +528,9 @@ int main(void) {
             if (pr & PSP_CTRL_SQUARE) xml_load_file(g_xml_doc.cur_file + 1);
             if (pr & PSP_CTRL_RTRIGGER && g_xml_doc.pm_count > 0) {
                 pm_jump = (pm_jump + 1) % g_xml_doc.pm_count;
-                cam_lon = g_xml_doc.pms[pm_jump].lon; cam_lat = g_xml_doc.pms[pm_jump].lat;
+                cam_lon = g_xml_doc.pms[pm_jump].lon; cam_lat = g_xml_doc.pms[pm_jump].lat; need_light = 1;
             }
+            if (need_light) update_photoreal_globe(sun_deg, cam_lon, cam_lat);
         }
         cloud_rot += 0.025f;
 
@@ -574,27 +576,27 @@ int main(void) {
                 sceGuTexImage(0, 512, 512, 512, g_globe_tiles[s]);
                 sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, VERTS_PER_SEC, 0, g_sec_verts[s]);
             }
-            /* Stufe 1 Regional-HD: Bayern & Alpen (Sicht < 4.000 km) */
             if (g_bayern_loaded && g_bayern_tile && cam_dist < 1.65f) {
                 sceGuTexImage(0, 512, 512, 512, g_bayern_tile);
                 sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 16 * 16 * 6, 0, g_bayern_verts);
             }
-            /* Stufe 2 Ultra-Zoom Luftbild: Haiming / Burghausen / Inn-Salzach (Sicht < 1.250 km) */
-            if (g_haiming_loaded && g_haiming_tile && cam_dist < 1.20f) {
-                sceGuTexImage(0, 512, 512, 512, g_haiming_tile);
-                sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 8 * 8 * 6, 0, g_haiming_verts);
+            if (g_ultra_loaded && g_ultra_tile && cam_dist < 1.20f) {
+                sceGuTexImage(0, 512, 512, 512, g_ultra_tile);
+                sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 8 * 8 * 6, 0, g_ultra_verts);
             }
             sceGuDisable(GU_TEXTURE_2D);
         }
 
-        /* NASA Black Marble Nacht-Stadtlichter auf der Nachtseite */
-        if (g_opt_sun_on && g_night_count > 0) {
-            sceGuEnable(GU_BLEND);
-            sceGumDrawArray(GU_POINTS, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, g_night_count, 0, g_night_pts);
-            sceGuDisable(GU_BLEND);
+        if (g_opt_sun_on && g_night_loaded && g_night_tex) {
+            sceGuEnable(GU_BLEND); sceGuEnable(GU_TEXTURE_2D);
+            sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0x00FFFFFF);
+            sceGuTexMode(GU_PSM_8888, 0, 0, 1); sceGuTexImage(0, 512, 256, 512, g_night_tex);
+            sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA); sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 64 * 128 * 6, 0, g_night_verts);
+            sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
+            sceGuDisable(GU_TEXTURE_2D); sceGuDisable(GU_BLEND);
         }
 
-        /* Animierte 3D-Wolkenschale */
         if (g_opt_clouds && g_cloud_tex) {
             sceGuEnable(GU_BLEND); sceGuEnable(GU_TEXTURE_2D);
             sceGumPushMatrix(); sceGumRotateY(cloud_rot * (M_PI / 180.0f));
@@ -636,9 +638,9 @@ int main(void) {
 
             hud_rect(1, 132, 130, 13, 0xFFD8E4F4); hud_text(6, 135, "v Ebenen", 0xFF1B4B8A);
             hud_text(10, 148, "[x] 4096x2048 NASA", 0xFF147A28);
-            hud_text(10, 160, g_haiming_loaded ? "[x] Haiming Zoom13" : "[ ] Haiming HD", 0xFF147A28);
-            hud_text(10, 172, g_opt_sun_on     ? "[x] Nachtlichter"   : "[ ] Nachtlichter", 0xFF111111);
-            hud_text(10, 184, g_opt_relief     ? "[x] 3D-Alpen/Relief": "[ ] 3D-Relief",    0xFF111111);
+            hud_text(10, 160, g_ultra_loaded ? "[x] Haiming Zoom13" : "[ ] Haiming HD", 0xFF147A28);
+            hud_text(10, 172, g_opt_sun_on   ? "[x] Nachtlichter"   : "[ ] Nachtlichter", 0xFF111111);
+            hud_text(10, 184, g_opt_relief   ? "[x] 3D-Alpen/Relief": "[ ] 3D-Relief",    0xFF111111);
 
             hud_text(6, 208, "[START] Optionen...", 0xFF1B4B8A);
             hud_text(6, 220, "[L+L/R] Sonne drehen", 0xFF1B4B8A);
@@ -692,7 +694,8 @@ int main(void) {
     }
     for (int i = 0; i < 32; ++i) if (g_globe_tiles[i]) free(g_globe_tiles[i]);
     if (g_bayern_tile) free(g_bayern_tile);
-    if (g_haiming_tile) free(g_haiming_tile);
+    if (g_ultra_tile) free(g_ultra_tile);
+    if (g_night_tex) free(g_night_tex);
     if (g_cloud_tex) free(g_cloud_tex);
     sceGuTerm(); sceKernelExitGame(); return 0;
 }
