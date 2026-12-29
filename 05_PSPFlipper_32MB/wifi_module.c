@@ -6,7 +6,7 @@
 #include <pspnet_inet.h>
 #include <pspnet_apctl.h>
 
-/* User-Mode WLAN BSS Scan Prototypen (PSPSDK Stubs in -lpspnet_apctl) */
+/* User-Mode WLAN BSS Scan Prototypen (PSPSDK handlers in -lpspnet_apctl) */
 int sceNetApctlScanUser(void);
 int sceNetApctlGetBSSDescIDListUser(int *size, void *buf);
 int sceNetApctlGetBSSDescEntryUser(int id, int infoId, union SceNetApctlInfo *info);
