@@ -135,8 +135,10 @@ static void patch_ge_display_list(const void *list, const void *stall) {
 
 static int hooked_sceGeListEnQueue(const void *list, void *stall, int cbid, PspGeListArgs *arg) {
     g_cnt_lists++;
-    patch_ge_display_list(list, stall);
-    sceKernelDcacheWritebackInvalidateAll();
+    if (g_shader_mode != 2 && list) {
+        patch_ge_display_list(list, stall);
+        sceKernelDcacheWritebackRange((void *)list, 64);
+    }
     return orig_sceGeListEnQueue ? orig_sceGeListEnQueue(list, stall, cbid, arg) : 0;
 }
 
