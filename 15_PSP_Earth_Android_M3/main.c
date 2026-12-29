@@ -21,7 +21,7 @@
 #include "earth_xml.h"
 #include "offline_db.h"
 
-PSP_MODULE_INFO("EarthAndroidM3", 0, 29, 0);
+PSP_MODULE_INFO("EarthAndroidM3", 0, 29, 1);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #ifndef M_PI
@@ -43,7 +43,7 @@ static SceUID g_pak_fd = -1;
 static PakEntry *g_pak_index = NULL;
 static uint32_t g_pak_count = 0;
 
-#define LRU_SLOTS 64
+#define LRU_SLOTS 24
 typedef struct { uint32_t key; uint32_t stamp; uint16_t *tex; } LruSlot;
 static LruSlot g_lru[LRU_SLOTS];
 static uint32_t g_lru_clock = 1;
@@ -514,25 +514,22 @@ static int estimate_elev_m(float lon, float lat) {
 
 static uint32_t eval_bright_light(float nx, float ny, float nz, float sx, float sy, float sz, float boost) {
     if (!g_cfg_sun) {
-        int b = (int)(246.0f * boost); if (b > 255) b = 255;
-        return 0xFF000000u | ((uint32_t)b << 16) | ((uint32_t)b << 8) | (uint32_t)b;
+        return 0xFFFFFFFFu;
     }
     float ndotl = nx * sx + ny * sy + nz * sz;
-    if (ndotl > 0.06f) {
-        float x = (0.76f + 0.28f * ndotl) * boost;
-        /* ACES Filmic S-Curve fuer sattes Kontrast- & Lichtspektrum */
-        float lit = (x * (2.51f * x + 0.03f)) / (x * (2.43f * x + 0.59f) + 0.14f);
+    if (ndotl > -0.05f) {
+        float lit = 0.86f + 0.22f * ndotl * boost;
         if (lit > 1.0f) lit = 1.0f;
         uint8_t lv = (uint8_t)(lit * 255.0f);
         return 0xFF000000u | ((uint32_t)lv << 16) | ((uint32_t)lv << 8) | (uint32_t)lv;
-    } else if (ndotl > -0.15f) {
-        float t = (ndotl + 0.15f) / 0.21f;
-        uint8_t cr = (uint8_t)((122.0f + t * 110.0f) * boost);
-        uint8_t cg = (uint8_t)((110.0f + t * 105.0f) * boost);
-        uint8_t cb = (uint8_t)((120.0f + t * 95.0f) * boost);
+    } else if (ndotl > -0.28f) {
+        float t = (ndotl + 0.28f) / 0.23f;
+        uint8_t cr = (uint8_t)(168.0f + t * 65.0f);
+        uint8_t cg = (uint8_t)(160.0f + t * 65.0f);
+        uint8_t cb = (uint8_t)(172.0f + t * 60.0f);
         return 0xFF000000u | ((uint32_t)cb << 16) | ((uint32_t)cg << 8) | (uint32_t)cr;
     }
-    return 0xFF827268u;
+    return 0xFFA49A92u;
 }
 
 static void rebuild_globe_mesh(float sun_deg) {
@@ -1085,7 +1082,7 @@ int main(void) {
                 tgt_lat = G_DB_PLACES[place_cur].lat; tgt_lon = G_DB_PLACES[place_cur].lon; tgt_dist = G_DB_PLACES[place_cur].dist;
                 fly_active = 1; ui_mode = 0; g_m3_sheet_mode = 1; g_m3_sheet_cur = 0;
             }
-        } else {
+        } else if (!g_m3_layers_open && !g_m3_account_open && g_m3_sheet_mode == 0 && !g_proj_slide_mode) {
             float spd_mul = (g_cfg_camspeed == 0) ? 0.55f : ((g_cfg_camspeed == 2) ? 2.10f : 1.00f);
             float spd = (cam_dist - 1.0002f) * 1.35f * spd_mul;
             if (spd < 0.0005f) spd = 0.0005f;
@@ -1395,20 +1392,6 @@ int main(void) {
             sceGuDisable(GU_TEXTURE_2D);
         }
 
-        /* GE Hardware-Shader: Direktes Sonnenlicht & Specular-Streulicht (GU_LIGHT0) */
-        if (g_cfg_sun) {
-            ScePspFVector3 ldir = { g_sun_vec[0], g_sun_vec[1], g_sun_vec[2] };
-            sceGuEnable(GU_LIGHTING);
-            sceGuEnable(GU_LIGHT0);
-            sceGuLightMode(GU_SEPARATE_SPECULAR_COLOR);
-            sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE_AND_SPECULAR, &ldir);
-            sceGuLightColor(0, GU_DIFFUSE, 0xFFFFFFFFu);
-            sceGuLightColor(0, GU_SPECULAR, 0xFF88CCFFu);
-            sceGuLightAtt(0, 1.0f, 0.0f, 0.0f);
-            sceGuAmbient(0xFF383C44u);
-            sceGuSpecular(18.0f);
-        }
-
         /* Dynamische 3D-Wolkenschicht mit bewegtem Jetstream (ab 50 km Sichthoehe) */
         if (g_cfg_atmo && g_cfg_clouds && g_cloud_tex && cam_dist > 1.012f) {
             sceGuEnable(GU_TEXTURE_2D);
@@ -1446,7 +1429,6 @@ int main(void) {
             sceGuDisable(GU_TEXTURE_2D);
         }
 
-        if (g_cfg_sun) { sceGuDisable(GU_LIGHT0); sceGuDisable(GU_LIGHTING); }
         /* Extrudierte 3D-Gebaeudebloecke & Wahrzeichen im Tiefflug */
         render_nextgen_landmarks(cam_dist);
 
@@ -1623,7 +1605,7 @@ int main(void) {
                 fps_now = fps_frames; fps_frames = 0; fps_last_tick = now_tk;
             }
             if (g_m3_imperial) snprintf(bstat, sizeof(bstat), "%d FPS | %d ft | %.3f,%.3f | GE+VFPU", fps_now, (int)(alt_m * 3.28084f), cam_lat, cam_lon);
-            else               snprintf(bstat, sizeof(bstat), "%d FPS | %d m | %.3f,%.3f | GE+VFPU", fps_now, alt_m, cam_lat, cam_lon);
+            else               snprintf(bstat, sizeof(bstat), "%d FPS | %d m | %.2f,%.2f | PAK:%lu", fps_now, alt_m, cam_lat, cam_lon, (unsigned long)g_pak_count);
             ui_rect(8, 256, 344, 12, 0xAA101214u); ui_text(12, 258, bstat, m3_sub);
         }
                 if (g_meas_active) {
