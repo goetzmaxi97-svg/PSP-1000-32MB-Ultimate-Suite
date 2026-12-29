@@ -70,8 +70,6 @@ static void draw_live_overlay(float cur_fps, int pct, unsigned short accent) {
 
 static int g_freecam = 0;
 static float g_fc_x = 0.0f, g_fc_y = 0.0f;
-static int g_freecam = 0;
-static float g_fc_x = 0.0f, g_fc_y = 0.0f;
 static void show_stage_title_card(const char *suite_name, const char *stage_title, const char *subtitle, unsigned short acc) {
     for (int f = 0; f != 55 && !g_aborted; ++f) {
         scePowerTick(PSP_POWER_TICK_ALL);
@@ -91,16 +89,6 @@ static void show_stage_title_card(const char *suite_name, const char *stage_titl
         gu_core_draw_rect(42, 182, bw, 12, acc);
         gu_core_draw_rect(42 + ((bw > 24) ? (bw - 24) : 0), 178, 24, 20, COL565_WHITE);
         gu_core_draw_text(42, 200, COL565_WHITE, 1, "[SELECT] Freie Analog-Kamera  |  [O] Abbruch");
-        static unsigned int prev_sel_btn = 0;
-        if ((pad.Buttons & PSP_CTRL_SELECT) && !(prev_sel_btn & PSP_CTRL_SELECT)) { g_freecam ^= 1; if (!g_freecam) { g_fc_x = 0.0f; g_fc_y = 0.0f; } }
-        prev_sel_btn = pad.Buttons;
-        if (g_freecam) {
-            float ax = ((float)pad.Lx - 128.0f) / 128.0f, ay = ((float)pad.Ly - 128.0f) / 128.0f;
-            if (fabsf(ax) > 0.15f) g_fc_x += ax * 0.06f;
-            if (fabsf(ay) > 0.15f) g_fc_y -= ay * 0.05f;
-            gu_core_draw_text(335, 256, COL565_GREEN, 1, "FREE-CAM [STICK]");
-        }
-        fs_set_cam_offset(g_fc_x, g_fc_y); ts_set_cam_offset(g_fc_x, g_fc_y); pr_set_cam_offset(g_fc_x, g_fc_y);
         static unsigned int prev_sel_btn = 0;
         if ((pad.Buttons & PSP_CTRL_SELECT) && !(prev_sel_btn & PSP_CTRL_SELECT)) { g_freecam ^= 1; if (!g_freecam) { g_fc_x = 0.0f; g_fc_y = 0.0f; } }
         prev_sel_btn = pad.Buttons;
@@ -376,7 +364,8 @@ int main(void) {
                     for (int lp = 0; lp != 20 && !g_aborted; ++lp) {
                         float lf = run_benchmark_pass(pr_gt1_update, pr_gt1_render, 15.0f, acc, 1);
                         if (lf != 0.0f && (int)(lf * 10.0f) != (int)(fmin * 10.0f)) { if (fmin == 999.0f || lf < fmin) fmin = lf; }
-                        if (lf > fmax) fmax = lf; fsum += lf;
+                        if (lf > fmax) fmax = lf;
+                        fsum += lf;
                     }
                     float favg = fsum / 20.0f;
                     stability_pct = (favg > 0.1f) ? ((1.0f - ((fmax - fmin) / favg)) * 100.0f) : 0.0f;
