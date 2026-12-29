@@ -392,18 +392,43 @@ static void render_duel_1to1(void) {
     float fx = -cosf(orbit) * dist, fz = cz - sinf(orbit) * dist;
     float ix =  cosf(orbit) * dist, iz = cz + sinf(orbit) * dist;
 
-    /* Feuer-Koloss + weiche Boden-Spiegelung */
+    float tuck = (salto > 0.05f) ? sinf(salto * 3.14159f) : 0.0f;
+
+    /* 1. Echte 3D-Boden-Spiegelungen beider Kaempfer im dunklen Basalt-Steinboden */
+    sceGuDisable(GU_DEPTH_TEST);
+    sceGuAmbient(0xFF483C44u);
+    sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+    ScePspFVector3 pf_r = { fx, -0.02f, fz };
+    ScePspFVector3 refl_sc = { 1.0f, -0.78f, 1.0f };
+    sceGumTranslate(&pf_r); sceGumScale(&refl_sc); sceGumRotateY(1.57f - orbit);
+    draw_fire_colossus(swing, cosf(phase), crouch * 0.5f);
+
+    sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+    ScePspFVector3 pi_r = { ix, -0.02f - salto * 0.52f, iz };
+    sceGumTranslate(&pi_r); sceGumScale(&refl_sc); sceGumRotateY(-1.57f - orbit);
+    if (salto > 0.01f) sceGumRotateX(salto * 6.2831853f);
+    draw_ice_assassin_1to1(g_time, -swing, -cosf(phase), crouch, tuck);
+    sceGuAmbient(0xFFD8CCC4u);
+    sceGuEnable(GU_DEPTH_TEST);
+
+    /* 2. Feuer-Koloss + abtropfende glühende Magma-Tropfen von den Klingen */
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     ScePspFVector3 pf = { fx, 0.0f, fz };
     sceGumTranslate(&pf); sceGumRotateY(1.57f - orbit);
     draw_fire_colossus(swing, cosf(phase), crouch * 0.5f);
+    for (int md = 0; md != 5; ++md) {
+        float drop_t = fmodf(g_time * 1.9f + (float)md * 0.21f, 1.0f);
+        float dx = fx + cosf(orbit) * (0.35f + (float)(md & 1) * 0.22f);
+        float dz = fz + sinf(orbit) * (0.35f + (float)(md & 1) * 0.22f) + ((md - 2) * 0.14f);
+        float dy = 1.25f - drop_t * drop_t * 1.22f;
+        draw_part(dx, dy, dz, 0,0,0, 0.028f, 0.028f, 0.008f, 0.008f, 0.055f, 0xFF1866FFu, 0xFFFFFFFFu);
+    }
 
-    /* Eis-Assassine + weiche Boden-Spiegelung + Salto */
+    /* 3. Eis-Assassine + Akrobatik-Salto */
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     ScePspFVector3 pi = { ix, salto * 0.68f, iz };
     sceGumTranslate(&pi); sceGumRotateY(-1.57f - orbit);
     if (salto > 0.01f) sceGumRotateX(salto * 6.2831853f);
-    float tuck = (salto > 0.05f) ? sinf(salto * 3.14159f) : 0.0f;
     draw_ice_assassin_1to1(g_time, -swing, -cosf(phase), crouch, tuck);
 
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
@@ -413,9 +438,13 @@ static void render_duel_1to1(void) {
         draw_ribbon(fx + cosf(orbit) * 0.45f, 1.28f, fz + sinf(orbit) * 0.45f, 1.57f - orbit, 0.45f, 0.45f, 1.15f, -0.6f + swing * 0.8f, 1.45f, 0xFF1866FFu, 0xFFFFEE88u);
         draw_ribbon(ix - cosf(orbit) * 0.45f, 1.28f + salto * 0.68f, iz - sinf(orbit) * 0.45f, -1.57f - orbit, -0.45f, 0.45f, 1.15f, -0.6f - swing * 0.8f, 1.45f, 0xFFFFEE55u, 0xFFFFFFFFu);
     }
-    if (dist < 0.70f) {
+    if (dist < 0.72f) {
         audio_synth_trigger_clash();
-        draw_ribbon((fx + ix) * 0.5f, 1.38f, (fz + iz) * 0.5f, 0, 0, 0.10f, 1.35f, 0.0f, 6.2831853f, 0xFFFFFFFFu, 0xFF44AAFFu);
+        float cx_m = (fx + ix) * 0.5f, cz_m = (fz + iz) * 0.5f;
+        float sw_r = 0.45f + (0.72f - dist) * 6.5f;
+        draw_ribbon(cx_m, 1.38f, cz_m, 0, 0, 0.10f, 1.35f, 0.0f, 6.2831853f, 0xFFFFFFFFu, 0xFF44AAFFu);
+        /* Expandierende 3D-Boden-Schockwelle auf den Basalt-Steinplatten (Y = 0,04 m) */
+        draw_ribbon(cx_m, 0.04f, cz_m, 0, 1.570796f, sw_r * 0.72f, sw_r, 0.0f, 6.2831853f, 0xFFFFFFFFu, 0xFF2288FFu);
     }
 }
 
