@@ -203,7 +203,7 @@ int main(void) {
             if (pr & PSP_CTRL_CROSS) { save_llm_model(g_models[g_model_idx]); snprintf(g_toast, 64, "KI-Modell aktiv: %.38s", g_models[g_model_idx]); }
         } else if (pr & PSP_CTRL_CROSS) {
             if (tab == 3) run_cache_cleaner();
-            else if (tab == 4) { pspDebugScreenInit(); open_hardware_lab(); ui_init_2026(); }
+            else if (tab == 4) { sceGuSync(0, 0); sceGuTerm(); sceDisplaySetFrameBuf((void *)0x44000000, 512, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE); pspDebugScreenInit(); pspDebugScreenSetOffset(0); open_hardware_lab(); ui_init_2026(); }
             else if (tab == 5) break;
         }
 

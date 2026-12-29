@@ -353,15 +353,15 @@ static int vshmenu_thread(SceSize args, void *argp) {
         }
         stat_tick = (stat_tick + 1) % 60;
 
-        sceDisplayWaitVblankStart();
         void *topaddr = NULL; int bw = 512, pfmt = 3;
         sceDisplayGetFrameBuf(&topaddr, &bw, &pfmt, 0);
-        void *vram_targets[2] = { (void *)0x44000000u, (void *)0x44088000u };
-        if (topaddr && (u32)topaddr != 0x04000000u && (u32)topaddr != 0x04088000u) {
-            vram_targets[0] = (void *)((u32)topaddr | 0x40000000u);
-            vram_targets[1] = NULL;
+        u32 top_phys = ((u32)topaddr) & 0x1FFFFFFFu;
+        u32 back_phys = (top_phys == 0x04000000u) ? 0x04088000u : 0x04000000u;
+        void *vram_targets[2] = { (void *)(back_phys | 0x40000000u), NULL };
+        if (top_phys != 0x04000000u && top_phys != 0x04088000u && top_phys != 0) {
+            vram_targets[0] = (void *)(top_phys | 0x40000000u);
         }
-        for (int pass = 0; pass < 2; ++pass) {
+        for (int pass = 0; pass < 1; ++pass) {
             void *vram = vram_targets[pass];
             if (!vram || bw <= 0) continue;
             int px = 68, py = 28, pw = 344, ph = 220;
@@ -383,7 +383,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
             snprintf(v3, sizeof(v3), "%s", vsh_plugs_on ? "AKTIV" : "AUS");
             snprintf(v4, sizeof(v4), "%s", g_ge_turbo ? "GE TURBO 2026" : "SONY GE");
             snprintf(v5, sizeof(v5), "%s", g_hide_mac ? "VERBORGEN" : "SICHTBAR");
-            snprintf(v6, sizeof(v6), "%s", reg_n[g_fake_reg & 3]);
+            snprintf(v6, sizeof(v6), "%s", reg_n[g_fs_drv % 3]);
             snprintf(v7, sizeof(v7), "%s", g_usb_on ? "VERBUNDEN" : "GETRENNT");
             snprintf(v8, sizeof(v8), "%s", pwr_n[pwr_act]);
             snprintf(bat_s, sizeof(bat_s), "%d%%", bat);
@@ -436,6 +436,8 @@ static int vshmenu_thread(SceSize args, void *argp) {
             }
         }
 
+        sceDisplayWaitVblankStart();
+        if (vram_targets[0] != (void *)(top_phys | 0x40000000u)) sceDisplaySetFrameBuf((void *)back_phys, bw, pfmt, PSP_DISPLAY_SETBUF_IMMEDIATE);
         u32 pr = g_btn_on; g_btn_on = 0;
         if (pr != 0) idle_frames = 0;
         else if (idle_frames < 1000) idle_frames++;
