@@ -92,7 +92,7 @@ int main(void) {
                     }
                 }
             }
-            sceIoClose(fd);
+            sceIoClose(fd); sceKernelDelayThread(5000);
         } else {
             if (!streaming) sceKernelDelayThread(50000);
         }
