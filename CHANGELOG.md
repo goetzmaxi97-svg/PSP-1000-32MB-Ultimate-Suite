@@ -1,3 +1,6 @@
+## v2026.21 (2026-12-29)
+- **19_PSP_3DMark_2026:** Vollstaendige 3DMark-Benchmark-Suite (Fire Strike, Time Spy & Port Royal) mit 1:1-Sektoren, planarer Spiegelung, prozeduralen Sci-Fi-Texturen, Synth-Soundtrack & Highscore-Datenbank.
+
 # Changelog (v2026.18)
 
 - **v2026.18:** Alle 14 Modul-READMEs, Haupt-README, PSP-Memory-Stick und GitHub-Stand synchronisiert.
