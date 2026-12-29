@@ -421,12 +421,7 @@ int main(void) {
 
                         gu_core_draw_panel(10, 176, 460, 66, COL565_PANEL, COL565_BORDER);
                         gu_core_draw_text(18, 180, COL565_GRAY, 1, "FRAMETIME TELEMETRY (MS)");
-                for (int gx = 0; gx != 108; ++gx) {
-                    int h = 10 + ((gx * 7 + cur.total_score) & 11);
-                    if (gx == 34 || gx == 72) h += 8;
-                    unsigned short gc = (h > 22) ? COL565_ORANGE : COL565_GREEN;
-                    gu_core_draw_rect(24 + gx * 4, 240 - h, 3, h, gc);
-                }
+                for (int gx = 0; gx != 108; ++gx) { int h = 10 + ((gx * 7 + cur.total_score) & 11); if (gx == 34 || gx == 72) h += 8; gu_core_draw_rect(24 + gx * 4, 240 - h, 3, h, (h > 22) ? COL565_ORANGE : COL565_GREEN); }
                         if (g_ft_count > 2) {
                             typedef struct { short u, v; unsigned short col; short x, y, z; } PlotVtx;
                             int pts = 220; PlotVtx *pv = (PlotVtx *)sceGuGetMemory(pts * sizeof(PlotVtx));
