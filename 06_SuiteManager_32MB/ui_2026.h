@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <string.h>
 
-static uint32_t *g_bufs[2] = { (uint32_t *)0x44000000u, (uint32_t *)0x44088000u };
+static uint32_t *g_bufs[2] = { (uint32_t *)0x44088000u, (uint32_t *)0x44110000u };
 static int g_cur_buf = 0;
 
 static const uint8_t g_f5x7[96][5] = {
@@ -33,14 +33,15 @@ static const uint8_t g_f5x7[96][5] = {
 
 static void ui_init_2026(void) {
     sceDisplaySetMode(0, 480, 272);
-    sceDisplaySetFrameBuf((void *)0x04000000u, 512, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
+    memset((void *)0x44088000u, 0, 0x110000);
+    sceDisplaySetFrameBuf((void *)0x04088000u, 512, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
     g_cur_buf = 0;
 }
 
 static inline uint32_t *ui_backbuf(void) { return g_bufs[g_cur_buf]; }
 
 static void ui_present_2026(void) {
-    void *disp_addr = (g_cur_buf == 0) ? (void *)0x04000000u : (void *)0x04088000u;
+    void *disp_addr = (g_cur_buf == 0) ? (void *)0x04088000u : (void *)0x04110000u;
     sceDisplayWaitVblankStart();
     sceDisplaySetFrameBuf(disp_addr, 512, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_NEXTFRAME);
     g_cur_buf ^= 1;
