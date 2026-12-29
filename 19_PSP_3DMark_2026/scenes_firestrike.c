@@ -260,10 +260,10 @@ static void step_fx(float dt) {
 }
 
 static void draw_environment(int sector) {
-    sceGuClearColor(0xFF161C58u); /* Leuchtender Magma-Gluthimmel im Hintergrund */
+    sceGuClearColor(0xFF161C58u);
     sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
     sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_CULL_FACE);
-    sceGuEnable(GU_FOG); sceGuFog(13.0f, 54.0f, 0xFF161C58u);
+    sceGuEnable(GU_FOG); sceGuFog(14.0f, 56.0f, 0xFF161C58u);
     sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
     sceGumPerspective(60.0f, 16.0f / 9.0f, 0.50f, 120.00f);
     sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
@@ -290,53 +290,89 @@ static void draw_environment(int sector) {
 
     sceGuEnable(GU_LIGHTING); sceGuColorMaterial(GU_AMBIENT | GU_DIFFUSE);
     sceGuMaterial(GU_AMBIENT | GU_DIFFUSE | GU_SPECULAR, 0xFFFFFFFFu); sceGuSpecular(22.0f);
-    sceGuEnable(GU_LIGHT0); sceGuEnable(GU_LIGHT1); sceGuAmbient(0xFFD0C4BCu);
-    /* Zwei getrennte Lichtwelten: Feuer-Orange links (-1.8 m) & Eis-Blau rechts (+1.8 m) */
+    sceGuEnable(GU_LIGHT0); sceGuEnable(GU_LIGHT1); sceGuAmbient(0xFFD8CCC4u);
     ScePspFVector3 p0 = { -1.8f, 2.2f, -4.5f }, p1 = { 1.8f, 2.2f, -4.5f };
     sceGuLight(0, GU_POINTLIGHT, GU_DIFFUSE_AND_SPECULAR, &p0);
     sceGuLightColor(0, GU_DIFFUSE, 0xFF3388FFu); sceGuLightColor(0, GU_SPECULAR, 0xFFFFFFFFu); sceGuLightAtt(0, 0.22f, 0.04f, 0.005f);
     sceGuLight(1, GU_POINTLIGHT, GU_DIFFUSE_AND_SPECULAR, &p1);
     sceGuLightColor(1, GU_DIFFUSE, 0xFFFFEE77u); sceGuLightColor(1, GU_SPECULAR, 0xFFFFFFFFu); sceGuLightAtt(1, 0.22f, 0.04f, 0.005f);
 
-    /* Brodelnder Lava-See unter der Bruecke/Arena (Y = -4,2 m) */
+    /* 1. Brodelnder Lava-See (Y = -4,2 m) + Lava-Geysire */
     assets_bind_lava_veins();
     float fl = g_time * 0.16f;
     FsLitVtx *lv = (FsLitVtx *)sceGuGetMemory(6 * sizeof(FsLitVtx));
     if (lv) {
-        lv[0]=(FsLitVtx){0,fl,0xFFFFFFFFu,0,1,0,-20,-4.2f,-35}; lv[1]=(FsLitVtx){0,fl+8,0xFFFFFFFFu,0,1,0,-20,-4.2f,12}; lv[2]=(FsLitVtx){6,fl+8,0xFFFFFFFFu,0,1,0,20,-4.2f,12};
-        lv[3]=(FsLitVtx){0,fl,0xFFFFFFFFu,0,1,0,-20,-4.2f,-35}; lv[4]=(FsLitVtx){6,fl+8,0xFFFFFFFFu,0,1,0,20,-4.2f,12}; lv[5]=(FsLitVtx){6,fl,0xFFFFFFFFu,0,1,0,20,-4.2f,-35};
+        lv[0]=(FsLitVtx){0,fl,0xFFFFFFFFu,0,1,0,-24,-4.2f,-38}; lv[1]=(FsLitVtx){0,fl+8,0xFFFFFFFFu,0,1,0,-24,-4.2f,14}; lv[2]=(FsLitVtx){8,fl+8,0xFFFFFFFFu,0,1,0,24,-4.2f,14};
+        lv[3]=(FsLitVtx){0,fl,0xFFFFFFFFu,0,1,0,-24,-4.2f,-38}; lv[4]=(FsLitVtx){8,fl+8,0xFFFFFFFFu,0,1,0,24,-4.2f,14}; lv[5]=(FsLitVtx){8,fl,0xFFFFFFFFu,0,1,0,24,-4.2f,-38};
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, lv);
     }
+    for (int g = 0; g != 4; ++g) {
+        float gx = (g & 1) ? 4.8f : -4.8f, gz = -1.5f - (float)g * 4.5f;
+        float gh = 1.4f + sinf(g_time * 2.5f + (float)g * 1.7f) * 0.9f;
+        draw_part(gx, -4.2f + gh, gz, 0, g_time, 0, 0.45f, 0.45f, 0.08f, 0.08f, gh, 0xFF1866FFu, 0xFFFFEE88u);
+    }
 
-    /* Dunkle Basalt-Steinplatten + glühende Lava-Fugen bei Y = 0,00 m */
+    /* 2. Gluehender Lava-Untergrund direkt unter den Steinplatten-Fugen (Y = -0,04 m) */
+    float w = (sector == 1) ? 1.95f : 8.50f;
+    FsLitVtx *uf = (FsLitVtx *)sceGuGetMemory(6 * sizeof(FsLitVtx));
+    if (uf) {
+        uf[0]=(FsLitVtx){0,fl,0xFFFFEE88u,0,1,0,-w,-0.04f,-17.5f}; uf[1]=(FsLitVtx){0,fl+4,0xFF1866FFu,0,1,0,-w,-0.04f,8.5f}; uf[2]=(FsLitVtx){4,fl+4,0xFFFFEE88u,0,1,0,w,-0.04f,8.5f};
+        uf[3]=(FsLitVtx){0,fl,0xFFFFEE88u,0,1,0,-w,-0.04f,-17.5f}; uf[4]=(FsLitVtx){4,fl+4,0xFFFFEE88u,0,1,0,w,-0.04f,8.5f}; uf[5]=(FsLitVtx){4,fl,0xFF1866FFu,0,1,0,w,-0.04f,-17.5f};
+        sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, uf);
+    }
+
+    /* 3. Plastische 3D-Basalt-Steinplatten mit sichtbaren Lava-Fugen (Y = 0,00 m) */
     assets_bind_scifi_tile();
-    float w = (sector == 1) ? 1.90f : 8.50f;
-    FsLitVtx *fv = (FsLitVtx *)sceGuGetMemory(6 * sizeof(FsLitVtx));
-    if (fv) {
-        fv[0]=(FsLitVtx){0,0,0xFFAA99AAu,0,1,0,-w,0.00f,-17.75f}; fv[1]=(FsLitVtx){0,14,0xFF887788u,0,1,0,-w,0.00f,8.75f}; fv[2]=(FsLitVtx){w*2,14,0xFFBBCCDDu,0,1,0,w,0.00f,8.75f};
-        fv[3]=(FsLitVtx){0,0,0xFFAA99AAu,0,1,0,-w,0.00f,-17.75f}; fv[4]=(FsLitVtx){w*2,14,0xFFBBCCDDu,0,1,0,w,0.00f,8.75f}; fv[5]=(FsLitVtx){w*2,0,0xFF99AABB,0,1,0,w,0.00f,-17.75f};
-        sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, fv);
+    int cols = (sector == 1) ? 3 : 7;
+    float tile_w = (w * 2.0f) / (float)cols;
+    for (int rz = 0; rz != 10; ++rz) {
+        float tz = 6.5f - (float)rz * 2.2f;
+        for (int cx_i = 0; cx_i != cols; ++cx_i) {
+            float tx = -w + ((float)cx_i + 0.5f) * tile_w;
+            float gap = 0.055f;
+            float lift = ((rz + cx_i) & 1) ? 0.00f : -0.015f;
+            unsigned int c_top = ((rz + cx_i) & 1) ? 0xFFD8C8B8u : 0xFFB8A898u;
+            draw_part(tx, -0.03f + lift, tz, 0, 0.785398f, 0,
+                      tile_w * 0.68f - gap, tile_w * 0.68f - gap,
+                      tile_w * 0.66f - gap, tile_w * 0.66f - gap, 0.03f, 0xFF282030u, c_top);
+        }
     }
     sceGuDisable(GU_TEXTURE_2D);
-
-    /* Zerklueftete Basalt-Felsnadeln & gotische Spitzboegen */
+    /* 4. Mehrstufige Vulkan-Felsmassive, Decken-Stalaktiten & Runen-Torboegen */
     for (int k = 0; k != 4; ++k) {
-        float az = 3.0f - (float)k * 9.5f;
-        draw_part(-7.5f, 1.5f, az, 0, 0.3f * (float)k, 0.08f, 2.2f, 2.2f, 0.25f, 0.25f, 6.5f, 0xFF1A141Eu, 0xFF3E304Cu);
-        draw_part( 7.5f, 1.5f, az, 0,-0.3f * (float)k,-0.08f, 2.2f, 2.2f, 0.25f, 0.25f, 6.5f, 0xFF182030u, 0xFF3A4A68u);
+        float az = 2.5f - (float)k * 8.5f;
+        draw_part(-7.8f, 1.8f, az, 0, 0.4f * (float)k, 0.12f, 2.6f, 2.4f, 0.45f, 0.45f, 6.8f, 0xFF1A141Eu, 0xFF4C3C5Cu);
+        draw_part(-6.4f, 0.6f, az + 1.4f, 0, 1.1f, 0.18f, 1.5f, 1.5f, 0.25f, 0.25f, 4.2f, 0xFF261C2Cu, 0xFF665078u);
+        draw_part( 7.8f, 1.8f, az, 0,-0.4f * (float)k,-0.12f, 2.6f, 2.4f, 0.45f, 0.45f, 6.8f, 0xFF182030u, 0xFF425478u);
+        draw_part( 6.4f, 0.6f, az - 1.4f, 0,-1.1f,-0.18f, 1.5f, 1.5f, 0.25f, 0.25f, 4.2f, 0xFF202A3Eu, 0xFF587098u);
+        draw_part(-3.2f, 8.8f, az, 3.14159f, 0, 0.05f, 0.75f, 0.75f, 0.04f, 0.04f, 2.4f, 0xFF1A141Eu, 0xFF443654u);
+        draw_part( 3.2f, 8.8f, az, 3.14159f, 0,-0.05f, 0.75f, 0.75f, 0.04f, 0.04f, 2.4f, 0xFF182030u, 0xFF3E4E70u);
+        draw_part(-5.2f, 4.8f, az, 0, 0.785f, 0, 0.70f, 0.70f, 0.58f, 0.58f, 4.8f, 0xFF2A2234u, 0xFF66587Cu);
+        draw_part( 5.2f, 4.8f, az, 0, 0.785f, 0, 0.70f, 0.70f, 0.58f, 0.58f, 4.8f, 0xFF2A2234u, 0xFF66587Cu);
+        draw_part(-4.65f, 4.5f, az, 0, 0, 0, 0.05f, 0.05f, 0.05f, 0.05f, 3.8f, 0xFF1866FFu, 0xFFFFEE88u);
+        draw_part( 4.65f, 4.5f, az, 0, 0, 0, 0.05f, 0.05f, 0.05f, 0.05f, 3.8f, 0xFFFFEE55u, 0xFFFFFFFFu);
+        draw_part( 0.0f, 9.6f, az, 0, 0, 1.57f, 0.55f, 0.55f, 0.55f, 0.55f, 5.6f, 0xFF342A3Cu, 0xFF66587Cu);
     }
+
     if (sector == 1) {
-        draw_part(0.0f, -0.78f, -4.5f, 1.57f, 0, 0, 1.90f, 0.70f, 1.90f, 0.70f, 13.25f, 0xFF2E2838u, 0xFF564664u);
-        draw_part(0.0f, -2.50f, -4.5f, 0, 0.785f, 0, 1.65f, 1.65f, 1.65f, 1.65f, 2.20f, 0xFF241E2Cu, 0xFF4C4060u);
+        draw_part(0.0f, -0.82f, -4.5f, 1.57f, 0, 0, 1.95f, 0.72f, 1.95f, 0.72f, 13.25f, 0xFF282030u, 0xFF564664u);
+        draw_part(0.0f, -2.50f, -4.5f, 0, 0.785f, 0, 1.75f, 1.75f, 1.75f, 1.75f, 2.20f, 0xFF201A28u, 0xFF4C4060u);
         for (int b = -2; b != 3; ++b) {
-            draw_part(-1.95f, 0.35f, -4.5f + (float)b * 4.5f, 0, 0.2f * (float)b, 0, 0.16f, 0.45f, 0.14f, 0.40f, 0.35f, 0xFF3A3044u, 0xFF66587Cu);
-            draw_part( 1.95f, 0.35f, -4.5f + (float)b * 4.5f, 0,-0.2f * (float)b, 0, 0.16f, 0.45f, 0.14f, 0.40f, 0.35f, 0xFF3A3044u, 0xFF66587Cu);
+            float bz = -4.5f + (float)b * 4.4f;
+            draw_part(-2.05f, 0.38f, bz, 0, 0.785f, 0, 0.24f, 0.24f, 0.20f, 0.20f, 0.38f, 0xFF342A3Cu, 0xFF786690u);
+            draw_part( 2.05f, 0.38f, bz, 0, 0.785f, 0, 0.24f, 0.24f, 0.20f, 0.20f, 0.38f, 0xFF342A3Cu, 0xFF786690u);
+            if ((b & 1) == 0) {
+                draw_part(-2.05f, 0.85f, bz, 0, 0, 0, 0.14f, 0.14f, 0.28f, 0.28f, 0.12f, 0xFF221A28u, 0xFF1866FFu);
+                draw_part(-2.05f, 1.15f, bz, 0, g_time * 3.0f, 0, 0.22f, 0.22f, 0.02f, 0.02f, 0.22f, 0xFF1866FFu, 0xFFFFFFFFu);
+                draw_part( 2.05f, 0.85f, bz, 0, 0, 0, 0.14f, 0.14f, 0.28f, 0.28f, 0.12f, 0xFF221A28u, 0xFF1866FFu);
+                draw_part( 2.05f, 1.15f, bz, 0,-g_time * 3.0f, 0, 0.22f, 0.22f, 0.02f, 0.02f, 0.22f, 0xFF1866FFu, 0xFFFFFFFFu);
+            }
         }
     } else if (sector == 2) {
         for (int c = -1; c != 2; ++c) {
             float sz = -4.5f + (float)c * 6.5f;
-            draw_part(-5.2f, 5.5f, sz, 0,0,0, 0.80f, 0.80f, 0.80f, 0.80f, 5.5f, 0xFF342A3Cu, 0xFF66587Cu);
-            draw_part( 5.2f, 5.5f, sz, 0,0,0, 0.80f, 0.80f, 0.80f, 0.80f, 5.5f, 0xFF342A3Cu, 0xFF66587Cu);
+            draw_part(-5.2f, 5.5f, sz, 0, 0.785f, 0, 0.85f, 0.85f, 0.78f, 0.78f, 5.5f, 0xFF342A3Cu, 0xFF66587Cu);
+            draw_part( 5.2f, 5.5f, sz, 0, 0.785f, 0, 0.85f, 0.85f, 0.78f, 0.78f, 5.5f, 0xFF342A3Cu, 0xFF66587Cu);
             draw_part(-3.8f, 0.9f, sz, 0,0,0, 0.35f, 0.35f, 0.50f, 0.50f, 0.35f, 0xFF1866FFu, 0xFFFFFFFFu);
             draw_part( 3.8f, 0.9f, sz, 0,0,0, 0.35f, 0.35f, 0.50f, 0.50f, 0.35f, 0xFF1866FFu, 0xFFFFFFFFu);
         }
