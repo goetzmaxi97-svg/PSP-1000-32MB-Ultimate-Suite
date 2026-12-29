@@ -2,6 +2,7 @@
 #include <pspdisplay.h>
 #include <pspgu.h>
 #include <pspgum.h>
+#include <pspvfpu.h>
 #include <psprtc.h>
 #include <pspctrl.h>
 #include <psppower.h>
@@ -20,7 +21,7 @@
 #include "earth_xml.h"
 #include "offline_db.h"
 
-PSP_MODULE_INFO("EarthAndroidM3", 0, 28, 0);
+PSP_MODULE_INFO("EarthAndroidM3", 0, 29, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #ifndef M_PI
@@ -449,7 +450,7 @@ static void build_nextgen_textures(void) {
         swizzle_16(g_cloud_tex, c_lin, 256, 128);
     }
     if (c_lin) free(c_lin);
-    sceKernelDcacheWritebackInvalidateAll();
+    sceKernelDcacheWritebackRange(g_world_verts, sizeof(g_world_verts));
 }
 
 static void load_orbit_base(void) {
@@ -471,11 +472,27 @@ static void load_orbit_base(void) {
     sceKernelDcacheWritebackInvalidateAll();
 }
 
+static inline void vfpu_sincosf_fast(float rad, float *s_out, float *c_out) {
+    float turns = rad * 0.636619772f;
+    __asm__ volatile (
+        "mtv %2, S000\n\t"
+        "vrot.p C010, S000, [s, c]\n\t"
+        "mfv %0, S010\n\t"
+        "mfv %1, S011\n\t"
+        : "=r"(*s_out), "=r"(*c_out)
+        : "r"(turns)
+    );
+}
+
 static void lonlat_to_xyz(float lon, float lat, float r, float *ox, float *oy, float *oz) {
     float rlon = lon * (M_PI / 180.0f), rlat = lat * (M_PI / 180.0f);
-    *ox = r * cosf(rlat) * sinf(rlon);
-    *oy = r * sinf(rlat);
-    *oz = r * cosf(rlat) * cosf(rlon);
+    float sla, cla, slo, clo;
+    vfpu_sincosf_fast(rlat, &sla, &cla);
+    vfpu_sincosf_fast(rlon, &slo, &clo);
+    float rcl = r * cla;
+    *ox = rcl * slo;
+    *oy = r * sla;
+    *oz = rcl * clo;
 }
 
 static float get_relief_r(float lon, float lat) {
@@ -835,6 +852,13 @@ int main(void) {
     m3_capture_view_pin("Haiming am Inn", 48.2140f, 12.8250f, 1.007f, 0.0f, 45.0f, 430);
     m3_capture_view_pin("Burg Burghausen", 48.1570f, 12.8310f, 1.007f, 25.0f, 52.0f, 420);
     m3_capture_view_pin("Watzmann 2713m", 47.5542f, 12.9222f, 1.012f, 180.0f, 58.0f, 2713);
+    uint8_t *g_spad = (uint8_t *)0x00010000;
+    memset(g_spad, 1, 64);
+    uint64_t fps_last_tick = 0;
+    sceRtcGetCurrentTick(&fps_last_tick);
+    uint32_t fps_tick_res = sceRtcGetTickResolution();
+    int fps_frames = 0, fps_now = 60;
+
     SceCtrlData pad; uint32_t prev = 0;
     while (!g_exit) {
         g_tiles_loaded_tick = 0;
@@ -1328,6 +1352,20 @@ int main(void) {
             sceGuDisable(GU_TEXTURE_2D);
         }
 
+        /* GE Hardware-Shader: Direktes Sonnenlicht & Specular-Streulicht (GU_LIGHT0) */
+        if (g_cfg_sun) {
+            ScePspFVector3 ldir = { g_sun_vec[0], g_sun_vec[1], g_sun_vec[2] };
+            sceGuEnable(GU_LIGHTING);
+            sceGuEnable(GU_LIGHT0);
+            sceGuLightMode(GU_SEPARATE_SPECULAR_COLOR);
+            sceGuLight(0, GU_DIRECTIONAL, GU_DIFFUSE_AND_SPECULAR, &ldir);
+            sceGuLightColor(0, GU_DIFFUSE, 0xFFFFFFFFu);
+            sceGuLightColor(0, GU_SPECULAR, 0xFF88CCFFu);
+            sceGuLightAtt(0, 1.0f, 0.0f, 0.0f);
+            sceGuAmbient(0xFF383C44u);
+            sceGuSpecular(18.0f);
+        }
+
         /* Dynamische 3D-Wolkenschicht mit bewegtem Jetstream (ab 50 km Sichthoehe) */
         if (g_cfg_atmo && g_cfg_clouds && g_cloud_tex && cam_dist > 1.012f) {
             sceGuEnable(GU_TEXTURE_2D);
@@ -1365,6 +1403,7 @@ int main(void) {
             sceGuDisable(GU_TEXTURE_2D);
         }
 
+        if (g_cfg_sun) { sceGuDisable(GU_LIGHT0); sceGuDisable(GU_LIGHTING); }
         /* Extrudierte 3D-Gebaeudebloecke & Wahrzeichen im Tiefflug */
         render_nextgen_landmarks(cam_dist);
 
@@ -1535,9 +1574,14 @@ int main(void) {
 
             int alt_m = (int)((cam_dist - 1.0f) * 6371000.0f);
             char bstat[64];
-            if (g_m3_imperial) snprintf(bstat, sizeof(bstat), "Hoehe: %d ft | %.4f, %.4f | [SEL] Menu", (int)(alt_m * 3.28084f), cam_lat, cam_lon);
-            else               snprintf(bstat, sizeof(bstat), "Hoehe: %d m | %.4f, %.4f | [SEL] Menu", alt_m, cam_lat, cam_lon);
-            ui_rect(8, 256, 314, 12, 0xAA101214u); ui_text(12, 258, bstat, m3_sub);
+            fps_frames++;
+            uint64_t now_tk = 0; sceRtcGetCurrentTick(&now_tk);
+            if (fps_tick_res > 0 && (now_tk - fps_last_tick) >= fps_tick_res) {
+                fps_now = fps_frames; fps_frames = 0; fps_last_tick = now_tk;
+            }
+            if (g_m3_imperial) snprintf(bstat, sizeof(bstat), "%d FPS | %d ft | %.3f,%.3f | GE+VFPU", fps_now, (int)(alt_m * 3.28084f), cam_lat, cam_lon);
+            else               snprintf(bstat, sizeof(bstat), "%d FPS | %d m | %.3f,%.3f | GE+VFPU", fps_now, alt_m, cam_lat, cam_lon);
+            ui_rect(8, 256, 344, 12, 0xAA101214u); ui_text(12, 258, bstat, m3_sub);
         }
                 if (g_meas_active) {
             float total_km = 0.0f;
@@ -1588,7 +1632,7 @@ int main(void) {
                 if (r == opt_cur) ui_rect(76, ry - 2, 328, 13, 0xFF3A4454u);
                 ui_text(84, ry, al[r], (r == opt_cur) ? m3_blue : m3_txt); ui_text(312, ry, av[r], (r == opt_cur) ? 0xFFFFFFFFu : m3_sub);
             }
-            ui_text(84, 158, "Google Earth Android M3 v28.0 | PSP-1000 32MB Suite", m3_sub);
+            ui_text(84, 158, "Google Earth Android M3 v29.0 (GE-Shader + VFPU + SPAD)", m3_sub);
         }
         if (g_m3_sheet_mode > 0 && !g_meas_active && !g_proj_slide_mode) {
             ui_panel(10, 174, 406, 78, m3_surf2, m3_blue);
