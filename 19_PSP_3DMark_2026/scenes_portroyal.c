@@ -118,8 +118,10 @@ static void pr_draw_cathedral(float t, int heavy_rays) {
         pr_draw_poly( 3.5f, 0.5f, pz, 0,0,0, 0.25f, 0.25f, 0.22f, 0.22f, 2.1f, 0xFF241834u, 0xFF553877u);
     }
 
-    /* 2. Echtzeit-Planar-Spiegelung unter dem Boden + Original-Objekte darueber */
-    pr_render_objects(t, -0.75f, 0xFF554466u);
+    /* 2. Echtzeit-Planar-Spiegelung (ohne Tiefenkonflikt ueber dem Spiegelboden) */
+    sceGuDisable(GU_DEPTH_TEST);
+    pr_render_objects(t, -0.75f, 0xFF665588u);
+    sceGuEnable(GU_DEPTH_TEST);
     pr_render_objects(t,  1.00f, 0xFFFFFFFFu);
 
     /* 3. Volumetrische Lichtstrahlen (God-Rays) durch die Kathedralenfenster */

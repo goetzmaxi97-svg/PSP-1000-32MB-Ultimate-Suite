@@ -175,6 +175,8 @@ static void draw_ice_assassin(float t, float guard) {
     draw_limb16( 0.17f, 0.79f,  0.03f,  0.14f, 0, -0.22f, 0.014f, 0.01f, 0.018f, 0.01f, 0.25f, band_wht, 0xFFFFFFFFu);
     draw_joint_ball( 0.21f, 0.54f,-0.06f, 0.062f, 0.062f, 0.062f, chr_mid, chr_hi);
     draw_limb16( 0.24f, 0.27f, -0.03f, -0.14f, 0, -0.08f, 0.044f, 0.048f, 0.060f, 0.064f, 0.26f, suit_blk, chr_mid);
+    draw_limb16(-0.25f, 0.020f, 0.07f, 0, 0, 0, 0.055f, 0.105f, 0.050f, 0.085f, 0.020f, suit_blk, chr_hi);
+    draw_limb16( 0.25f, 0.020f,-0.01f, 0, 0, 0, 0.055f, 0.105f, 0.050f, 0.085f, 0.020f, suit_blk, chr_hi);
 
     draw_limb16(0.0f, 1.21f, 0.01f, 0.06f, -0.16f, 0, 0.150f, 0.095f, 0.145f, 0.090f, 0.16f, suit_blk, chr_mid);
     draw_limb16(0.0f, 1.48f, 0.02f, 0.09f, -0.16f, 0, 0.145f, 0.090f, 0.200f, 0.125f, 0.19f, chr_mid, chr_hi);
@@ -212,7 +214,7 @@ void fs_scenes_init(void) {
     for (int i = 0; i != FS_MAX_PARTICLES; ++i) {
         g_particles[i].x = (fs_randf() * 2.0f - 1.0f) * 2.8f;
         g_particles[i].y = 0.1f + fs_randf() * 3.8f;
-        g_particles[i].z = -2.0f - fs_randf() * 35.0f;
+        g_particles[i].z = -2.0f - fs_randf() * 90.0f;
         g_particles[i].vx = (fs_randf() - 0.5f) * 0.45f;
         g_particles[i].vy = 0.65f + fs_randf() * 1.15f;
         g_particles[i].vz = (fs_randf() - 0.5f) * 0.45f;
@@ -626,7 +628,7 @@ void fs_phys_render(void) {
         float sx = -5.25f + (float)st * 1.50f, sz = march_z - 1.0f - (float)(st & 1) * 2.80f;
         /* Sockel: 1,60 m x 1,60 m (rx=0,80 m), 0,90 m Hoehe (Y = 0,00..0,90 m) */
         draw_limb16(sx, 0.45f, sz, 0,0,0, 0.80f, 0.80f, 0.78f, 0.78f, 0.45f, 0xFF282834u, 0xFF48485Au);
-        if ((int)phase != 0 && (int)phase - st != -1 && (int)phase - st != -2 && (int)phase - st != -3 && (int)phase - st != -4 && (int)phase - st != -5 && (int)phase - st != -6 && (int)phase - st != -7) {
+        if ((int)phase > st) {
             if (g_bodies) {
                 for (int k = 0; k != 8; ++k) {
                     int bi = st * 8 + k;
