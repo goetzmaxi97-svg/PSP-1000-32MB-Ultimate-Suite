@@ -24,6 +24,7 @@ static int buf_pos = 0;
 
 static SceUID edge_fd[2] = { -1, -1 };
 static unsigned int edge_count[2] = { 0, 0 };
+static int edge_is_44k[2] = { 0, 0 };
 static int voice_idx = 0;
 static int last_spoken_hits = 0;
 static int tts_rate = 165;
@@ -75,6 +76,24 @@ static short soft_limit_sample(int x) {
         if (x < -32700) x = -32700;
     }
     return (short)x;
+}
+
+static void play_pcm_hd(const short *samples, int count, int is_44k) {
+    int fade = (count > 440) ? 200 : (count / 3);
+    int step_num = tts_rate;
+    int step_den = is_44k ? 160 : 80;
+    int pos_acc = 0;
+    for (int idx = 0; idx < count; ++idx) {
+        int raw_s = (int)samples[idx];
+        if (idx < fade) raw_s = (raw_s * idx) / fade;
+        else if (idx > count - fade) raw_s = (raw_s * (count - idx)) / fade;
+        short s = soft_limit_sample(raw_s);
+        pos_acc += step_den;
+        while (pos_acc >= step_num) {
+            push_pcm(s);
+            pos_acc -= step_num;
+        }
+    }
 }
 
 static void play_22k_pcm_stream(const short *samples, int count) {
@@ -380,8 +399,8 @@ void psp_tts_speak(const char *raw_text) {
                 }
                 ti = 0;
             }
-            if (c == '.' || c == '!' || c == '?') { for (int p = 0; p < 1800; p++) push_pcm(0); }
-            else if (c == ',') { for (int p = 0; p < 800; p++) push_pcm(0); }
+            if (c == '.' || c == '!' || c == '?') { for (int p = 0; p < 1200; p++) push_pcm(0); }
+            else if (c == ',') { for (int p = 0; p < 480; p++) push_pcm(0); }
             if (c == '\0') break;
         }
     }
