@@ -462,7 +462,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
             else if (g_sel == 6) { g_fs_drv = (g_fs_drv + 1) % 3; apply_fs_driver_setting(g_fs_drv); }
             else if (g_sel == 7) {
                 g_usb_on = !g_usb_on;
-                if (g_usb_on) { sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0); sceUsbStart(PSP_USBSTOR_DRIVERNAME, 0, 0); sceUsbActivate(0x1c8); }
+                if (g_usb_on) { sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0); sceUsbStart(PSP_USBSTOR_DRIVERNAME, 0, 0); sceUsbActivate(0x1c8); g_running = 0; }
                 else { sceUsbDeactivate(0x1c8); sceUsbStop(PSP_USBSTOR_DRIVERNAME, 0, 0); sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0); }
             } else if (g_sel == 8 && (pr & PSP_CTRL_RIGHT)) { pwr_act = (pwr_act + 1) % 4; }
             else if (g_sel == 8 && (pr & PSP_CTRL_CROSS)) {
