@@ -315,23 +315,26 @@ static void draw_cave_hall(int bridge_mode) {
     draw_spike( 3.5f, -1.2f, -7.2f, 0,0, 0.3f, 0.65f, 1.1f, 0xFF1A202Cu, 0xFF3A485Eu);
     draw_spike( 2.8f, -1.3f, -8.5f, 0,0,-0.2f, 0.55f, 1.3f, 0xFF1A202Cu, 0xFF4A5C78u);
     if (bridge_mode) {
-        FsLitVtx *bv = (FsLitVtx *)sceGuGetMemory(56 * sizeof(FsLitVtx));
-        if (bv) {
+        FsLitVtx *bv1 = (FsLitVtx *)sceGuGetMemory(24 * sizeof(FsLitVtx));
+        if (bv1) {
             int bi = 0;
             for (int s = -5; s != 6; ++s) {
                 float x = (float)s * 0.48f, ay = -1.32f - (float)(s * s) * 0.018f;
-                bv[bi++] = (FsLitVtx){ 0,0, 0xFF282230u, 0,1,0, x, ay, -3.55f };
-                bv[bi++] = (FsLitVtx){ 0,1, 0xFF1A1822u, 0,1,0, x, ay, -5.05f };
+                bv1[bi++] = (FsLitVtx){ 0,0, 0xFF282230u, 0,1,0, x, ay, -3.55f };
+                bv1[bi++] = (FsLitVtx){ 0,1, 0xFF1A1822u, 0,1,0, x, ay, -5.05f };
             }
-            sceGumDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, bi, 0, bv);
-            bi = 0;
+            sceGumDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, bi, 0, bv1);
+        }
+        FsLitVtx *bv2 = (FsLitVtx *)sceGuGetMemory(36 * sizeof(FsLitVtx));
+        if (bv2) {
+            int bi = 0;
             for (int s = -5; s != 6; ++s) {
                 float x = (float)s * 0.48f, ay = -1.32f - (float)(s * s) * 0.018f;
-                bv[bi++] = (FsLitVtx){ 0,0, 0xFF18161Eu, 0,0,1, x - 0.14f, ay - 0.04f, -3.55f };
-                bv[bi++] = (FsLitVtx){ 0,0, 0xFF18161Eu, 0,0,1, x + 0.14f, ay - 0.04f, -3.55f };
-                bv[bi++] = (FsLitVtx){ 0,1, 0xFF1866FFu, 0,0,1, x,         ay - 0.48f, -3.55f };
+                bv2[bi++] = (FsLitVtx){ 0,0, 0xFF18161Eu, 0,0,1, x - 0.14f, ay - 0.04f, -3.55f };
+                bv2[bi++] = (FsLitVtx){ 0,0, 0xFF18161Eu, 0,0,1, x + 0.14f, ay - 0.04f, -3.55f };
+                bv2[bi++] = (FsLitVtx){ 0,1, 0xFF1866FFu, 0,0,1, x,         ay - 0.48f, -3.55f };
             }
-            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, bi, 0, bv);
+            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, bi, 0, bv2);
         }
     }
     sceGuEnable(GU_TEXTURE_2D);
