@@ -26,53 +26,21 @@ PSP_HEAP_SIZE_KB(18432);
 #define RESULT_CSV_PATH "ms0:/3DMARK_RESULT.CSV"
 
 typedef struct __attribute__((packed)) {
-    int suite;          /* 0 = Fire Strike, 1 = Time Spy */
-    int total_score;
-    int gfx_score;
-    int cpu_score;
-    int comb_score;
-    int cpu_mhz;
-    int valid;          /* 1 = VALID, 0 = CUSTOM/MODIFIED */
+    int suite, total_score, gfx_score, cpu_score, comb_score, cpu_mhz, valid;
     char console[20];
     char timestamp[16];
-} ScoreEntry;           /* Exakt 64 Bytes */
-
-typedef char assert_score_entry_64[(sizeof(ScoreEntry) == 64) ? 1 : -1];
+} ScoreEntry;
 
 static float g_frametimes[MAX_LOG_FRAMES];
-static int   g_ft_count = 0;
-static int   g_live_graph = 0;
-static int   g_aborted = 0;
+static int g_ft_count = 0, g_live_graph = 0, g_aborted = 0;
 
-static int exit_callback(int arg1, int arg2, void *common) {
-    (void)arg1; (void)arg2; (void)common;
-    sceKernelExitGame();
-    return 0;
-}
-
-static int callback_thread(SceSize args, void *argp) {
-    (void)args; (void)argp;
-    int cbid = sceKernelCreateCallback("Exit Callback", exit_callback, NULL);
-    sceKernelRegisterExitCallback(cbid);
-    sceKernelSleepThreadCB();
-    return 0;
-}
-
-static void setup_callbacks(void) {
-    int thid = sceKernelCreateThread("update_thread", callback_thread, 0x11, 0xFA0, 0, 0);
-    if (thid >= 0) sceKernelStartThread(thid, 0, 0);
-}
+static int exit_callback(int a1, int a2, void *c) { (void)a1; (void)a2; (void)c; sceKernelExitGame(); return 0; }
+static int callback_thread(SceSize a, void *p) { (void)a; (void)p; sceKernelRegisterExitCallback(sceKernelCreateCallback("Exit Callback", exit_callback, NULL)); sceKernelSleepThreadCB(); return 0; }
+static void setup_callbacks(void) { int th = sceKernelCreateThread("update_thread", callback_thread, 0x11, 0xFA0, 0, 0); if (th >= 0) sceKernelStartThread(th, 0, 0); }
 
 static size_t get_free_ram_bytes(void) {
-    void *blocks[64];
-    int n = 0;
-    size_t total = 0;
-    while (n < 64) {
-        void *p = malloc(256 * 1024);
-        if (!p) break;
-        blocks[n++] = p;
-        total += 256 * 1024;
-    }
+    void *blocks[64]; int n = 0; size_t total = 0;
+    while (n < 64) { void *p = malloc(256 * 1024); if (!p) break; blocks[n++] = p; total += 256 * 1024; }
     for (int i = 0; i < n; ++i) free(blocks[i]);
     return total;
 }
@@ -86,69 +54,44 @@ static int detect_is_64mb(void) {
 static void draw_live_overlay(float cur_fps, int pct, unsigned short accent) {
     gu_core_draw_rect(0, 269, (pct * 480) / 100, 3, accent);
     if (!g_live_graph || g_ft_count < 2) return;
-
     gu_core_draw_panel(8, 8, 176, 54, COL565_PANEL, COL565_BORDER);
     char buf[48];
     snprintf(buf, sizeof(buf), "LIVE %.1f FPS (%.1fms)", cur_fps, (cur_fps > 0.1f) ? (1000.0f / cur_fps) : 0.0f);
     gu_core_draw_text(14, 12, accent, 1, buf);
-
     int start = (g_ft_count > 160) ? (g_ft_count - 160) : 0;
     for (int i = start; i < g_ft_count; ++i) {
-        int gx = 14 + (i - start);
         int h = (int)(g_frametimes[i] * 0.75f);
-        if (h < 1) h = 1;
-        if (h > 32) h = 32;
-        gu_core_draw_rect(gx, 56 - h, 1, h, (g_frametimes[i] > 33.3f) ? COL565_YELLOW : accent);
+        if (h < 1) h = 1; if (h > 32) h = 32;
+        gu_core_draw_rect(14 + (i - start), 56 - h, 1, h, (g_frametimes[i] > 33.3f) ? COL565_YELLOW : accent);
     }
 }
 
 static float run_benchmark_pass(void (*update_fn)(float dt), void (*render_fn)(void), float duration_sec, unsigned short accent, int log_frames) {
     u64 start_tick = 0, prev_tick = 0, curr_tick = 0;
     u32 tick_res = sceRtcGetTickResolution();
+    update_fn(1.0f / 60.0f); render_fn(); sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers();
 
-    /* 1. Warm-up Frame */
-    update_fn(1.0f / 60.0f);
-    render_fn();
-    sceGuFinish();
-    sceGuSync(0, 0);
-    gu_core_swap_buffers();
-
-    sceRtcGetCurrentTick(&start_tick);
-    prev_tick = start_tick;
-    u32 frames = 0;
-    float elapsed = 0.0f;
-    const float fixed_dt = 1.0f / 60.0f;
-    SceCtrlData pad;
-    unsigned int prev_btn = 0;
+    sceRtcGetCurrentTick(&start_tick); prev_tick = start_tick;
+    u32 frames = 0; float elapsed = 0.0f; const float fixed_dt = 1.0f / 60.0f;
+    SceCtrlData pad; unsigned int prev_btn = 0;
 
     while (elapsed < duration_sec) {
         scePowerTick(PSP_POWER_TICK_ALL);
         sceCtrlPeekBufferPositive(&pad, 1);
-        unsigned int pr = pad.Buttons & ~prev_btn;
-        prev_btn = pad.Buttons;
-
+        unsigned int pr = pad.Buttons & ~prev_btn; prev_btn = pad.Buttons;
         if (pr & PSP_CTRL_START)    { g_aborted = 1; break; }
         if (pr & PSP_CTRL_SELECT)   { g_live_graph ^= 1; }
         if (pr & PSP_CTRL_RTRIGGER) { audio_synth_toggle_mute(); }
 
-        update_fn(fixed_dt);
-        render_fn();
+        update_fn(fixed_dt); render_fn();
+        int pct = (int)((elapsed / duration_sec) * 100.0f); if (pct > 100) pct = 100;
+        draw_live_overlay((elapsed > 0.02f) ? ((float)frames / elapsed) : 60.0f, pct, accent);
 
-        int pct = (int)((elapsed / duration_sec) * 100.0f);
-        if (pct > 100) pct = 100;
-        float avg_fps = (elapsed > 0.02f) ? ((float)frames / elapsed) : 60.0f;
-        draw_live_overlay(avg_fps, pct, accent);
-
-        sceGuFinish();
-        sceGuSync(0, 0);
-        gu_core_swap_buffers();
-
+        sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers();
         sceRtcGetCurrentTick(&curr_tick);
         float ft_ms = (float)(curr_tick - prev_tick) * 1000.0f / (float)tick_res;
         prev_tick = curr_tick;
-        if (log_frames && g_ft_count < MAX_LOG_FRAMES) {
-            g_frametimes[g_ft_count++] = ft_ms;
-        }
+        if (log_frames && g_ft_count < MAX_LOG_FRAMES) g_frametimes[g_ft_count++] = ft_ms;
         frames++;
         elapsed = (float)(curr_tick - start_tick) / (float)tick_res;
     }
@@ -162,15 +105,13 @@ static int cmp_float_desc(const void *a, const void *b) {
 
 static void analyze_frametimes(float *avg_fps, float *low1_fps, float *low01_fps, float *stutter_pct) {
     if (g_ft_count <= 0) { *avg_fps = *low1_fps = *low01_fps = *stutter_pct = 0.0f; return; }
-    float sum = 0.0f;
-    int stutters = 0;
+    float sum = 0.0f; int stutters = 0;
     for (int i = 0; i < g_ft_count; ++i) {
         sum += g_frametimes[i];
         if (i >= 10) {
             float m10 = 0.0f;
             for (int k = i - 10; k < i; ++k) m10 += g_frametimes[k];
-            m10 *= 0.1f;
-            if (g_frametimes[i] > m10 * 2.0f) stutters++;
+            if (g_frametimes[i] > m10 * 0.2f) stutters++;
         }
     }
     float avg_ms = sum / (float)g_ft_count;
@@ -189,26 +130,19 @@ static void analyze_frametimes(float *avg_fps, float *low1_fps, float *low01_fps
         *low1_fps  = (s1 > 0.001f)  ? (1000.0f / (s1 / (float)n1))   : *avg_fps;
         *low01_fps = (s01 > 0.001f) ? (1000.0f / (s01 / (float)n01)) : *low1_fps;
         free(sorted);
-    } else {
-        *low1_fps = *low01_fps = *avg_fps;
-    }
+    } else { *low1_fps = *low01_fps = *avg_fps; }
 }
 
 static int update_highscore_db(const ScoreEntry *cur) {
-    ScoreEntry db[2][10];
-    memset(db, 0, sizeof(db));
+    ScoreEntry db[2][10]; memset(db, 0, sizeof(db));
     SceUID fd = sceIoOpen(SCORES_DB_PATH, PSP_O_RDONLY, 0);
     if (fd >= 0) { sceIoRead(fd, db, sizeof(db)); sceIoClose(fd); }
-
-    int s = cur->suite & 1;
-    int pb = db[s][0].total_score;
+    int s = cur->suite & 1, pb = db[s][0].total_score;
     if (cur->total_score > pb) pb = cur->total_score;
-
     for (int i = 0; i < 10; ++i) {
         if (cur->total_score > db[s][i].total_score) {
             for (int j = 9; j > i; --j) db[s][j] = db[s][j - 1];
-            db[s][i] = *cur;
-            break;
+            db[s][i] = *cur; break;
         }
     }
     SceUID wfd = sceIoOpen(SCORES_DB_PATH, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
@@ -227,12 +161,10 @@ static int export_result_csv(const ScoreEntry *sc, float avg_fps, float l1, floa
         sc->cpu_mhz, sc->valid ? "VALID" : "CUSTOM", avg_fps, l1, l01, stut);
     sceIoWrite(fd, hdr, hn);
     for (int i = 0; i < g_ft_count; ++i) {
-        char line[48];
-        int ln = snprintf(line, sizeof(line), "%d,%.3f\r\n", i, g_frametimes[i]);
+        char line[48]; int ln = snprintf(line, sizeof(line), "%d,%.3f\r\n", i, g_frametimes[i]);
         sceIoWrite(fd, line, ln);
     }
-    sceIoClose(fd);
-    return 0;
+    sceIoClose(fd); return 0;
 }
 
 static void draw_bar_row(int y, const char *label, int score, int max_ref, unsigned short col) {
@@ -245,18 +177,13 @@ static void draw_bar_row(int y, const char *label, int score, int max_ref, unsig
 }
 
 int main(void) {
-    setup_callbacks();
-    scePowerSetClockFrequency(333, 333, 166);
-    gu_core_init();
-    assets_proc_init();
-    audio_synth_init();
+    setup_callbacks(); scePowerSetClockFrequency(333, 333, 166);
+    gu_core_init(); assets_proc_init(); audio_synth_init();
 
     int is_64mb = detect_is_64mb();
     size_t free_ram_mb = get_free_ram_bytes() / (1024 * 1024);
-
     int suite = 0, run_mode = 0, stress_mode = 0, demo_on = 1, clock_333 = 1;
-    SceCtrlData pad;
-    unsigned int prev = 0;
+    SceCtrlData pad; unsigned int prev = 0;
 
     while (1) {
         audio_synth_set_mode(suite);
@@ -276,7 +203,6 @@ int main(void) {
         }
 
         unsigned short acc = (suite == 0) ? COL565_FIRESTRK : COL565_TIMESPY;
-
         sceGuStart(GU_DIRECT, g_gu_list);
         gu_core_draw_carbon_bg();
 
@@ -313,16 +239,12 @@ int main(void) {
         gu_core_draw_text(18, 226, COL565_WHITE, 1, "[</>]Suite  [^/v]Custom  [L]Stress20  [[]]Demo  [^]Takt");
         gu_core_draw_text(18, 242, acc, 1, "[X] START BENCHMARK   [R] Audio Mute   [SELECT] LiveGraph");
 
-        sceGuFinish();
-        sceGuSync(0, 0);
-        gu_core_swap_buffers();
+        sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers();
 
         if (pr & PSP_CTRL_CROSS) {
-            g_aborted = 0;
-            g_ft_count = 0;
+            g_aborted = 0; g_ft_count = 0;
             int total_score = 0, gfx_score = 0, cpu_score = 0, comb_score = 0;
-            float fps_gt1 = 0.0f, fps_gt2 = 0.0f, fps_cpu = 0.0f, fps_comb = 0.0f;
-            float stability_pct = 100.0f;
+            float fps_gt1 = 0.0f, fps_gt2 = 0.0f, fps_cpu = 0.0f, fps_comb = 0.0f, stability_pct = 100.0f;
 
             if (suite == 0) {
                 fs_scenes_init();
@@ -330,9 +252,7 @@ int main(void) {
                     float fmin = 999.0f, fmax = 0.0f, fsum = 0.0f;
                     for (int lp = 0; lp < 20 && !g_aborted; ++lp) {
                         float lf = run_benchmark_pass(fs_gt1_update, fs_gt1_render, 15.0f, acc, 1);
-                        if (lf < fmin) fmin = lf;
-                        if (lf > fmax) fmax = lf;
-                        fsum += lf;
+                        if (lf < fmin) fmin = lf; if (lf > fmax) fmax = lf; fsum += lf;
                     }
                     float favg = fsum / 20.0f;
                     stability_pct = (favg > 0.1f) ? ((1.0f - ((fmax - fmin) / favg)) * 100.0f) : 0.0f;
@@ -343,7 +263,6 @@ int main(void) {
                     if (run_mode == 0 && !g_aborted) fps_gt2 = run_benchmark_pass(fs_gt2_update, fs_gt2_render, 15.0f, acc, 1);
                     if ((run_mode == 0 || run_mode == 2) && !g_aborted) fps_cpu = run_benchmark_pass(fs_phys_update, fs_phys_render, 15.0f, acc, 1);
                     if (run_mode == 0 && !g_aborted) fps_comb = run_benchmark_pass(fs_comb_update, fs_comb_render, 15.0f, acc, 1);
-
                     if (run_mode == 0) {
                         gfx_score  = (int)(45.0f * sqrtf(fps_gt1 * fps_gt2 + 0.01f));
                         cpu_score  = (int)(35.0f * fps_cpu);
@@ -362,9 +281,7 @@ int main(void) {
                     float fmin = 999.0f, fmax = 0.0f, fsum = 0.0f;
                     for (int lp = 0; lp < 20 && !g_aborted; ++lp) {
                         float lf = run_benchmark_pass(ts_gt1_update, ts_gt1_render, 15.0f, acc, 1);
-                        if (lf < fmin) fmin = lf;
-                        if (lf > fmax) fmax = lf;
-                        fsum += lf;
+                        if (lf < fmin) fmin = lf; if (lf > fmax) fmax = lf; fsum += lf;
                     }
                     float favg = fsum / 20.0f;
                     stability_pct = (favg > 0.1f) ? ((1.0f - ((fmax - fmin) / favg)) * 100.0f) : 0.0f;
@@ -374,7 +291,6 @@ int main(void) {
                     if ((run_mode == 0 || run_mode == 1) && !g_aborted) fps_gt1 = run_benchmark_pass(ts_gt1_update, ts_gt1_render, 15.0f, acc, 1);
                     if (run_mode == 0 && !g_aborted) fps_gt2 = run_benchmark_pass(ts_gt2_update, ts_gt2_render, 15.0f, acc, 1);
                     if ((run_mode == 0 || run_mode == 2) && !g_aborted) fps_cpu = run_benchmark_pass(ts_cpu_update, ts_cpu_render, 15.0f, acc, 1);
-
                     if (run_mode == 0) {
                         gfx_score = (int)(40.0f * sqrtf(fps_gt1 * fps_gt2 + 0.01f));
                         cpu_score = (int)(35.0f * fps_cpu);
@@ -391,12 +307,9 @@ int main(void) {
             if (!g_aborted) {
                 float avg_fps = 0.0f, low1 = 0.0f, low01 = 0.0f, stut = 0.0f;
                 analyze_frametimes(&avg_fps, &low1, &low01, &stut);
-
-                ScoreEntry cur;
-                memset(&cur, 0, sizeof(cur));
+                ScoreEntry cur; memset(&cur, 0, sizeof(cur));
                 cur.suite = suite; cur.total_score = total_score; cur.gfx_score = gfx_score;
-                cur.cpu_score = cpu_score; cur.comb_score = comb_score;
-                cur.cpu_mhz = clock_333 ? 333 : 222;
+                cur.cpu_score = cpu_score; cur.comb_score = comb_score; cur.cpu_mhz = clock_333 ? 333 : 222;
                 cur.valid = (run_mode == 0 && clock_333 && !stress_mode) ? 1 : 0;
                 snprintf(cur.console, sizeof(cur.console), "%s@%d", is_64mb ? "PSP-2000" : "PSP-1001", cur.cpu_mhz);
                 pspTime tm; sceRtcGetCurrentClockLocalTime(&tm);
@@ -410,23 +323,15 @@ int main(void) {
                     sceCtrlReadBufferPositive(&pad, 1);
                     unsigned int rpr = pad.Buttons & ~prev; prev = pad.Buttons;
                     if (rpr & PSP_CTRL_CIRCLE) break;
-                    if (rpr & PSP_CTRL_CROSS) {
-                        if (export_result_csv(&cur, avg_fps, low1, low01, stut) == 0)
-                            snprintf(msg, sizeof(msg), "Exported ms0:/3DMARK_RESULT.CSV!");
-                    }
+                    if (rpr & PSP_CTRL_CROSS) { if (export_result_csv(&cur, avg_fps, low1, low01, stut) == 0) snprintf(msg, sizeof(msg), "Exported ms0:/3DMARK_RESULT.CSV!"); }
                     if ((rpr & PSP_CTRL_NOTE) || ((pad.Buttons & PSP_CTRL_SELECT) && (rpr & PSP_CTRL_RTRIGGER))) {
-                        if (gu_core_save_bmp_screenshot("ms0:/PICTURE/3DMARK_001.BMP") == 0) {
-                            snprintf(msg, sizeof(msg), "Saved to ms0:/PICTURE/3DMARK_001.BMP!");
-                            flash = 3;
-                        }
+                        if (gu_core_save_bmp_screenshot("ms0:/PICTURE/3DMARK_001.BMP") == 0) { snprintf(msg, sizeof(msg), "Saved to ms0:/PICTURE/3DMARK_001.BMP!"); flash = 3; }
                     }
 
                     sceGuStart(GU_DIRECT, g_gu_list);
-                    if (flash > 0) {
-                        sceGuClearColor(0xFFFFFFFFu); sceGuClear(GU_COLOR_BUFFER_BIT); flash--;
-                    } else {
+                    if (flash > 0) { sceGuClearColor(0xFFFFFFFFu); sceGuClear(GU_COLOR_BUFFER_BIT); flash--; }
+                    else {
                         gu_core_draw_carbon_bg();
-
                         gu_core_draw_panel(10, 8, 156, 72, acc, COL565_WHITE);
                         gu_core_draw_text(18, 14, COL565_WHITE, 1, suite == 0 ? "FIRE STRIKE" : "TIME SPY");
                         char s_tot[16]; snprintf(s_tot, sizeof(s_tot), "%d", total_score);
@@ -434,9 +339,7 @@ int main(void) {
                         if (stress_mode) {
                             char st_b[32]; snprintf(st_b, sizeof(st_b), "STAB: %.1f%% %s", stability_pct, stability_pct >= 97.0f ? "PASS" : "FAIL");
                             gu_core_draw_text(18, 64, stability_pct >= 97.0f ? COL565_GREEN : COL565_RED, 1, st_b);
-                        } else {
-                            gu_core_draw_text(18, 64, cur.valid ? COL565_GREEN : COL565_YELLOW, 1, cur.valid ? "VALID RESULT" : "CUSTOM / MOD");
-                        }
+                        } else { gu_core_draw_text(18, 64, cur.valid ? COL565_GREEN : COL565_YELLOW, 1, cur.valid ? "VALID RESULT" : "CUSTOM / MOD"); }
 
                         gu_core_draw_panel(174, 8, 296, 72, COL565_PANEL, COL565_BORDER);
                         char r1[48], r2[48], r3[48], r4[48];
@@ -444,15 +347,11 @@ int main(void) {
                         snprintf(r2, sizeof(r2), "CPU: %d (%.1f FPS) CMB:%d", cpu_score, fps_cpu, comb_score);
                         snprintf(r3, sizeof(r3), "Avg:%.1f | 1%%Low:%.1f | 0.1%%:%.1f", avg_fps, low1, low01);
                         snprintf(r4, sizeof(r4), "Stutter: %.1f%% | %s", stut, cur.console);
-                        gu_core_draw_text(182, 14, acc, 1, r1);
-                        gu_core_draw_text(182, 28, COL565_WHITE, 1, r2);
-                        gu_core_draw_text(182, 44, COL565_YELLOW, 1, r3);
-                        gu_core_draw_text(182, 58, COL565_GRAY, 1, r4);
+                        gu_core_draw_text(182, 14, acc, 1, r1); gu_core_draw_text(182, 28, COL565_WHITE, 1, r2);
+                        gu_core_draw_text(182, 44, COL565_YELLOW, 1, r3); gu_core_draw_text(182, 58, COL565_GRAY, 1, r4);
 
                         gu_core_draw_panel(10, 86, 460, 84, COL565_PANEL, COL565_BORDER);
-                        int max_ref = 1100;
-                        if (total_score > max_ref) max_ref = total_score;
-                        if (pb_score > max_ref) max_ref = pb_score;
+                        int max_ref = 1100; if (total_score > max_ref) max_ref = total_score; if (pb_score > max_ref) max_ref = pb_score;
                         draw_bar_row(92,  "YOUR SCORE",            total_score, max_ref, acc);
                         draw_bar_row(106, "PERSONAL BEST",         pb_score,    max_ref, COL565_GREEN);
                         draw_bar_row(120, "PSP-1001 Stock 222MHz", 670,         max_ref, COL565_GRAY);
@@ -463,8 +362,7 @@ int main(void) {
                         gu_core_draw_text(18, 180, COL565_GRAY, 1, "FRAMETIME TELEMETRY (MS)");
                         if (g_ft_count > 2) {
                             typedef struct { short u, v; unsigned short col; short x, y, z; } PlotVtx;
-                            int pts = 220;
-                            PlotVtx *pv = (PlotVtx *)sceGuGetMemory(pts * sizeof(PlotVtx));
+                            int pts = 220; PlotVtx *pv = (PlotVtx *)sceGuGetMemory(pts * sizeof(PlotVtx));
                             if (pv) {
                                 sceGuDisable(GU_TEXTURE_2D);
                                 for (int k = 0; k < pts; ++k) {
@@ -477,20 +375,13 @@ int main(void) {
                                 sceGuEnable(GU_TEXTURE_2D);
                             }
                         }
-
                         gu_core_draw_panel(10, 246, 460, 20, COL565_PANEL, acc);
                         gu_core_draw_text(18, 252, COL565_WHITE, 1, msg);
                     }
-                    sceGuFinish();
-                    sceGuSync(0, 0);
-                    gu_core_swap_buffers();
+                    sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers();
                 }
             }
         }
     }
-
-    audio_synth_term();
-    gu_core_term();
-    sceKernelExitGame();
-    return 0;
+    audio_synth_term(); gu_core_term(); sceKernelExitGame(); return 0;
 }
