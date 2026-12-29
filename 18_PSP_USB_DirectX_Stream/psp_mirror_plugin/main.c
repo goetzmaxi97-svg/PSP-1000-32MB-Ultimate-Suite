@@ -26,9 +26,6 @@ static int mirror_thread(SceSize args, void *argp) {
     (void)args; (void)argp;
     sceKernelDelayThread(5000000); /* 5 Sek. warten, bis XMB/Spiel komplett geladen ist */
 
-    sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0);
-    sceUsbStart("USBHostFSDriver", 0, 0);
-    sceUsbActivate(0x1C9);
 
     SceUID fd = -1;
     unsigned int fid = 1;
