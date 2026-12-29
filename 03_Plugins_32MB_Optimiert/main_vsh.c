@@ -437,8 +437,18 @@ static int xmb_overlay_thread(SceSize args, void *argp) {
             } else if (sel_idx == 6) {
                 if (pressed & PSP_CTRL_LEFT)  vsh_code_idx = (vsh_code_idx + 43) % 44;
                 if (pressed & PSP_CTRL_RIGHT) vsh_code_idx = (vsh_code_idx + 1) % 44;
-                snprintf(info_line1, sizeof(info_line1), "CODE [%d/44]: %s", vsh_code_idx + 1, VSH_CODES[vsh_code_idx].name);
-                snprintf(info_line2, sizeof(info_line2), "[< / >] Sprache | [X] Datei nach ms0:/CODE/ schreiben");
+                snprintf(info_line1, sizeof(info_line1), "CODE [%d/44]: %s -> %s", vsh_code_idx + 1, VSH_CODES[vsh_code_idx].name, VSH_CODES[vsh_code_idx].path);
+                {
+                    char prev[66];
+                    int pi = 0;
+                    const char *b = VSH_CODES[vsh_code_idx].body;
+                    while (b[pi] && pi < 63) {
+                        prev[pi] = (b[pi] == '\n' || b[pi] == '\r') ? ' ' : b[pi];
+                        pi++;
+                    }
+                    prev[pi] = '\0';
+                    snprintf(info_line2, sizeof(info_line2), "Vorschau: %s", prev);
+                }
             } else if (sel_idx == 7) {
                 if (pressed & PSP_CTRL_LEFT)  app_sel = (app_sel + 5) % 6;
                 if (pressed & PSP_CTRL_RIGHT) app_sel = (app_sel + 1) % 6;
