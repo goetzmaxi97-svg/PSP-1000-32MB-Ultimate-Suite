@@ -257,13 +257,13 @@ static void vsh_menu_pause_xmb(int pause) {
                 SceKernelThreadInfo info; memset(&info, 0, sizeof(info)); info.size = sizeof(info);
                 if (sceKernelReferThreadStatus(ids[i], &info) >= 0) {
                     if (strstr(info.name, "vsh") || strstr(info.name, "Vsh") || strstr(info.name, "Paf") || strstr(info.name, "paf")) {
-                        if (sceKernelSuspendThread(ids[i]) >= 0) g_vsh_paused[g_vsh_paused_cnt++] = ids[i];
+                        if (kuKernelSuspendThread(ids[i]) >= 0) g_vsh_paused[g_vsh_paused_cnt++] = ids[i];
                     }
                 }
             }
         }
     } else if (!pause && g_vsh_paused_cnt > 0) {
-        for (int i = 0; i < g_vsh_paused_cnt; ++i) sceKernelResumeThread(g_vsh_paused[i]);
+        for (int i = 0; i < g_vsh_paused_cnt; ++i) kuKernelResumeThread(g_vsh_paused[i]);
         g_vsh_paused_cnt = 0;
     }
 }
@@ -295,8 +295,14 @@ static int vshmenu_thread(SceSize args, void *argp) {
         sceDisplayWaitVblankStart();
         void *topaddr = NULL; int bw = 512, pfmt = 3;
         sceDisplayGetFrameBuf(&topaddr, &bw, &pfmt, 0);
-        if (topaddr && bw > 0) {
-            void *vram = (void *)((u32)topaddr | 0x40000000u);
+        void *vram_targets[2] = { (void *)0x44000000u, (void *)0x44088000u };
+        if (topaddr && (u32)topaddr != 0x04000000u && (u32)topaddr != 0x04088000u) {
+            vram_targets[0] = (void *)((u32)topaddr | 0x40000000u);
+            vram_targets[1] = NULL;
+        }
+        for (int pass = 0; pass < 2; ++pass) {
+            void *vram = vram_targets[pass];
+            if (!vram || bw <= 0) continue;
             int px = 68, py = 28, pw = 344, ph = 220;
 
             draw_round_box(vram, bw, pfmt, px + 4, py + 4, pw, ph, 0xFF06080Du);
