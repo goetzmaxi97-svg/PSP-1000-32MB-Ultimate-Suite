@@ -162,6 +162,33 @@ static int g_fake_reg = 0;
 
 static int g_iso_mode = 0;
 static int g_hide_mac = 1;
+static int g_fs_drv = 0; /* 0=SONY FAT32, 1=DRATINIFS exFAT, 2=FAT32 TURBO */
+
+static void apply_fs_driver_setting(int drv_idx) {
+    SceUID fd = sceIoOpen("ms0:/seplugins/PLUGINS.TXT", PSP_O_RDONLY, 0);
+    static char buf[2048], out[2048];
+    int n = 0;
+    if (fd >= 0) { n = sceIoRead(fd, buf, sizeof(buf) - 1); sceIoClose(fd); }
+    buf[(n > 0) ? n : 0] = 0; out[0] = 0;
+    int found = 0;
+    char *line = strtok(buf, "\r\n");
+    while (line) {
+        if (strstr(line, "dratinifs.prx")) {
+            found = 1;
+            strcat(out, (drv_idx == 1) ? "always, ms0:/seplugins/dratinifs.prx, on\r\n"
+                                       : "always, ms0:/seplugins/dratinifs.prx, off\r\n");
+        } else {
+            strncat(out, line, sizeof(out) - strlen(out) - 4);
+            strcat(out, "\r\n");
+        }
+        line = strtok(NULL, "\r\n");
+    }
+    if (!found && drv_idx == 1) {
+        strcat(out, "always, ms0:/seplugins/dratinifs.prx, on\r\n");
+    }
+    fd = sceIoOpen("ms0:/seplugins/PLUGINS.TXT", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (fd >= 0) { sceIoWrite(fd, out, strlen(out)); sceIoClose(fd); sceIoSync("ms0:", 0); }
+}
 
 static const char *k_vsh_help[9][2] = {
     { "CPU/Bus-Takt im XMB-Hauptmenue.", "443 MHz = maximal fluessiges XMB." },
@@ -170,7 +197,7 @@ static const char *k_vsh_help[9][2] = {
     { "Schaltet XMB-Plugins (VSH) an/aus.", "Wirkt nach kurzem Restart VSH." },
     { "Schaltet Spiel-Plugins (GAME) an/aus.", "Spart RAM bei knappen Spielen." },
     { "Verbirgt die echte WLAN-MAC-Adresse", "im System-Info-Menue (Datenschutz)." },
-    { "UMD-Region-Lock aufheben (Region-Free)", "oder Europa / Japan / USA simulieren." },
+    { "Wechselt Dateisystem-Treiber (ms0:):", "SONY FAT32, DratiniFS exFAT oder Turbo." },
     { "Startet die USB-Verbindung zum PC", "direkt ohne Umweg ueber Einstellungen." },
     { "Waehlt VSH-Neustart, Recovery-Menue,", "Standby oder komplettes Ausschalten." }
 };
@@ -188,6 +215,9 @@ static void load_ark_extra_settings(void) {
     else g_iso_mode = 0;
     if (strstr(buf, "hidemac, off")) g_hide_mac = 0;
     else g_hide_mac = 1;
+    if (strstr(buf, "fsdrv:exfat")) g_fs_drv = 1;
+    else if (strstr(buf, "fsdrv:turbo")) g_fs_drv = 2;
+    else g_fs_drv = 0;
 }
 
 static void toggle_plugins_scope(const char *scope, int enable) {
@@ -214,9 +244,10 @@ static void save_ark_all_settings(void) {
     SceUID fd = sceIoOpen(SETTINGS_PATH, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
     if (fd >= 0) {
         const char *iso_s[4] = { "inferno", "m33", "np9660", "normal" };
-        char extra[128];
-        int n = snprintf(extra, sizeof(extra), "always, umdmode:%s, on\nalways, hidemac, %s\n",
-                         iso_s[g_iso_mode & 3], g_hide_mac ? "on" : "off");
+        const char *fs_s[3] = { "fat32", "exfat", "turbo" };
+        char extra[160];
+        int n = snprintf(extra, sizeof(extra), "always, umdmode:%s, on\nalways, hidemac, %s\nalways, fsdrv:%s, on\n",
+                         iso_s[g_iso_mode & 3], g_hide_mac ? "on" : "off", fs_s[g_fs_drv % 3]);
         if (n > 0) sceIoWrite(fd, extra, (size_t)n);
         sceIoClose(fd);
         sceIoSync("ms0:", 0);
@@ -338,7 +369,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
             const char *labels[9] = {
                 "XMB CPU-Takt", "Game PLL-Takt", "UMD ISO-Treiber",
                 "VSH-Plugins (XMB)", "Game-Plugins", "MAC-Adresse",
-                "UMD-Region", "USB-Verbindung", "System-Aktion"
+                "MS0-Treiber", "USB-Verbindung", "System-Aktion"
             };
             const char *vals[9] = { v0, v1, v2, v3, v4, v5, v6, v7, v8 };
 
@@ -389,7 +420,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
             else if (g_sel == 3) { vsh_plugs_on = !vsh_plugs_on; toggle_plugins_scope("vsh", vsh_plugs_on); }
             else if (g_sel == 4) { game_plugs_on = !game_plugs_on; toggle_plugins_scope("game", game_plugs_on); }
             else if (g_sel == 5) { g_hide_mac = !g_hide_mac; }
-            else if (g_sel == 6) { g_fake_reg = (g_fake_reg + 3) % 4; }
+            else if (g_sel == 6) { g_fs_drv = (g_fs_drv + 2) % 3; apply_fs_driver_setting(g_fs_drv); }
             else if (g_sel == 8) { pwr_act = (pwr_act + 3) % 4; }
         }
         if (pr & (PSP_CTRL_CROSS | PSP_CTRL_RIGHT)) {
@@ -399,7 +430,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
             else if (g_sel == 3) { vsh_plugs_on = !vsh_plugs_on; toggle_plugins_scope("vsh", vsh_plugs_on); }
             else if (g_sel == 4) { game_plugs_on = !game_plugs_on; toggle_plugins_scope("game", game_plugs_on); }
             else if (g_sel == 5) { g_hide_mac = !g_hide_mac; }
-            else if (g_sel == 6) { g_fake_reg = (g_fake_reg + 1) % 4; }
+            else if (g_sel == 6) { g_fs_drv = (g_fs_drv + 1) % 3; apply_fs_driver_setting(g_fs_drv); }
             else if (g_sel == 7) {
                 g_usb_on = !g_usb_on;
                 if (g_usb_on) { sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0); sceUsbStart(PSP_USBSTOR_DRIVERNAME, 0, 0); sceUsbActivate(0x1c8); }
