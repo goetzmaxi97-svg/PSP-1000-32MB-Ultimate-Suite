@@ -61,13 +61,24 @@ static char live_prompt_copy[256] = "";
 static char sug_slots[3][20] = { "Status", "Uhrzeit", "Hilfe" };
 static int sug_is_autocorrect = 0;
 
-static int plus_open = 0, plus_idx = 0, active_engine_mode = 0;
-static const char *plus_titles[6] = {
+static int plus_open = 0, plus_idx = 0, active_engine_mode = 0, code_preset_idx = 0;
+static const char *plus_titles[7] = {
     "Bilder hinzufuegen", "Dateien hinzufuegen", "Bilder erstellen",
-    "Canvas", "Hydrogen", "Carbon"
+    "Canvas", "Hydrogen", "Carbon", "Code & Skripte (25)"
 };
-static const unsigned char *plus_icons[6] = {
-    ico_img_add, ico_clip, ico_img_gen, ico_canvas, ico_bolt, ico_timer
+static const unsigned char *plus_icons[7] = {
+    ico_img_add, ico_clip, ico_img_gen, ico_canvas, ico_bolt, ico_timer, ico_canvas
+};
+static const char *code_presets[25] = {
+    "schreibe python script", "schreibe sdr script", "schreibe psp c programm",
+    "schreibe vfpu c code", "schreibe kernel prx code", "schreibe c++ code",
+    "schreibe rust code", "schreibe golang code", "schreibe mips assembler",
+    "schreibe arduino esp32 code", "schreibe micropython pico code", "schreibe bash script",
+    "schreibe powershell script", "schreibe fastboot adb script", "schreibe javascript code",
+    "schreibe typescript code", "schreibe html webseite", "schreibe css style",
+    "schreibe sql datenbank", "schreibe json config", "schreibe yaml pipeline",
+    "schreibe toml config", "schreibe cmake build", "schreibe dockerfile",
+    "schreibe makefile"
 };
 
 static int side_open = 0, side_idx = 0;
@@ -293,6 +304,11 @@ int gboard_press_current(char *prompt, size_t max_len) {
         if (plus_idx == 3) { snprintf(prompt, max_len, "canvas "); gb_shift = 1; gboard_update_suggestions(prompt); return 0; }
         if (plus_idx == 4) { active_engine_mode = 0; return 6; }
         if (plus_idx == 5) { active_engine_mode = 1; return 7; }
+        if (plus_idx == 6) {
+            snprintf(prompt, max_len, "%s", code_presets[code_preset_idx]);
+            code_preset_idx = (code_preset_idx + 1) % 25;
+            gb_shift = 0; gboard_update_suggestions(prompt); return 0;
+        }
     }
     if (gb_row == -4) { return 10 + (gb_col % 5); }
     if (gb_row == -3) { side_open = !side_open; plus_open = 0; return 0; }
@@ -547,10 +563,10 @@ void gboard_render(const char *current_prompt) {
     }
     if (plus_open) {
         u32 pop_bg = 0xFF282522u, pop_bd = 0xFF46403Bu, sep_cl = 0xFF3E3833u;
-        int px = 10, py = 46, pw = 216, ph = 86;
+        int px = 10, py = 36, pw = 216, ph = 102;
         gb_round_rect(px, py, pw, ph, pop_bd); gb_round_rect(px + 1, py + 1, pw - 2, ph - 2, pop_bg);
         gb_rect(px + 6, py + 29, pw - 12, 1, sep_cl); gb_rect(px + 6, py + 57, pw - 12, 1, sep_cl);
-        for (int m = 0; m < 6; ++m) {
+        for (int m = 0; m < 7; ++m) {
             int my = py + 4 + m * 13 + (m >= 2 ? 3 : 0) + (m >= 4 ? 3 : 0), sel = (m == plus_idx);
             u32 rbg = sel ? 0xFF3E3A37u : pop_bg, rfg = sel ? 0xFFFFFFFFu : 0xFFE2E6ECu;
             if (sel) gb_round_rect(px + 4, my - 1, pw - 8, 11, rbg);
