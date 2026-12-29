@@ -148,6 +148,7 @@ static void draw_windows_usb_dialog(int pct, int kbps, unsigned int moved_kb, in
 }
 
 static void append_debug_log(const char *tag) {
+    if (sceUsbGetState() & PSP_USB_ACTIVATED) return;
     SceUID fd = sceIoOpen("ms0:/PSP_DEBUG_LOG.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
     if (fd < 0) return;
     int cpu = scePowerGetCpuClockFrequency(), bus = scePowerGetBusClockFrequency();
