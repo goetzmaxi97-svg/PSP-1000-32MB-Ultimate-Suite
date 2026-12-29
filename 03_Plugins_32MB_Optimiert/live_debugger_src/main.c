@@ -120,67 +120,73 @@ static void draw_round_card_dbg(uint32_t addr, int bw, int pfmt, int x, int y, i
     draw_round_box_dbg(addr, bw, pfmt, x + 1, y + 1, w - 2, h - 2, fill32, fill16);
 }
 
+static void draw_round_box_dbg(uint32_t addr, int bw, int pfmt, int x, int y, int w, int h, uint32_t c32, uint16_t c16) {
+    if (w < 4 || h < 4) { fill_box(addr, bw, pfmt, x, y, w, h, c32, c16); return; }
+    fill_box(addr, bw, pfmt, x + 2, y, w - 4, 1, c32, c16);
+    fill_box(addr, bw, pfmt, x + 1, y + 1, w - 2, 1, c32, c16);
+    fill_box(addr, bw, pfmt, x, y + 2, w, h - 4, c32, c16);
+    fill_box(addr, bw, pfmt, x + 1, y + h - 2, w - 2, 1, c32, c16);
+    fill_box(addr, bw, pfmt, x + 2, y + h - 1, w - 4, 1, c32, c16);
+}
+
+static void draw_round_card_dbg(uint32_t addr, int bw, int pfmt, int x, int y, int w, int h, uint32_t fill32, uint16_t fill16, uint32_t bord32, uint16_t bord16) {
+    draw_round_box_dbg(addr, bw, pfmt, x, y, w, h, bord32, bord16);
+    draw_round_box_dbg(addr, bw, pfmt, x + 1, y + 1, w - 2, h - 2, fill32, fill16);
+}
+
 static void draw_windows_usb_dialog(int pct, int kbps, unsigned int moved_kb, int eta_sec, const char *fname, int active_xfer) {
-    void *fb_list[2] = { NULL, NULL }; int bw = 0, pfmt = 0;
-    sceDisplayGetFrameBuf(&fb_list[0], &bw, &pfmt, 0);
-    sceDisplayGetFrameBuf(&fb_list[1], &bw, &pfmt, 1);
-    if (bw <= 0) return;
+    int bw = 512, pfmt = 1; /* 16-Bit RGB565 in eigenem ruhigen EDRAM-Puffer 0x041B8000 */
+    uint32_t addr = 0x441B8000u;
 
-    for (int b_i = 0; b_i < 2; ++b_i) {
-        void *vram = fb_list[b_i];
-        if (!vram || (b_i == 1 && vram == fb_list[0])) continue;
-        uint32_t addr = (uint32_t)vram | 0x40000000u;
+    /* Ruhiger, tiefdunkler 2026er Material-3 Hintergrund (kein GE-Wellen-Flackern!) */
+    fill_box(addr, bw, pfmt, 0, 0, 480, 272, 0xFF0B0E17u, 0x0841u);
 
-        int wx = 68, wy = 62, ww = 344, wh = 148;
-        /* Tiefenschatten & Material-3 Obsidian-Glass Karte */
-        draw_round_box_dbg(addr, bw, pfmt, wx + 4, wy + 4, ww, wh, 0xFF06080Du, 0x0000u);
-        draw_round_card_dbg(addr, bw, pfmt, wx, wy, ww, wh, 0xFF131824u, 0x10A2u, 0xFF3A4966u, 0x3A4Cu);
+    int wx = 68, wy = 62, ww = 344, wh = 148;
+    draw_round_box_dbg(addr, bw, pfmt, wx + 4, wy + 4, ww, wh, 0xFF05070Cu, 0x0000u);
+    draw_round_card_dbg(addr, bw, pfmt, wx, wy, ww, wh, 0xFF131824u, 0x10A2u, 0xFF3A4966u, 0x3A4Cu);
 
-        /* Header-Kapsel mit warmer Akzentlinie & Status-Pille */
-        draw_round_card_dbg(addr, bw, pfmt, wx + 6, wy + 6, ww - 12, 28, 0xFF1B2334u, 0x1904u, 0xFF2F3D57u, 0x29E9u);
-        fill_box(addr, bw, pfmt, wx + 14, wy + 6, 88, 2, 0xFFF8B48Au, 0x45BFu);
-        draw_str5x7(addr, bw, pfmt, wx + 14, wy + 13, "USB 2.0 TRANSFER // 2026", 0xFFF8B48Au, 0x45BFu);
-        draw_str5x7(addr, bw, pfmt, wx + 14, wy + 23, "HIGH-SPEED MASS STORAGE (MS0:)", 0xFF94A3B8u, 0x9492u);
+    draw_round_card_dbg(addr, bw, pfmt, wx + 6, wy + 6, ww - 12, 28, 0xFF1B2334u, 0x1904u, 0xFF2F3D57u, 0x29E9u);
+    fill_box(addr, bw, pfmt, wx + 14, wy + 6, 88, 2, 0xFFF8B48Au, 0x45BFu);
+    draw_str5x7(addr, bw, pfmt, wx + 14, wy + 13, "USB 2.0 TRANSFER // 2026", 0xFFF8B48Au, 0x45BFu);
+    draw_str5x7(addr, bw, pfmt, wx + 14, wy + 23, "HIGH-SPEED MASS STORAGE (MS0:)", 0xFF94A3B8u, 0x9492u);
 
-        if (active_xfer) {
-            draw_round_card_dbg(addr, bw, pfmt, wx + ww - 72, wy + 11, 58, 17, 0xFF133829u, 0x09C2u, 0xFF4ADE80u, 0x46E9u);
-            draw_str5x7(addr, bw, pfmt, wx + ww - 60, wy + 16, "AKTIV", 0xFF86EFACu, 0x8775u);
-        } else {
-            draw_round_card_dbg(addr, bw, pfmt, wx + ww - 72, wy + 11, 58, 17, 0xFF1A2233u, 0x1904u, 0xFF60A5FAu, 0x653Fu);
-            draw_str5x7(addr, bw, pfmt, wx + ww - 62, wy + 16, "BEREIT", 0xFF93C5FDu, 0x963Fu);
-        }
-
-        /* Telemetrie-Karte */
-        draw_round_card_dbg(addr, bw, pfmt, wx + 8, wy + 40, ww - 16, 48, 0xFF182030u, 0x1904u, 0xFF2B3952u, 0x29C8u);
-        char l1[64], l2[64], l3[64];
-        snprintf(l1, sizeof(l1), "ZIEL  : %.38s", fname);
-        if (active_xfer) {
-            snprintf(l2, sizeof(l2), "TEMPO : %d KB/S (%d.%d MB/S) | %u KB", kbps, kbps / 1024, (kbps % 1024) / 103, moved_kb);
-            snprintf(l3, sizeof(l3), "STATUS: %d%% KOPIERT  |  ETA %02d:%02d MIN", pct, eta_sec / 60, eta_sec % 60);
-        } else {
-            snprintf(l2, sizeof(l2), "TEMPO : 0 KB/S (USB 2.0 VERBUNDEN)");
-            snprintf(l3, sizeof(l3), "STATUS: WARTE AUF DATEIEN VOM PC...");
-        }
-        draw_str5x7(addr, bw, pfmt, wx + 16, wy + 47, l1, 0xFFFFFFFFu, 0xFFFFu);
-        draw_str5x7(addr, bw, pfmt, wx + 16, wy + 60, l2, 0xFF93C5FDu, 0x963Fu);
-        draw_str5x7(addr, bw, pfmt, wx + 16, wy + 73, l3, active_xfer ? 0xFF86EFACu : 0xFFCBD5E1u, active_xfer ? 0x8775u : 0xCE59u);
-
-        /* Abgerundeter 2026er Prozent-Fortschrittsbalken */
-        int bx = wx + 8, by = wy + 95, bw_bar = ww - 16, bh = 22;
-        draw_round_card_dbg(addr, bw, pfmt, bx, by, bw_bar, bh, 0xFF0E1420u, 0x08A2u, 0xFF334155u, 0x3208u);
-        int fill_w = ((bw_bar - 4) * pct) / 100;
-        if (fill_w > 4) {
-            draw_round_box_dbg(addr, bw, pfmt, bx + 2, by + 2, fill_w, bh - 4, 0xFF22C55Eu, 0x262Bu);
-            fill_box(addr, bw, pfmt, bx + 4, by + 3, fill_w - 4, 5, 0xFF86EFACu, 0x8775u);
-        }
-        char pct_s[16];
-        snprintf(pct_s, sizeof(pct_s), "%d %%", pct);
-        draw_str5x7(addr, bw, pfmt, bx + bw_bar / 2 - 12, by + 8, pct_s, 0xFFFFFFFFu, 0xFFFFu);
-
-        /* Footer-Kapsel */
-        draw_round_card_dbg(addr, bw, pfmt, wx + 6, wy + wh - 20, ww - 12, 14, 0xFF182030u, 0x1904u, 0xFF29354Cu, 0x29A7u);
-        draw_str5x7(addr, bw, pfmt, wx + 16, wy + wh - 16, "[O] USB TRENNEN   |   FAT-SCHUTZ AKTIV", 0xFF94A3B8u, 0x9492u);
+    if (active_xfer) {
+        draw_round_card_dbg(addr, bw, pfmt, wx + ww - 72, wy + 11, 58, 17, 0xFF133829u, 0x09C2u, 0xFF4ADE80u, 0x46E9u);
+        draw_str5x7(addr, bw, pfmt, wx + ww - 60, wy + 16, "AKTIV", 0xFF86EFACu, 0x8775u);
+    } else {
+        draw_round_card_dbg(addr, bw, pfmt, wx + ww - 72, wy + 11, 58, 17, 0xFF1A2233u, 0x1904u, 0xFF60A5FAu, 0x653Fu);
+        draw_str5x7(addr, bw, pfmt, wx + ww - 62, wy + 16, "BEREIT", 0xFF93C5FDu, 0x963Fu);
     }
+
+    draw_round_card_dbg(addr, bw, pfmt, wx + 8, wy + 40, ww - 16, 48, 0xFF182030u, 0x1904u, 0xFF2B3952u, 0x29C8u);
+    char l1[64], l2[64], l3[64];
+    snprintf(l1, sizeof(l1), "ZIEL  : %.38s", fname);
+    if (active_xfer) {
+        snprintf(l2, sizeof(l2), "TEMPO : %d KB/S (%d.%d MB/S) | %u KB", kbps, kbps / 1024, (kbps % 1024) / 103, moved_kb);
+        snprintf(l3, sizeof(l3), "STATUS: %d%% KOPIERT  |  ETA %02d:%02d MIN", pct, eta_sec / 60, eta_sec % 60);
+    } else {
+        snprintf(l2, sizeof(l2), "TEMPO : 0 KB/S (USB 2.0 VERBUNDEN)");
+        snprintf(l3, sizeof(l3), "STATUS: WARTE AUF DATEIEN VOM PC...");
+    }
+    draw_str5x7(addr, bw, pfmt, wx + 16, wy + 47, l1, 0xFFFFFFFFu, 0xFFFFu);
+    draw_str5x7(addr, bw, pfmt, wx + 16, wy + 60, l2, 0xFF93C5FDu, 0x963Fu);
+    draw_str5x7(addr, bw, pfmt, wx + 16, wy + 73, l3, active_xfer ? 0xFF86EFACu : 0xFFCBD5E1u, active_xfer ? 0x8775u : 0xCE59u);
+
+    int bx = wx + 8, by = wy + 95, bw_bar = ww - 16, bh = 22;
+    draw_round_card_dbg(addr, bw, pfmt, bx, by, bw_bar, bh, 0xFF0E1420u, 0x08A2u, 0xFF334155u, 0x3208u);
+    int fill_w = ((bw_bar - 4) * pct) / 100;
+    if (fill_w > 4) {
+        draw_round_box_dbg(addr, bw, pfmt, bx + 2, by + 2, fill_w, bh - 4, 0xFF22C55Eu, 0x262Bu);
+        fill_box(addr, bw, pfmt, bx + 4, by + 3, fill_w - 4, 5, 0xFF86EFACu, 0x8775u);
+    }
+    char pct_s[16];
+    snprintf(pct_s, sizeof(pct_s), "%d %%", pct);
+    draw_str5x7(addr, bw, pfmt, bx + bw_bar / 2 - 12, by + 8, pct_s, 0xFFFFFFFFu, 0xFFFFu);
+
+    draw_round_card_dbg(addr, bw, pfmt, wx + 6, wy + wh - 20, ww - 12, 14, 0xFF182030u, 0x1904u, 0xFF29354Cu, 0x29A7u);
+    draw_str5x7(addr, bw, pfmt, wx + 16, wy + wh - 16, "[O] USB TRENNEN   |   FAT-SCHUTZ AKTIV", 0xFF94A3B8u, 0x9492u);
+
+    sceDisplaySetFrameBuf((void *)0x041B8000u, 512, 1, 1);
 }
 
 static void append_debug_log(const char *tag) {
@@ -226,8 +232,14 @@ static int debugger_thread(SceSize args, void *argp) {
             draw_hud_bar(hud);
         }
         /* Windows-USB-Kopierfenster im PSP USB-Modus anzeigen */
+        static int was_usb = 0;
+        static void *saved_xmb_fb = NULL; static int saved_xmb_bw = 512, saved_xmb_fmt = 3;
         int usb_st = sceUsbGetState();
         if (usb_st & PSP_USB_ACTIVATED) {
+            if (!was_usb) {
+                sceDisplayGetFrameBuf(&saved_xmb_fb, &saved_xmb_bw, &saved_xmb_fmt, 0);
+                was_usb = 1;
+            }
             static uint64_t last_usb_tick = 0;
             static uint32_t last_free_clusters = 0;
             static int cur_kbps = 0, usb_pct = 0, active_cnt = 0;
@@ -260,6 +272,9 @@ static int debugger_thread(SceSize args, void *argp) {
             draw_windows_usb_dialog(usb_pct, cur_kbps, total_moved_kb, eta,
                                     (active_cnt > 0) ? "MS0:/PSP/GAME/EBOOT.PBP" : "MS0: MEMORY STICK",
                                     active_cnt > 0);
+        } else if (was_usb) {
+            was_usb = 0;
+            if (saved_xmb_fb) sceDisplaySetFrameBuf(saved_xmb_fb, saved_xmb_bw, saved_xmb_fmt, 1);
         }
 
         if (++tick_div >= 300) { tick_div = 0; append_debug_log("HEARTBEAT"); }
