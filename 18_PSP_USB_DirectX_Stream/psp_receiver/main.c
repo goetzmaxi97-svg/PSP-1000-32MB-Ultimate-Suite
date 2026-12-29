@@ -57,53 +57,55 @@ int main(void) {
         sceCtrlPeekBufferPositive(&pad, 1);
         if (pad.Buttons & PSP_CTRL_START) break;
 
-        SceUID fd = sceIoOpen("host0:/psp_frame.bin", PSP_O_RDONLY, 0);
+        static SceUID fd = -1;
+        if (fd < 0) fd = sceIoOpen("host0:/psp_frame.bin", PSP_O_RDONLY, 0);
         if (fd >= 0) {
+            sceIoLseek(fd, 0, PSP_SEEK_SET);
             StreamFrameHdr hdr;
             if (sceIoRead(fd, &hdr, sizeof(hdr)) == (int)sizeof(hdr) && hdr.magic == 0x36354458u && hdr.payload_sz == FRAME_BYTES) {
-                if (hdr.frame_id != last_id) {
-                    int tot = 0;
-                    unsigned char *dst_ptr = (unsigned char *)rx_frame;
-                    while (tot < FRAME_BYTES) {
-                        int chunk = FRAME_BYTES - tot;
-                        if (chunk > 32768) chunk = 32768;
-                        int r = sceIoRead(fd, dst_ptr + tot, chunk);
-                        if (r <= 0) break;
-                        tot += r;
-                    }
-                    if (tot == FRAME_BYTES) {
-                        last_id = hdr.frame_id;
-                        rx_cnt++;
-                        streaming = 1;
-                        void *fb = NULL; int stride = 512, pfmt = PSP_DISPLAY_PIXEL_FORMAT_8888;
-                        sceDisplayGetFrameBuf(&fb, &stride, &pfmt, 0);
-                        if (!fb) fb = (void *)0x04000000u;
-                        unsigned int uncached = ((unsigned int)fb) | 0x40000000u;
+                int tot = 0;
+                unsigned char *dst_ptr = (unsigned char *)rx_frame;
+                while (tot < FRAME_BYTES) {
+                    int chunk = FRAME_BYTES - tot;
+                    if (chunk > 32768) chunk = 32768;
+                    int r = sceIoRead(fd, dst_ptr + tot, chunk);
+                    if (r <= 0) break;
+                    tot += r;
+                }
+                if (tot == FRAME_BYTES) {
+                    last_id = hdr.frame_id;
+                    rx_cnt++;
+                    streaming = 1;
+                    void *fb = NULL; int stride = 512, pfmt = PSP_DISPLAY_PIXEL_FORMAT_8888;
+                    sceDisplayGetFrameBuf(&fb, &stride, &pfmt, 0);
+                    if (!fb) fb = (void *)0x04000000u;
+                    unsigned int uncached = ((unsigned int)fb) | 0x40000000u;
 
-                        if (pfmt == PSP_DISPLAY_PIXEL_FORMAT_8888) {
-                            unsigned int *dst32 = (unsigned int *)uncached;
-                            for (int y = 0; y < FRAME_H; ++y) {
-                                unsigned int *row32 = &dst32[y * stride];
-                                const unsigned short *row16 = &rx_frame[y * FRAME_W];
-                                for (int x = 0; x < FRAME_W; ++x) {
-                                    unsigned short c = row16[x];
-                                    unsigned int r = (c & 0x1Fu) << 3;
-                                    unsigned int g = ((c >> 5) & 0x3Fu) << 2;
-                                    unsigned int b = ((c >> 11) & 0x1Fu) << 3;
-                                    row32[x] = 0xFF000000u | (b << 16) | (g << 8) | r;
-                                }
-                            }
-                        } else {
-                            unsigned short *dst16 = (unsigned short *)uncached;
-                            for (int y = 0; y < FRAME_H; ++y) {
-                                memcpy(&dst16[y * stride], &rx_frame[y * FRAME_W], FRAME_W * 2);
+                    if (pfmt == PSP_DISPLAY_PIXEL_FORMAT_8888) {
+                        unsigned int *dst32 = (unsigned int *)uncached;
+                        for (int y = 0; y < FRAME_H; ++y) {
+                            unsigned int *row32 = &dst32[y * stride];
+                            const unsigned short *row16 = &rx_frame[y * FRAME_W];
+                            for (int x = 0; x < FRAME_W; ++x) {
+                                unsigned short c = row16[x];
+                                unsigned int r = (c & 0x1Fu) << 3;
+                                unsigned int g = ((c >> 5) & 0x3Fu) << 2;
+                                unsigned int b = ((c >> 11) & 0x1Fu) << 3;
+                                row32[x] = 0xFF000000u | (b << 16) | (g << 8) | r;
                             }
                         }
+                    } else {
+                        unsigned short *dst16 = (unsigned short *)uncached;
+                        for (int y = 0; y < FRAME_H; ++y) {
+                            memcpy(&dst16[y * stride], &rx_frame[y * FRAME_W], FRAME_W * 2);
+                        }
                     }
+                } else {
+                    sceIoClose(fd); fd = -1;
                 }
+            } else {
+                sceIoClose(fd); fd = -1;
             }
-            sceIoClose(fd);
-            sceKernelDelayThread(16000);
         } else {
             if (!streaming) {
                 pspDebugScreenSetXY(0, 8);
