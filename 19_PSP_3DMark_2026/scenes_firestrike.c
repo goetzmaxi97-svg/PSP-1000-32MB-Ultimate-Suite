@@ -297,23 +297,33 @@ static void draw_disc(float cx, float cy, float cz, float r, unsigned int cc, un
 
 static void draw_cave_hall(int bridge_mode) {
     sceGuDisable(GU_TEXTURE_2D);
-    FsLitVtx *v = (FsLitVtx *)sceGuGetMemory(18 * sizeof(FsLitVtx));
+    FsLitVtx *v = (FsLitVtx *)sceGuGetMemory(30 * sizeof(FsLitVtx));
     if (v) {
-        unsigned int fc = bridge_mode ? 0xFF1855DDu : 0xFF28242Cu;
-        v[0]=(FsLitVtx){0,0,0xFF224499u,0,0,1,-18.0f,5.5f,-12.5f}; v[1]=(FsLitVtx){0,0,0xFF2266CCu,0,0,1,-18.0f,-1.8f,-12.5f}; v[2]=(FsLitVtx){0,0,0xFF886644u,0,0,1,0.0f,-1.8f,-12.5f};
-        v[3]=(FsLitVtx){0,0,0xFF224499u,0,0,1,-18.0f,5.5f,-12.5f}; v[4]=(FsLitVtx){0,0,0xFF886644u,0,0,1,0.0f,-1.8f,-12.5f}; v[5]=(FsLitVtx){0,0,0xFF553322u,0,0,1,0.0f,5.5f,-12.5f};
-        v[6]=(FsLitVtx){0,0,0xFF553322u,0,0,1,0.0f,5.5f,-12.5f}; v[7]=(FsLitVtx){0,0,0xFF886644u,0,0,1,0.0f,-1.8f,-12.5f}; v[8]=(FsLitVtx){0,0,0xFFAA8866u,0,0,1,18.0f,-1.8f,-12.5f};
-        v[9]=(FsLitVtx){0,0,0xFF553322u,0,0,1,0.0f,5.5f,-12.5f}; v[10]=(FsLitVtx){0,0,0xFFAA8866u,0,0,1,18.0f,-1.8f,-12.5f}; v[11]=(FsLitVtx){0,0,0xFF664433u,0,0,1,18.0f,5.5f,-12.5f};
-        v[12]=(FsLitVtx){0,0,fc,0,1,0,-5.5f,-1.65f,-11.0f}; v[13]=(FsLitVtx){0,0,fc,0,1,0,-5.5f,-1.65f,-1.5f}; v[14]=(FsLitVtx){0,0,fc,0,1,0,5.5f,-1.65f,-1.5f};
-        v[15]=(FsLitVtx){0,0,fc,0,1,0,-5.5f,-1.65f,-11.0f}; v[16]=(FsLitVtx){0,0,fc,0,1,0,5.5f,-1.65f,-1.5f}; v[17]=(FsLitVtx){0,0,fc,0,1,0,5.5f,-1.65f,-11.0f};
-        sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 18, 0, v);
+        /* 1. Tiefes Atmosphaeren-Panorama (Feuer-Glut links -> Eis-Nacht rechts) */
+        v[0]=(FsLitVtx){0,0,0xFF142855u,0,0,1,-18.0f,5.5f,-12.5f}; v[1]=(FsLitVtx){0,0,0xFF1848A8u,0,0,1,-18.0f,-1.8f,-12.5f}; v[2]=(FsLitVtx){0,0,0xFF553828u,0,0,1,0.0f,-1.8f,-12.5f};
+        v[3]=(FsLitVtx){0,0,0xFF142855u,0,0,1,-18.0f,5.5f,-12.5f}; v[4]=(FsLitVtx){0,0,0xFF553828u,0,0,1,0.0f,-1.8f,-12.5f}; v[5]=(FsLitVtx){0,0,0xFF281C22u,0,0,1,0.0f,5.5f,-12.5f};
+        v[6]=(FsLitVtx){0,0,0xFF281C22u,0,0,1,0.0f,5.5f,-12.5f}; v[7]=(FsLitVtx){0,0,0xFF553828u,0,0,1,0.0f,-1.8f,-12.5f}; v[8]=(FsLitVtx){0,0,0xFF664430u,0,0,1,18.0f,-1.8f,-12.5f};
+        v[9]=(FsLitVtx){0,0,0xFF281C22u,0,0,1,0.0f,5.5f,-12.5f}; v[10]=(FsLitVtx){0,0,0xFF664430u,0,0,1,18.0f,-1.8f,-12.5f}; v[11]=(FsLitVtx){0,0,0xFF3A241Cu,0,0,1,18.0f,5.5f,-12.5f};
+
+        /* 2. Gluehender Lava-Fluss im Zentrum der Schlucht + dunkle Basalt-Ufer */
+        unsigned int lava_c = bridge_mode ? 0xFF1866FFu : 0xFF1444BBu;
+        v[12]=(FsLitVtx){0,0,0xFF1C1820u,0,1,0,-7.5f,-1.65f,-12.0f}; v[13]=(FsLitVtx){0,0,0xFF1C1820u,0,1,0,-7.5f,-1.65f,-1.2f}; v[14]=(FsLitVtx){0,0,lava_c,0,1,0,-1.8f,-1.72f,-1.2f};
+        v[15]=(FsLitVtx){0,0,0xFF1C1820u,0,1,0,-7.5f,-1.65f,-12.0f}; v[16]=(FsLitVtx){0,0,lava_c,0,1,0,-1.8f,-1.72f,-1.2f}; v[17]=(FsLitVtx){0,0,lava_c,0,1,0,-1.8f,-1.72f,-12.0f};
+        v[18]=(FsLitVtx){0,0,lava_c,0,1,0,-1.8f,-1.72f,-12.0f}; v[19]=(FsLitVtx){0,0,lava_c,0,1,0,-1.8f,-1.72f,-1.2f}; v[20]=(FsLitVtx){0,0,lava_c,0,1,0, 1.8f,-1.72f,-1.2f};
+        v[21]=(FsLitVtx){0,0,lava_c,0,1,0,-1.8f,-1.72f,-12.0f}; v[22]=(FsLitVtx){0,0,lava_c,0,1,0, 1.8f,-1.72f,-1.2f}; v[23]=(FsLitVtx){0,0,lava_c,0,1,0, 1.8f,-1.72f,-12.0f};
+        v[24]=(FsLitVtx){0,0,lava_c,0,1,0, 1.8f,-1.72f,-12.0f}; v[25]=(FsLitVtx){0,0,lava_c,0,1,0, 1.8f,-1.72f,-1.2f}; v[26]=(FsLitVtx){0,0,0xFF1A202Cu,0,1,0, 7.5f,-1.65f,-1.2f};
+        v[27]=(FsLitVtx){0,0,lava_c,0,1,0, 1.8f,-1.72f,-12.0f}; v[28]=(FsLitVtx){0,0,0xFF1A202Cu,0,1,0, 7.5f,-1.65f,-1.2f}; v[29]=(FsLitVtx){0,0,0xFF1A202Cu,0,1,0, 7.5f,-1.65f,-12.0f};
+        sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 30, 0, v);
     }
-    draw_disc(-1.55f, -0.25f, -10.4f, 1.35f, 0xFFFFFFFFu, 0xFF2277FFu);
-    draw_disc( 2.35f,  1.55f, -10.4f, 0.62f, 0xFFFFFFFFu, 0xFFFFEECCu);
-    draw_spike(-3.4f,  1.8f, -6.2f, 0,0, 2.2f, 0.85f, 1.4f, 0xFF18161Cu, 0xFF2A242Cu);
-    draw_spike(-3.6f, -1.3f, -5.8f, 0,0,-0.4f, 0.75f, 0.9f, 0xFF18161Cu, 0xFF322830u);
-    draw_spike( 5.6f, -1.1f, -8.5f, 0,0, 0.3f, 0.65f, 1.1f, 0xFF1A202Cu, 0xFF3A485Eu);
-    draw_spike( 4.8f, -1.2f, -9.5f, 0,0,-0.2f, 0.55f, 1.3f, 0xFF1A202Cu, 0xFF4A5C78u);
+    /* 3. Vollmond + gotische Tempel-Saeulen mit Fackeln links & rechts */
+    draw_disc(2.65f, 1.85f, -11.6f, 0.65f, 0xFFFFFFFFu, 0xFFFFEECCu);
+    draw_poly(-4.2f, 0.4f, -7.8f, 0,0,0, 0.32f, 0.32f, 0.28f, 0.28f, 2.2f, 0xFF1C1822u, 0xFF342A36u);
+    draw_disc(-3.85f, 0.65f, -7.5f, 0.26f, 0xFF88F4FFu, 0x001866FFu);
+    draw_poly( 4.4f, 0.4f, -8.2f, 0,0,0, 0.32f, 0.32f, 0.28f, 0.28f, 2.2f, 0xFF1C222Eu, 0xFF3A4A64u);
+    draw_disc( 4.05f, 0.65f, -7.9f, 0.26f, 0xFFFFFFFFu, 0x00FFDD66u);
+    draw_spike(-4.8f, 2.1f, -6.5f, 0,0, 2.2f, 0.85f, 1.4f, 0xFF18161Cu, 0xFF2A242Cu);
+    draw_spike( 5.4f,-1.1f, -8.8f, 0,0, 0.25f, 0.65f, 1.2f, 0xFF1A202Cu, 0xFF3A485Eu);
+
     if (bridge_mode) {
         FsLitVtx *bv1 = (FsLitVtx *)sceGuGetMemory(24 * sizeof(FsLitVtx));
         if (bv1) {
@@ -414,7 +424,10 @@ static void render_showdown(float dist_scale, float rot_offset) {
         sceGuDisable(GU_LIGHTING);
         sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0xBBBBBBu, 0xBBBBBBu);
         sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-        draw_disc((kf.dx + kf.ax) * 0.5f * sc, 0.18f + (kf.dy + kf.ay) * 0.5f, -4.05f, 0.48f * kf.clash, 0xFFFFFFFFu, 0x001888FFu);
+        float cx = (kf.dx + kf.ax) * 0.5f * sc, cy = 0.18f + (kf.dy + kf.ay) * 0.5f;
+        draw_disc(cx, cy, -4.05f, 0.34f * kf.clash, 0xFFFFFFFFu, 0x001888FFu);
+        draw_katana(cx - 0.35f * kf.clash, cy - 0.35f * kf.clash, -4.02f, 0, 0, -0.78f, 0.98f * kf.clash, 0.0f, 0x001866FFu, 0xFFFFFFFFu, 0x001866FFu);
+        draw_katana(cx + 0.35f * kf.clash, cy - 0.35f * kf.clash, -4.02f, 0, 0,  0.78f, 0.98f * kf.clash, 0.0f, 0x00FFDD66u, 0xFFFFFFFFu, 0x00FFDD66u);
         sceGuDisable(GU_BLEND);
         sceGuEnable(GU_LIGHTING);
     }
