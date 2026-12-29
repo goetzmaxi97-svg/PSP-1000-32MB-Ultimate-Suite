@@ -254,6 +254,31 @@ static int vshmenu_thread(SceSize args, void *argp) {
     int idle_frames = 0;
 
     sceKernelDelayThread(180000); g_btn_on = 0;
+    /* XMB-Hintergrund einmalig als ruhiges Standbild in eigenen EDRAM-Puffer (0x44130000) sichern */
+    void *orig_fb = NULL; int orig_bw = 512, orig_fmt = 3;
+    sceDisplayGetFrameBuf(&orig_fb, &orig_bw, &orig_fmt, 0);
+    u16 *bg_snap = (u16 *)0x44130000u;
+    u16 *draw_fb = (u16 *)0x44174000u;
+    if (orig_fb && orig_bw > 0) {
+        u32 src_u = (u32)orig_fb | 0x40000000u;
+        for (int y = 0; y < 272; ++y) {
+            for (int x = 0; x < 480; ++x) {
+                u16 c16 = 0x1082u;
+                if (orig_fmt == 3) {
+                    u32 c = ((u32 *)src_u)[y * orig_bw + x];
+                    u8 r = (c & 0xFF) >> 1, g = ((c >> 8) & 0xFF) >> 1, b = ((c >> 16) & 0xFF) >> 1;
+                    c16 = ((b >> 3) << 11) | ((g >> 2) << 5) | (r >> 3);
+                } else {
+                    u16 c = ((u16 *)src_u)[y * orig_bw + x];
+                    c16 = (c >> 1) & 0x7BEFu;
+                }
+                bg_snap[y * 512 + x] = c16;
+            }
+        }
+    } else {
+        memset(bg_snap, 0x10, 512 * 272 * 2);
+    }
+
     while (g_running) {
         if (stat_tick == 0) {
             real_mhz = (int)sctrlHENGetSpeed();
@@ -264,14 +289,10 @@ static int vshmenu_thread(SceSize args, void *argp) {
                 free_mb = (long)(((u64)buf_ms[1] * buf_ms[3] * buf_ms[4]) / (1024ULL * 1024ULL));
         }
         stat_tick = (stat_tick + 1) % 60;
-        sceDisplayWaitVblankStart();
-        void *fb_list[2] = { NULL, NULL }; int bw = 512, pfmt = 3;
-        sceDisplayGetFrameBuf(&fb_list[0], &bw, &pfmt, 0);
-        sceDisplayGetFrameBuf(&fb_list[1], &bw, &pfmt, 1);
-        for (int b_i = 0; b_i < 2; ++b_i) {
-            void *topaddr = fb_list[b_i];
-            if (!topaddr || bw <= 0 || (b_i == 1 && topaddr == fb_list[0])) continue;
-            void *vram = (void *)((u32)topaddr | 0x40000000u);
+        {
+            int bw = 512, pfmt = PSP_DISPLAY_PIXEL_FORMAT_565;
+            void *vram = (void *)draw_fb;
+            memcpy(vram, bg_snap, 512 * 272 * 2);
 
             int px = 68, py = 28, pw = 344, ph = 220;
             /* Tiefenschatten & Material-3 Obsidian-Glass Hauptkarte */
@@ -355,6 +376,8 @@ static int vshmenu_thread(SceSize args, void *argp) {
                 draw_str(vram, bw, pfmt, tx + 25, ty + 16, k_vsh_help[g_sel][1], 0xFFE2E8F0u);
             }
         }
+        sceDisplayWaitVblankStart();
+        sceDisplaySetFrameBuf((void *)0x04174000u, 512, PSP_DISPLAY_PIXEL_FORMAT_565, PSP_DISPLAY_SETBUF_IMMEDIATE);
 
         u32 pr = g_btn_on; g_btn_on = 0;
         if (pr != 0) {
@@ -399,7 +422,8 @@ static int vshmenu_thread(SceSize args, void *argp) {
         }
     }
     if (g_usb_on) { sceUsbDeactivate(0x1c8); sceUsbStop(PSP_USBSTOR_DRIVERNAME, 0, 0); sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0); }
-    save_ark_all_settings(); vctrlVSHExitVSHMenu(&g_se, NULL, 0);
+    save_ark_all_settings(); if (orig_fb) sceDisplaySetFrameBuf(orig_fb, orig_bw, orig_fmt, PSP_DISPLAY_SETBUF_IMMEDIATE);
+    vctrlVSHExitVSHMenu(&g_se, NULL, 0);
     sceKernelExitDeleteThread(0); return 0;
 }
 
