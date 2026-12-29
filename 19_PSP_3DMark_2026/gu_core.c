@@ -14,6 +14,7 @@ typedef struct {
 
 void gu_core_init(void) {
     sceGuInit();
+    gumInit();
     sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
     sceGuDrawBuffer(GU_PSM_5650, (void *)DRAW_BUF, FB_WIDTH);
     sceGuDispBuffer(SCR_WIDTH, SCR_HEIGHT, (void *)DISP_BUF, FB_WIDTH);
@@ -21,7 +22,7 @@ void gu_core_init(void) {
 
     sceGuOffset(2048 - (SCR_WIDTH / 2), 2048 - (SCR_HEIGHT / 2));
     sceGuViewport(2048, 2048, SCR_WIDTH, SCR_HEIGHT);
-    sceGuDepthRange(65535, 0);
+    sceGuDepthRange(65535, 0); sceGuClearDepth(0);
     sceGuScissor(0, 0, SCR_WIDTH, SCR_HEIGHT);
     sceGuEnable(GU_SCISSOR_TEST);
     sceGuDepthFunc(GU_GEQUAL);
