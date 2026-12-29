@@ -1,5 +1,6 @@
 #include <pspsdk.h>
 #include <pspkernel.h>
+#include <pspexception.h>
 #include <pspctrl.h>
 #include <pspdisplay.h>
 #include <pspiofilemgr.h>
@@ -121,8 +122,60 @@ static int debugger_thread(SceSize args, void *argp) {
     return 0;
 }
 
+static const char *exc_code_name(unsigned int cause) {
+    unsigned int code = (cause >> 2) & 0x1F;
+    switch (code) {
+        case 4:  return "AdEL (Address Error Load / Null-Pointer)";
+        case 5:  return "AdES (Address Error Store)";
+        case 6:  return "IBE (Instruction Bus Error)";
+        case 7:  return "DBE (Data Bus Error)";
+        case 8:  return "Sys (Syscall)";
+        case 9:  return "Bp (Breakpoint)";
+        case 10: return "RI (Reserved Instruction)";
+        case 11: return "CpU (Coprocessor Unusable)";
+        case 12: return "Ov (Arithmetic Overflow)";
+        default: return "Unknown CPU Exception";
+    }
+}
+
+static void psp_crash_exception_handler(PspDebugRegBlock *regs) {
+    if (!regs) return;
+    SceUID fd = sceIoOpen("ms0:/PSP_CRASH_DUMP.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
+    if (fd >= 0) {
+        ScePspDateTime dt; memset(&dt, 0, sizeof(dt));
+        sceRtcGetCurrentClockLocalTime(&dt);
+        char buf[640];
+        int n = snprintf(buf, sizeof(buf),
+            "=== PSP KERNEL CRASH DUMP [%04d-%02d-%02d %02d:%02d:%02d] ===\r\n"
+            "Cause : 0x%08X -> %s\r\n"
+            "EPC   : 0x%08X | RA: 0x%08X | SP: 0x%08X | BadVAddr: 0x%08X\r\n"
+            "Status: 0x%08X | RAM_FREE: %u KB | CPU: %d MHz | BAT: %d mV\r\n"
+            "r0-r7 : %08X %08X %08X %08X %08X %08X %08X %08X\r\n"
+            "r8-r15: %08X %08X %08X %08X %08X %08X %08X %08X\r\n"
+            "r16-23: %08X %08X %08X %08X %08X %08X %08X %08X\r\n"
+            "r24-31: %08X %08X %08X %08X %08X %08X %08X %08X\r\n\r\n",
+            dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second,
+            (unsigned int)regs->cause, exc_code_name((unsigned int)regs->cause),
+            (unsigned int)regs->epc, (unsigned int)regs->r[31], (unsigned int)regs->r[29], (unsigned int)regs->badvaddr,
+            (unsigned int)regs->status, (unsigned int)(sceKernelTotalFreeMemSize() / 1024),
+            scePowerGetCpuClockFrequency(), scePowerGetBatteryVolt(),
+            (unsigned int)regs->r[0], (unsigned int)regs->r[1], (unsigned int)regs->r[2], (unsigned int)regs->r[3],
+            (unsigned int)regs->r[4], (unsigned int)regs->r[5], (unsigned int)regs->r[6], (unsigned int)regs->r[7],
+            (unsigned int)regs->r[8], (unsigned int)regs->r[9], (unsigned int)regs->r[10], (unsigned int)regs->r[11],
+            (unsigned int)regs->r[12], (unsigned int)regs->r[13], (unsigned int)regs->r[14], (unsigned int)regs->r[15],
+            (unsigned int)regs->r[16], (unsigned int)regs->r[17], (unsigned int)regs->r[18], (unsigned int)regs->r[19],
+            (unsigned int)regs->r[20], (unsigned int)regs->r[21], (unsigned int)regs->r[22], (unsigned int)regs->r[23],
+            (unsigned int)regs->r[24], (unsigned int)regs->r[25], (unsigned int)regs->r[26], (unsigned int)regs->r[27],
+            (unsigned int)regs->r[28], (unsigned int)regs->r[29], (unsigned int)regs->r[30], (unsigned int)regs->r[31]);
+        if (n > 0) sceIoWrite(fd, buf, (size_t)n);
+        sceIoClose(fd);
+    }
+    append_debug_log("CRASH_DUMP_WRITTEN");
+}
+
 int module_start(SceSize args, void *argp) {
     (void)args; (void)argp;
+    sceKernelRegisterDefaultExceptionHandler((void *)psp_crash_exception_handler);
     int th = sceKernelCreateThread("PSPLiveDebuggerTh", debugger_thread, 0x18, 0x2000, 0, NULL);
     if (th >= 0) sceKernelStartThread(th, 0, NULL);
     return 0;
