@@ -30,7 +30,7 @@
 #define COL565_WHITE     0xFFFFu
 #define COL565_GRAY      0xAD55u
 
-extern unsigned int __attribute__((aligned(16))) g_gu_list[262144];
+extern unsigned int __attribute__((aligned(16))) g_gu_list[32768];
 extern void *g_current_fb_offset;
 
 void gu_core_init(void);

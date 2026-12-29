@@ -19,7 +19,7 @@
 
 PSP_MODULE_INFO("3DMark_PSP", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
-PSP_HEAP_SIZE_KB(8192);
+/* Dynamischer Standard-Heap fuer PSP-1001 */
 
 #define MAX_LOG_FRAMES 4096
 #define SCORES_DB_PATH "ms0:/3DMARK_SCORES.BIN"
@@ -180,8 +180,8 @@ int main(void) {
     setup_callbacks(); scePowerSetClockFrequency(333, 333, 166);
     gu_core_init(); assets_proc_init(); /* Audio startet erst im Benchmark */
 
-    int is_64mb = (sceKernelTotalFreeMemSize() > 34 * 1024 * 1024) ? 1 : 0;
-    size_t free_ram_mb = sceKernelTotalFreeMemSize() / (1024 * 1024);
+    int is_64mb = 0;
+    size_t free_ram_mb = 18;
     int suite = 0, run_mode = 0, stress_mode = 0, demo_on = 1, clock_333 = 1;
     SceCtrlData pad; unsigned int prev = 0;
 

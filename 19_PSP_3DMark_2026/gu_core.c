@@ -3,7 +3,7 @@
 #include <pspiofilemgr.h>
 #include <string.h>
 
-unsigned int __attribute__((aligned(16))) g_gu_list[262144];
+unsigned int __attribute__((aligned(16))) g_gu_list[32768];
 void *g_current_fb_offset = (void *)DRAW_BUF;
 
 typedef struct {
@@ -13,6 +13,7 @@ typedef struct {
 } UiVtx2D;
 
 void gu_core_init(void) {
+    sceDisplaySetMode(0, 480, 272);
     sceGuInit();
     sceGuStart(GU_DIRECT, g_gu_list);
     sceGuDrawBuffer(GU_PSM_5650, (void *)DRAW_BUF, FB_WIDTH);
