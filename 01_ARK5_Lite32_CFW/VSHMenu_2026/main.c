@@ -244,11 +244,14 @@ static int vshmenu_thread(SceSize args, void *argp) {
         }
         stat_tick = (stat_tick + 1) % 60;
         sceDisplayWaitVblankStart();
-        void *topaddr = NULL; int bw = 512, pfmt = 3;
-        sceDisplayGetFrameBuf(&topaddr, &bw, &pfmt, 0);
-        if (topaddr && bw > 0) {
+        void *fb_list[2] = { NULL, NULL }; int bw = 512, pfmt = 3;
+        sceDisplayGetFrameBuf(&fb_list[0], &bw, &pfmt, 0);
+        sceDisplayGetFrameBuf(&fb_list[1], &bw, &pfmt, 1);
+        for (int b_i = 0; b_i < 2; ++b_i) {
+            void *topaddr = fb_list[b_i];
+            if (!topaddr || bw <= 0 || (b_i == 1 && topaddr == fb_list[0])) continue;
             void *vram = (void *)((u32)topaddr | 0x40000000u);
-            int px = 78, py = 18, pw = 324, ph = 234;
+            int px = 78, py = 32, pw = 324, ph = 212;
             draw_rect(vram, bw, pfmt, px - 2, py - 2, pw + 4, ph + 4, 0xFF090D16);
             draw_rect(vram, bw, pfmt, px, py, pw, ph, 0xFF141B29);
             draw_rect(vram, bw, pfmt, px, py, pw, 2, 0xFFF8B48A);
@@ -279,7 +282,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
             draw_rect(vram, bw, pfmt, bx + 1, by + 1, ((bw_bar - 2) * bat) / 100, bh_bar - 2, bcol);
             const char *items[9] = { l0, l1, l2, l3, l4, l5, l6, l7, l8 };
             for (int i = 0; i < 9; ++i) {
-                int iy = py + 43 + i * 18;
+                int iy = py + 40 + i * 16;
                 if (i == g_sel) { draw_rect(vram, bw, pfmt, px + 8, iy - 3, pw - 16, 14, 0xFF283854); draw_rect(vram, bw, pfmt, px + 8, iy - 3, 3, 14, 0xFFF8B48A); }
                 draw_str(vram, bw, pfmt, px + 16, iy, items[i], (i == g_sel) ? 0xFFFFFFFF : 0xFFCBD5E1);
             }
@@ -288,7 +291,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
 
             /* Winziges Kontext-Erklaerungsfenster nach ~1.2s Verweilen (72 Frames) */
             if (idle_frames >= 72) {
-                int sel_y = py + 43 + g_sel * 18;
+                int sel_y = py + 40 + g_sel * 16;
                 int tw = 246, th = 27;
                 int tx = px + pw - tw - 12;
                 int ty = (g_sel >= 6) ? (sel_y - th - 5) : (sel_y + 13);
