@@ -74,7 +74,7 @@ static void pr_draw_cathedral(float t, int heavy_rays) {
     sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
     sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_CULL_FACE);
     sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
-    sceGumPerspective(56.0f, 480.0f / 272.0f, 0.5f, 38.0f);
+    sceGumPerspective(56.0f, 16.0f / 9.0f, 0.50f, 120.00f);
     sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
     ScePspFVector3 eye = { sinf(t * 0.45f) * 2.25f, 0.45f + sinf(t * 0.3f) * 0.35f, -0.5f + cosf(t * 0.45f) * 1.45f };
     ScePspFVector3 ctr = { 0.0f, -0.15f, -4.6f }, up = { 0.0f, 1.0f, 0.0f };

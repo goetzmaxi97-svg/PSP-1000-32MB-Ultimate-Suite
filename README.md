@@ -2,7 +2,7 @@
 
 Komplettpaket mit 15 nativen Modulen fuer die Sony PSP-1000 / 1001 (MIPS R4000, VFPU, GE, 32 MB RAM).
 
-## Module (01 bis 15)
+## Module (01 bis 19)
 1. **01_ARK5_Lite32_CFW** – Angepasste CFW mit 443-MHz-VSH und Flash-Plugins.
 2. **02_PSP_KI_Assistent_DE** – Lokales deutsches Sprachmodell mit VFPU-Beschleunigung.
 3. **03_Plugins_32MB_Optimiert** – Copilot-Overlay, App-Switcher (`[L+R+NOTE]`) und Screenshot (`[NOTE+R]`).
@@ -18,3 +18,7 @@ Komplettpaket mit 15 nativen Modulen fuer die Sony PSP-1000 / 1001 (MIPS R4000, 
 13. **13_PSP_Oscilloscope** – 2-Kanal-Oszilloskop (Headset-ADC) und Funktionsgenerator.
 14. **14_PSP_Hardware_Lab** – Akku-Syscon-Diagnose (`mV`, `°C`) und Analog-Stick-Kalibrator.
 15. **15_PSP_Earth_Android_M3** – Google Earth Android Material 3 (v29.1 Silicon Turbo) mit VFPU-Projektion, KML-LookAt & Offline-Pak.
+16. **16_ARK5_Firmware_Configurator** – Grafischer CFW- & Plugin-Konfigurator fuer ARK-5 Lite32.
+17. **17_PSP_DirectX9_Demo** – Native PSP-GE 3D-Techdemo mit Shader- und Licht-Pipelines.
+18. **18_PSP_USB_DirectX_Stream** – USB-Host-Streaming-Bridge fuer PC-DirectX-Frames auf die PSP-1000.
+19. **19_PSP_3DMark_2026** – Vollstaendige 3DMark-Benchmark-Suite (Fire Strike, Time Spy & Port Royal) mit 1:1-Sektoren, planarer Spiegelung, Synth-Soundtrack & Highscore-Datenbank.

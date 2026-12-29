@@ -89,6 +89,9 @@ void gu_core_apply_bloom(void) {
     sceGuDisable(GU_BLEND);
     sceGuEnable(GU_CULL_FACE);
     sceGuEnable(GU_DEPTH_TEST);
+    sceGuDisable(GU_BLEND);
+    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
+    sceGuEnable(GU_DEPTH_TEST);
 }
 
 void gu_core_begin_env_map(void *env_tex_vram) {

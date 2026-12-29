@@ -628,7 +628,7 @@ void fs_phys_render(void) {
     setup_4_hardware_lights(g_time * 0.7f);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     draw_sector_c_gallery(march_z); sceGuDisable(GU_TEXTURE_2D);
-    float phase = fmodf(g_time * 0.30f, 9.0f);
+    float phase = fmodf(g_time * 0.35f, 12.0f);
     for (int st = 0; st != 8; ++st) {
         float sx = -5.25f + (float)st * 1.50f, sz = march_z - 1.0f - (float)(st & 1) * 2.80f;
         /* Sockel: 1,60 m x 1,60 m (rx=0,80 m), 0,90 m Hoehe (Y = 0,00..0,90 m) */
