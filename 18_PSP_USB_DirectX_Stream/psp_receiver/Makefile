@@ -1,5 +1,5 @@
 TARGET = PSP_USB_Display
-OBJS = main.o RawUsbDispLib.o
+OBJS = main.o
 CFLAGS = -O3 -G0 -Wall -ffast-math -fsingle-precision-constant
 LIBS = -lpspkubridge -lpspusb -lpsppower -lm
 EXTRA_TARGETS = EBOOT.PBP

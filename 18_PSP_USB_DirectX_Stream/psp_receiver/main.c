@@ -2,6 +2,7 @@
 #include <pspdisplay.h>
 #include <pspctrl.h>
 #include <pspusb.h>
+#include <pspiofilemgr.h>
 #include <psppower.h>
 #include <kubridge.h>
 #include <string.h>
@@ -9,12 +10,17 @@
 PSP_MODULE_INFO("PSP_USB_DX_Receiver", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
-#define PSP_W 480
-#define PSP_H 272
+#define FRAME_W 480
+#define FRAME_H 272
+#define FRAME_BYTES (FRAME_W * FRAME_H * 2)
 
-extern unsigned short *raw_usb_get_fb(unsigned int *out_frames);
+typedef struct __attribute__((packed)) {
+    unsigned int magic, frame_id, payload_sz, flags;
+} StreamFrameHdr;
 
+static unsigned short __attribute__((aligned(64))) rx_frame[FRAME_W * FRAME_H];
 static volatile int g_run = 1;
+
 static int exit_cb(int a1, int a2, void *c) { (void)a1; (void)a2; (void)c; g_run = 0; sceKernelExitGame(); return 0; }
 static int cb_th(SceSize a, void *p) { (void)a; (void)p; sceKernelRegisterExitCallback(sceKernelCreateCallback("ExitCB", exit_cb, NULL)); sceKernelSleepThreadCB(); return 0; }
 
@@ -25,62 +31,70 @@ int main(void) {
 
     pspDebugScreenInit();
     pspDebugScreenPrintf("===================================================\n");
-    pspDebugScreenPrintf("  PSP-1001 DIRECT-DMA USB DISPLAY (v17 Raw Endpoint)\n");
+    pspDebugScreenPrintf("  PSP-1001 USB DIRECTX DISPLAY BRIDGE (v18 Exact)\n");
     pspDebugScreenPrintf("===================================================\n\n");
 
-    SceUID kmod = kuKernelLoadModule("ms0:/PSP/GAME/PSP_USB_DirectX_Stream/raw_usb_disp.prx", 0, NULL);
-    pspDebugScreenPrintf("Direct-DMA USB Treiber Status: 0x%08X\n", (unsigned int)kmod);
+    SceUID kmod = kuKernelLoadModule("ms0:/PSP/GAME/PSP_USB_DirectX_Stream/usb_kload.prx", 0, NULL);
     if (kmod >= 0) { int st = 0; sceKernelStartModule(kmod, 0, NULL, &st, NULL); }
+    sceKernelDelayThread(200000);
 
     sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0);
-    sceUsbStart("RawUsbDispDrv", 0, 0);
+    sceUsbStart("USBHostFSDriver", 0, 0);
     sceUsbActivate(0x1C9);
 
-    pspDebugScreenPrintf("USB Endpoint 0x02 bereit! Starte Start_USB_Streamer.bat...\n");
+    pspDebugScreenPrintf("USB aktiv! Starte Start_USB_Streamer.bat auf Windows...\n");
     pspDebugScreenPrintf("[START] Beenden\n");
 
     SceCtrlData pad;
-    unsigned int last_f = 0;
+    SceUID fd = -1;
 
     while (g_run) {
         scePowerTick(PSP_POWER_TICK_ALL);
         sceCtrlPeekBufferPositive(&pad, 1);
         if (pad.Buttons & PSP_CTRL_START) break;
 
-        unsigned int cur_f = 0;
-        unsigned short *usb_fb = raw_usb_get_fb(&cur_f);
-        if (usb_fb && cur_f != last_f) {
-            last_f = cur_f;
-            void *fb = NULL; int stride = 512, pfmt = PSP_DISPLAY_PIXEL_FORMAT_8888;
-            sceDisplayGetFrameBuf(&fb, &stride, &pfmt, 0);
-            if (!fb) fb = (void *)0x04000000u;
-            unsigned int uncached = ((unsigned int)fb) | 0x40000000u;
-
-            for (int y = 0; y < PSP_H; ++y) {
-                if (pfmt == PSP_DISPLAY_PIXEL_FORMAT_8888) {
-                    unsigned int *row32 = &((unsigned int *)uncached)[y * stride];
-                    const unsigned short *row16 = &usb_fb[y * PSP_W];
-                    for (int x = 0; x < PSP_W; ++x) {
-                        unsigned short c = row16[x];
-                        row32[x] = 0xFF000000u | (((c >> 11) & 0x1Fu) << 19) | (((c >> 5) & 0x3Fu) << 10) | ((c & 0x1Fu) << 3);
-                    }
-                } else {
-                    memcpy(&((unsigned short *)uncached)[y * stride], &usb_fb[y * PSP_W], PSP_W * 2);
+        if (fd < 0) fd = sceIoOpen("host0:/psp_frame.bin", PSP_O_RDONLY, 0);
+        if (fd >= 0) {
+            sceIoLseek(fd, 0, PSP_SEEK_SET);
+            StreamFrameHdr hdr;
+            if (sceIoRead(fd, &hdr, sizeof(hdr)) == (int)sizeof(hdr) && hdr.magic == 0x36354458u && hdr.payload_sz == FRAME_BYTES) {
+                int tot = 0;
+                unsigned char *dst_ptr = (unsigned char *)rx_frame;
+                while (tot < FRAME_BYTES) {
+                    int chunk = FRAME_BYTES - tot;
+                    if (chunk > 32768) chunk = 32768;
+                    int r = sceIoRead(fd, dst_ptr + tot, chunk);
+                    if (r <= 0) break;
+                    tot += r;
                 }
-            }
+                if (tot == FRAME_BYTES) {
+                    void *fb = NULL; int stride = 512, pfmt = PSP_DISPLAY_PIXEL_FORMAT_8888;
+                    sceDisplayGetFrameBuf(&fb, &stride, &pfmt, 0);
+                    if (!fb) fb = (void *)0x04000000u;
+                    unsigned int uncached = ((unsigned int)fb) | 0x40000000u;
+
+                    for (int y = 0; y < FRAME_H; ++y) {
+                        if (pfmt == PSP_DISPLAY_PIXEL_FORMAT_8888) {
+                            unsigned int *row32 = &((unsigned int *)uncached)[y * stride];
+                            const unsigned short *row16 = &rx_frame[y * FRAME_W];
+                            for (int x = 0; x < FRAME_W; ++x) {
+                                unsigned short c = row16[x];
+                                row32[x] = 0xFF000000u | (((c >> 11) & 0x1Fu) << 19) | (((c >> 5) & 0x3Fu) << 10) | ((c & 0x1Fu) << 3);
+                            }
+                        } else {
+                            memcpy(&((unsigned short *)uncached)[y * stride], &rx_frame[y * FRAME_W], FRAME_W * 2);
+                        }
+                    }
+                } else { sceIoClose(fd); fd = -1; }
+            } else { sceIoClose(fd); fd = -1; }
         } else {
-            if (last_f == 0) {
-                pspDebugScreenSetXY(0, 7);
-                pspDebugScreenPrintf("Warte auf Direct-DMA Frames (Empfangen: %u)...   ", cur_f);
-                sceKernelDelayThread(50000);
-            } else {
-                sceKernelDelayThread(4000);
-            }
+            sceKernelDelayThread(100000);
         }
     }
 
+    if (fd >= 0) sceIoClose(fd);
     sceUsbDeactivate(0x1C9);
-    sceUsbStop("RawUsbDispDrv", 0, 0);
+    sceUsbStop("USBHostFSDriver", 0, 0);
     sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0);
     sceKernelExitGame();
     return 0;
