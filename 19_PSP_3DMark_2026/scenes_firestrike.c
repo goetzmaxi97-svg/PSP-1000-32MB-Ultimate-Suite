@@ -36,25 +36,20 @@ static inline float fs_randf(void) {
 }
 
 static void draw_lit_box(float cx, float cy, float cz, float hx, float hy, float hz, unsigned int col) {
-    FsLitVtx *v = (FsLitVtx *)sceGuGetMemory(36 * sizeof(FsLitVtx));
+    FsLitVtx *v = (FsLitVtx *)sceGuGetMemory(24 * sizeof(FsLitVtx));
     if (!v) return;
     float x0 = cx - hx, x1 = cx + hx, y0 = cy - hy, y1 = cy + hy, z0 = cz - hz, z1 = cz + hz;
-    FsLitVtx q[36] = {
-        {0,0,col, 0,0,1, x0,y1,z1}, {0,1,col, 0,0,1, x0,y0,z1}, {1,1,col, 0,0,1, x1,y0,z1},
-        {0,0,col, 0,0,1, x0,y1,z1}, {1,1,col, 0,0,1, x1,y0,z1}, {1,0,col, 0,0,1, x1,y1,z1},
-        {0,0,col, 0,0,-1, x1,y1,z0}, {0,1,col, 0,0,-1, x1,y0,z0}, {1,1,col, 0,0,-1, x0,y0,z0},
-        {0,0,col, 0,0,-1, x1,y1,z0}, {1,1,col, 0,0,-1, x0,y0,z0}, {1,0,col, 0,0,-1, x0,y1,z0},
-        {0,0,col, -1,0,0, x0,y1,z0}, {0,1,col, -1,0,0, x0,y0,z0}, {1,1,col, -1,0,0, x0,y0,z1},
-        {0,0,col, -1,0,0, x0,y1,z0}, {1,1,col, -1,0,0, x0,y0,z1}, {1,0,col, -1,0,0, x0,y1,z1},
-        {0,0,col, 1,0,0, x1,y1,z1}, {0,1,col, 1,0,0, x1,y0,z1}, {1,1,col, 1,0,0, x1,y0,z0},
-        {0,0,col, 1,0,0, x1,y1,z1}, {1,1,col, 1,0,0, x1,y0,z0}, {1,0,col, 1,0,0, x1,y1,z0},
-        {0,0,col, 0,1,0, x0,y1,z0}, {0,1,col, 0,1,0, x0,y1,z1}, {1,1,col, 0,1,0, x1,y1,z1},
-        {0,0,col, 0,1,0, x0,y1,z0}, {1,1,col, 0,1,0, x1,y1,z1}, {1,0,col, 0,1,0, x1,y1,z0},
-        {0,0,col, 0,-1,0, x0,y0,z1}, {0,1,col, 0,-1,0, x0,y0,z0}, {1,1,col, 0,-1,0, x1,y0,z0},
-        {0,0,col, 0,-1,0, x0,y0,z1}, {1,1,col, 0,-1,0, x1,y0,z0}, {1,0,col, 0,-1,0, x1,y0,z1}
+    FsLitVtx q[24] = {
+        {0,0,col, 0,0,1, x0,y1,z1}, {0,1,col, 0,0,1, x0,y0,z1}, {1,0,col, 0,0,1, x1,y1,z1}, {1,1,col, 0,0,1, x1,y0,z1},
+        {0,0,col, 0,0,-1, x1,y1,z0}, {0,1,col, 0,0,-1, x1,y0,z0}, {1,0,col, 0,0,-1, x0,y1,z0}, {1,1,col, 0,0,-1, x0,y0,z0},
+        {0,0,col, -1,0,0, x0,y1,z0}, {0,1,col, -1,0,0, x0,y0,z0}, {1,0,col, -1,0,0, x0,y1,z1}, {1,1,col, -1,0,0, x0,y0,z1},
+        {0,0,col, 1,0,0, x1,y1,z1}, {0,1,col, 1,0,0, x1,y0,z1}, {1,0,col, 1,0,0, x1,y1,z0}, {1,1,col, 1,0,0, x1,y0,z0},
+        {0,0,col, 0,1,0, x0,y1,z0}, {0,1,col, 0,1,0, x0,y1,z1}, {1,0,col, 0,1,0, x1,y1,z0}, {1,1,col, 0,1,0, x1,y1,z1},
+        {0,0,col, 0,-1,0, x0,y0,z1}, {0,1,col, 0,-1,0, x0,y0,z0}, {1,0,col, 0,-1,0, x1,y0,z1}, {1,1,col, 0,-1,0, x1,y0,z0}
     };
     memcpy(v, q, sizeof(q));
-    sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 36, 0, v);
+    int fmt = GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D;
+    for (int f = 0; f < 6; ++f) sceGumDrawArray(GU_TRIANGLE_STRIP, fmt, 4, 0, &v[f * 4]);
 }
 
 static void draw_rotated_part(float tx, float ty, float tz, float rx, float ry, float rz,
