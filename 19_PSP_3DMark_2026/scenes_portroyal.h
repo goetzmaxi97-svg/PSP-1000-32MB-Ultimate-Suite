@@ -13,4 +13,5 @@ void pr_gt1_render(void);
 void pr_gt2_update(float dt);
 void pr_gt2_render(void);
 
+void pr_set_cam_offset(float ox, float oy);
 #endif

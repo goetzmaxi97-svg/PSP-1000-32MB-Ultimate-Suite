@@ -73,6 +73,9 @@ static void show_stage_title_card(const char *suite_name, const char *stage_titl
         scePowerTick(PSP_POWER_TICK_ALL);
         SceCtrlData pad; sceCtrlPeekBufferPositive(&pad, 1);
         if (pad.Buttons & PSP_CTRL_CIRCLE) { g_aborted = 1; break; }
+        if ((pad.Buttons & PSP_CTRL_SELECT) && !(prev_btn & PSP_CTRL_SELECT)) { g_freecam ^= 1; if (!g_freecam) { g_fc_x = 0.0f; g_fc_y = 0.0f; } }
+        if (g_freecam) { float ax = ((float)pad.Lx - 128.0f) / 128.0f; float ay = ((float)pad.Ly - 128.0f) / 128.0f; if (fabsf(ax) > 0.15f) g_fc_x += ax * 0.06f; if (fabsf(ay) > 0.15f) g_fc_y -= ay * 0.05f; }
+        fs_set_cam_offset(g_fc_x, g_fc_y); ts_set_cam_offset(g_fc_x, g_fc_y); pr_set_cam_offset(g_fc_x, g_fc_y);
         sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
         sceGuClearColor(0xFF141110u);
         sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
@@ -85,6 +88,8 @@ static void show_stage_title_card(const char *suite_name, const char *stage_titl
         int bw = (f * 396) / 54;
         gu_core_draw_rect(42, 182, 396, 12, 0x2104u);
         gu_core_draw_rect(42, 182, bw, 12, acc);
+        gu_core_draw_rect(42 + ((bw > 24) ? (bw - 24) : 0), 178, 24, 20, COL565_WHITE);
+        gu_core_draw_text(42, 200, COL565_CYAN, 1, "[SELECT] Freie Analog-Kamera  |  [O] Abbruch");
         sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers(); sceKernelDelayThread(200);
     }
 }

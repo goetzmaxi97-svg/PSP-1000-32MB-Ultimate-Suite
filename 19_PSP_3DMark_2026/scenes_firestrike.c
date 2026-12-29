@@ -30,6 +30,8 @@ static VfpuParticle *g_particles = NULL;
 static RigidBody *g_bodies = NULL;
 static float g_time = 0.0f;
 static float g_cam_x = 0.0f, g_cam_y = 1.25f, g_cam_z = 0.0f;
+static float g_fs_ox = 0.0f, g_fs_oy = 0.0f;
+void fs_set_cam_offset(float ox, float oy) { g_fs_ox = ox; g_fs_oy = oy; }
 static unsigned int g_seed = 1337u;
 
 static inline float fs_randf(void) {
@@ -364,7 +366,7 @@ static void setup_3d_camera(float cam_x, float cam_y, float cam_z, float look_x,
     FsKeyframe shk; sample_fight_kf(g_time * 0.42f, &shk);
     float imp = (shk.clash > 0.70f) ? (sinf(g_time * 90.0f) * 0.06f * shk.clash) : 0.0f;
     g_cam_x = cam_x; g_cam_y = cam_y; g_cam_z = cam_z;
-    ScePspFVector3 eye = { cam_x + imp, cam_y + imp * 0.6f, cam_z }, center = { look_x, look_y, look_z }, up = { 0.0f, 1.0f, 0.0f };
+    ScePspFVector3 eye = { cam_x + g_fs_ox + imp, cam_y + g_fs_oy + imp * 0.6f, cam_z }, center = { look_x, look_y, look_z }, up = { 0.0f, 1.0f, 0.0f };
     sceGumLookAt(&eye, &center, &up);
 }
 

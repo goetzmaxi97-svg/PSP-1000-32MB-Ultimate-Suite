@@ -19,4 +19,5 @@ void fs_phys_render(void);
 void fs_comb_update(float dt);
 void fs_comb_render(void);
 
+void fs_set_cam_offset(float ox, float oy);
 #endif

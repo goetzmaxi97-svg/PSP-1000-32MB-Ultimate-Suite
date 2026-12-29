@@ -16,4 +16,5 @@ void ts_gt2_render(void);
 void ts_cpu_update(float dt);
 void ts_cpu_render(void);
 
+void ts_set_cam_offset(float ox, float oy);
 #endif
