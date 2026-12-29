@@ -97,72 +97,81 @@ static void draw_ribbon(float cx, float cy, float cz, float ry, float rx, float 
     sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING);
 }
 
-static void draw_fire_colossus(float swing, float stride) {
-    unsigned int obs = 0xFF16121Cu, rock = 0xFF3E2A3Cu, lava = 0xFF1866FFu, gold = 0xFF88F6FFu;
+static void draw_fire_colossus(float swing, float stride, float crouch) {
+    unsigned int obs = 0xFF14101Au, rock = 0xFF3E283Au, lava = 0xFF1866FFu, gold = 0xFF88F6FFu;
     assets_bind_lava_veins();
 
-    draw_part(0.0f, 1.00f, 0.0f, 0,0,0, 0.22f, 0.16f, 0.20f, 0.15f, 0.12f, obs, rock);
-    draw_part(-0.18f, 0.76f,  0.10f + stride * 0.22f, -0.28f - stride * 0.35f, 0, 0.08f, 0.09f, 0.10f, 0.13f, 0.14f, 0.25f, rock, obs);
-    draw_part(-0.21f, 0.28f,  0.10f + stride * 0.18f,  0.22f, 0, 0.04f, 0.07f, 0.08f, 0.10f, 0.11f, 0.26f, obs, rock);
-    draw_part(-0.21f, 0.04f,  0.14f + stride * 0.18f,  0,0,0, 0.09f, 0.15f, 0.07f, 0.12f, 0.04f, obs, lava);
+    float hip_y = 1.00f - crouch * 0.25f;
+    draw_part(0.0f, hip_y, 0.0f, 0,0,0, 0.23f, 0.17f, 0.21f, 0.16f, 0.12f, obs, rock);
+    draw_part(-0.19f, hip_y - 0.24f,  0.12f + stride * 0.22f, -0.30f - crouch * 0.5f - stride * 0.35f, 0, 0.08f, 0.095f, 0.105f, 0.135f, 0.145f, 0.25f, rock, obs);
+    draw_part(-0.22f, 0.28f,  0.12f + stride * 0.18f,  0.24f + crouch * 0.4f, 0, 0.04f, 0.075f, 0.085f, 0.105f, 0.115f, 0.26f, obs, rock);
+    draw_part(-0.22f, 0.04f,  0.16f + stride * 0.18f,  0,0,0, 0.095f, 0.16f, 0.075f, 0.13f, 0.04f, obs, lava);
 
-    draw_part( 0.18f, 0.76f, -0.10f - stride * 0.22f,  0.24f + stride * 0.35f, 0,-0.08f, 0.09f, 0.10f, 0.13f, 0.14f, 0.25f, rock, obs);
-    draw_part( 0.22f, 0.28f, -0.16f - stride * 0.18f, -0.20f, 0,-0.04f, 0.07f, 0.08f, 0.10f, 0.11f, 0.26f, obs, rock);
-    draw_part( 0.23f, 0.04f, -0.12f - stride * 0.18f,  0,0,0, 0.09f, 0.15f, 0.07f, 0.12f, 0.04f, obs, lava);
+    draw_part( 0.19f, hip_y - 0.24f, -0.12f - stride * 0.22f,  0.25f - crouch * 0.5f + stride * 0.35f, 0,-0.08f, 0.095f, 0.105f, 0.135f, 0.145f, 0.25f, rock, obs);
+    draw_part( 0.23f, 0.28f, -0.18f - stride * 0.18f, -0.22f + crouch * 0.4f, 0,-0.04f, 0.075f, 0.085f, 0.105f, 0.115f, 0.26f, obs, rock);
+    draw_part( 0.24f, 0.04f, -0.14f - stride * 0.18f,  0,0,0, 0.095f, 0.16f, 0.075f, 0.13f, 0.04f, obs, lava);
 
-    draw_part(0.0f, 1.22f, 0.02f, 0.10f, 0, 0, 0.19f, 0.14f, 0.18f, 0.13f, 0.17f, obs, rock);
-    draw_part(0.0f, 1.52f, 0.04f, 0.14f, 0, 0, 0.18f, 0.13f, 0.26f, 0.19f, 0.22f, rock, obs);
+    float tor_y = hip_y + 0.22f;
+    draw_part(0.0f, tor_y, 0.02f, 0.10f + crouch * 0.2f, 0, 0, 0.19f, 0.14f, 0.18f, 0.13f, 0.17f, obs, rock);
+    draw_part(0.0f, tor_y + 0.30f, 0.04f, 0.14f + crouch * 0.2f, 0, 0, 0.18f, 0.13f, 0.27f, 0.20f, 0.22f, rock, obs);
     sceGuDisable(GU_TEXTURE_2D);
-    draw_part(-0.08f, 1.52f, 0.21f, 0.14f, 0,  0.18f, 0.020f, 0.020f, 0.030f, 0.020f, 0.20f, lava, gold);
-    draw_part( 0.08f, 1.52f, 0.21f, 0.14f, 0, -0.18f, 0.020f, 0.020f, 0.030f, 0.020f, 0.20f, lava, gold);
-    draw_part( 0.00f, 1.50f, -0.16f,-0.14f, 0,  0.00f, 0.025f, 0.020f, 0.040f, 0.020f, 0.21f, lava, gold);
+    draw_part(-0.08f, tor_y + 0.30f, 0.22f, 0.14f, 0,  0.18f, 0.022f, 0.022f, 0.032f, 0.022f, 0.20f, lava, gold);
+    draw_part( 0.08f, tor_y + 0.30f, 0.22f, 0.14f, 0, -0.18f, 0.022f, 0.022f, 0.032f, 0.022f, 0.20f, lava, gold);
+    draw_part( 0.00f, tor_y + 0.28f,-0.17f,-0.14f, 0,  0.00f, 0.028f, 0.022f, 0.042f, 0.022f, 0.21f, lava, gold);
 
-    draw_part(-0.34f, 1.68f, 0.02f, 0, 0,  0.52f, 0.13f, 0.16f, 0.03f, 0.05f, 0.14f, obs, gold);
-    draw_part( 0.34f, 1.68f, 0.02f, 0, 0, -0.52f, 0.13f, 0.16f, 0.03f, 0.05f, 0.14f, obs, gold);
-    draw_part( 0.00f, 1.82f, 0.06f, 0.08f, 0, 0, 0.10f, 0.11f, 0.09f, 0.10f, 0.11f, lava, gold);
-    draw_part(-0.08f, 1.94f, 0.05f, -0.15f, 0,  0.32f, 0.035f, 0.035f, 0.005f, 0.005f, 0.11f, obs, lava);
-    draw_part( 0.08f, 1.94f, 0.05f, -0.15f, 0, -0.32f, 0.035f, 0.035f, 0.005f, 0.005f, 0.11f, obs, lava);
+    /* Stachel-Schulterpanzer & Vulkan-Helm mit 2 Obsidian-Hoernern */
+    draw_part(-0.35f, tor_y + 0.46f, 0.02f, 0, 0,  0.52f, 0.14f, 0.17f, 0.03f, 0.05f, 0.15f, obs, gold);
+    draw_part( 0.35f, tor_y + 0.46f, 0.02f, 0, 0, -0.52f, 0.14f, 0.17f, 0.03f, 0.05f, 0.15f, obs, gold);
+    draw_part( 0.00f, tor_y + 0.60f, 0.06f, 0.08f, 0, 0, 0.105f, 0.115f, 0.095f, 0.105f, 0.11f, lava, gold);
+    draw_part(-0.09f, tor_y + 0.72f, 0.05f, -0.15f, 0,  0.34f, 0.038f, 0.038f, 0.004f, 0.004f, 0.12f, obs, lava);
+    draw_part( 0.09f, tor_y + 0.72f, 0.05f, -0.15f, 0, -0.34f, 0.038f, 0.038f, 0.004f, 0.004f, 0.12f, obs, lava);
 
-    draw_part(-0.34f, 1.50f, 0.07f, -0.40f + swing * 0.75f, 0, 0.34f, 0.065f, 0.065f, 0.085f, 0.085f, 0.17f, rock, obs);
-    draw_part(-0.42f, 1.30f, 0.20f, -0.90f + swing * 0.95f, 0, 0.18f, 0.058f, 0.058f, 0.070f, 0.070f, 0.16f, rock, lava);
-    draw_blade_3d(-0.46f, 1.24f, 0.32f, 0.32f + swing * 1.15f, -0.22f, 0.48f, 0.96f, 0.075f, obs, lava, gold);
+    /* Brennende Faeuste & Zwillings-Flammenklingen */
+    draw_part(-0.35f, tor_y + 0.28f, 0.07f, -0.40f + swing * 0.75f, 0, 0.34f, 0.065f, 0.065f, 0.085f, 0.085f, 0.17f, rock, obs);
+    draw_part(-0.43f, tor_y + 0.08f, 0.20f, -0.90f + swing * 0.95f, 0, 0.18f, 0.060f, 0.060f, 0.072f, 0.072f, 0.16f, rock, gold);
+    draw_blade_3d(-0.47f, tor_y + 0.02f, 0.32f, 0.32f + swing * 1.15f, -0.22f, 0.48f, 0.98f, 0.078f, obs, lava, gold);
 
-    draw_part( 0.34f, 1.50f, 0.07f, -0.50f - swing * 0.75f, 0,-0.34f, 0.065f, 0.065f, 0.085f, 0.085f, 0.17f, rock, obs);
-    draw_part( 0.42f, 1.30f, 0.22f, -1.00f - swing * 0.95f, 0,-0.18f, 0.058f, 0.058f, 0.070f, 0.070f, 0.16f, rock, lava);
-    draw_blade_3d( 0.46f, 1.25f, 0.34f, 0.22f - swing * 1.15f,  0.22f,-0.48f, 0.96f, 0.075f, obs, lava, gold);
+    draw_part( 0.35f, tor_y + 0.28f, 0.07f, -0.50f - swing * 0.75f, 0,-0.34f, 0.065f, 0.065f, 0.085f, 0.085f, 0.17f, rock, obs);
+    draw_part( 0.43f, tor_y + 0.08f, 0.22f, -1.00f - swing * 0.95f, 0,-0.18f, 0.060f, 0.060f, 0.072f, 0.072f, 0.16f, rock, gold);
+    draw_blade_3d( 0.47f, tor_y + 0.03f, 0.34f, 0.22f - swing * 1.15f,  0.22f,-0.48f, 0.98f, 0.078f, obs, lava, gold);
 }
 
-static void draw_ice_assassin_1to1(float t, float swing, float stride) {
-    unsigned int suit = 0xFF201A16u, arm = 0xFF968A82u, hi = 0xFFF2E8E0u, wht = 0xFFFFFFFFu, ice = 0xFFFFEE55u;
+static void draw_ice_assassin_1to1(float t, float swing, float stride, float crouch) {
+    unsigned int suit = 0xFF1E1814u, arm = 0xFF9C9088u, hi = 0xFFF6ECE4u, wht = 0xFFFFFFFFu, ice = 0xFFFFEE55u;
     sceGuDisable(GU_TEXTURE_2D);
 
-    draw_part(0.0f, 1.04f, 0.0f, 0,0,0, 0.15f, 0.11f, 0.14f, 0.10f, 0.10f, suit, arm);
-    draw_part(-0.15f, 0.79f,  0.10f - stride * 0.22f, -0.25f + stride * 0.38f, 0,  0.16f, 0.064f, 0.068f, 0.084f, 0.088f, 0.26f, arm, hi);
-    draw_part(-0.21f, 0.27f,  0.07f - stride * 0.16f,  0.20f, 0,  0.05f, 0.046f, 0.050f, 0.062f, 0.066f, 0.26f, suit, arm);
-    draw_part(-0.22f, 0.03f,  0.10f - stride * 0.16f,  0,0,0, 0.058f, 0.115f, 0.052f, 0.095f, 0.03f, suit, ice);
+    float hip_y = 1.04f - crouch * 0.32f;
+    draw_part(0.0f, hip_y, 0.0f, 0,0,0, 0.15f, 0.11f, 0.14f, 0.10f, 0.10f, suit, arm);
+    draw_part(-0.16f, hip_y - 0.25f,  0.12f - stride * 0.22f, -0.28f - crouch * 0.65f + stride * 0.38f, 0,  0.16f, 0.064f, 0.068f, 0.084f, 0.088f, 0.26f, arm, hi);
+    draw_part(-0.22f, 0.27f,  0.08f - stride * 0.16f,  0.22f + crouch * 0.55f, 0,  0.05f, 0.046f, 0.050f, 0.062f, 0.066f, 0.26f, suit, arm);
+    draw_part(-0.23f, 0.03f,  0.11f - stride * 0.16f,  0,0,0, 0.058f, 0.115f, 0.052f, 0.095f, 0.03f, suit, ice);
 
-    draw_part( 0.15f, 0.79f, -0.10f + stride * 0.22f,  0.22f - stride * 0.38f, 0, -0.16f, 0.064f, 0.068f, 0.084f, 0.088f, 0.26f, arm, hi);
-    draw_part( 0.21f, 0.27f, -0.05f + stride * 0.16f, -0.18f, 0, -0.05f, 0.046f, 0.050f, 0.062f, 0.066f, 0.26f, suit, arm);
-    draw_part( 0.22f, 0.03f, -0.02f + stride * 0.16f,  0,0,0, 0.058f, 0.115f, 0.052f, 0.095f, 0.03f, suit, ice);
+    draw_part( 0.16f, hip_y - 0.25f, -0.12f + stride * 0.22f,  0.24f - crouch * 0.65f - stride * 0.38f, 0, -0.16f, 0.064f, 0.068f, 0.084f, 0.088f, 0.26f, arm, hi);
+    draw_part( 0.22f, 0.27f, -0.06f + stride * 0.16f, -0.20f + crouch * 0.55f, 0, -0.05f, 0.046f, 0.050f, 0.062f, 0.066f, 0.26f, suit, arm);
+    draw_part( 0.23f, 0.03f, -0.03f + stride * 0.16f,  0,0,0, 0.058f, 0.115f, 0.052f, 0.095f, 0.03f, suit, ice);
 
-    draw_part(0.0f, 1.21f, 0.01f, 0.06f, 0, 0, 0.15f, 0.095f, 0.145f, 0.09f, 0.16f, suit, arm);
-    draw_part(0.0f, 1.48f, 0.02f, 0.09f, 0, 0, 0.145f, 0.09f, 0.205f, 0.13f, 0.19f, arm, hi);
-    draw_part(-0.06f, 1.48f, 0.15f, 0.09f, 0,  0.20f, 0.018f, 0.014f, 0.026f, 0.014f, 0.18f, wht, wht);
-    draw_part( 0.06f, 1.48f, 0.15f, 0.09f, 0, -0.20f, 0.018f, 0.014f, 0.026f, 0.014f, 0.18f, wht, wht);
+    float tor_y = hip_y + 0.17f;
+    draw_part(0.0f, tor_y, 0.01f, 0.08f + crouch * 0.25f, 0, 0, 0.15f, 0.095f, 0.145f, 0.09f, 0.16f, suit, arm);
+    draw_part(0.0f, tor_y + 0.27f, 0.02f, 0.10f + crouch * 0.25f, 0, 0, 0.145f, 0.09f, 0.205f, 0.13f, 0.19f, arm, hi);
+    draw_part(-0.06f, tor_y + 0.27f, 0.15f, 0.10f, 0,  0.20f, 0.018f, 0.014f, 0.026f, 0.014f, 0.18f, wht, wht);
+    draw_part( 0.06f, tor_y + 0.27f, 0.15f, 0.10f, 0, -0.20f, 0.018f, 0.014f, 0.026f, 0.014f, 0.18f, wht, wht);
 
-    draw_part(-0.24f, 1.71f, 0.01f, 0, 0,  0.68f, 0.050f, 0.050f, 0.004f, 0.004f, 0.16f, ice, wht);
-    draw_part( 0.24f, 1.73f, 0.01f, 0, 0, -0.62f, 0.050f, 0.050f, 0.004f, 0.004f, 0.18f, ice, wht);
-    draw_part( 0.00f, 1.81f, 0.04f, 0.04f, 0, 0, 0.095f, 0.105f, 0.080f, 0.090f, 0.11f, arm, hi);
-    draw_part( 0.00f, 1.84f, 0.14f, 0.04f, 0, 0, 0.085f, 0.020f, 0.090f, 0.020f, 0.028f, ice, wht);
-    draw_part(-0.05f, 1.56f, -0.28f, 1.22f + sinf(t * 5.2f) * 0.22f, sinf(t * 3.5f) * 0.30f, 0.15f, 0.050f, 0.012f, 0.075f, 0.012f, 0.42f, hi, wht);
+    /* Kristall-Schultern + Kapuzenhelm mit Cyan-Visier + 2-teiliger flatternder Schal */
+    draw_part(-0.24f, tor_y + 0.50f, 0.01f, 0, 0,  0.68f, 0.050f, 0.050f, 0.004f, 0.004f, 0.16f, ice, wht);
+    draw_part( 0.24f, tor_y + 0.52f, 0.01f, 0, 0, -0.62f, 0.050f, 0.050f, 0.004f, 0.004f, 0.18f, ice, wht);
+    draw_part( 0.00f, tor_y + 0.60f, 0.04f, 0.04f, 0, 0, 0.095f, 0.105f, 0.080f, 0.090f, 0.11f, arm, hi);
+    draw_part( 0.00f, tor_y + 0.63f, 0.14f, 0.04f, 0, 0, 0.088f, 0.020f, 0.092f, 0.020f, 0.030f, ice, wht);
+    draw_part(-0.05f, tor_y + 0.35f, -0.28f, 1.22f + sinf(t * 5.2f) * 0.22f, sinf(t * 3.5f) * 0.30f, 0.15f, 0.050f, 0.012f, 0.075f, 0.012f, 0.42f, hi, wht);
+    draw_part( 0.04f, tor_y + 0.33f, -0.32f, 1.30f + cosf(t * 4.8f) * 0.25f,-sinf(t * 3.1f) * 0.28f,-0.12f, 0.040f, 0.010f, 0.065f, 0.010f, 0.46f, ice, wht);
 
-    draw_part(-0.26f, 1.50f, 0.08f, -0.45f - swing * 0.75f, 0,  0.34f, 0.044f, 0.044f, 0.056f, 0.056f, 0.165f, arm, hi);
-    draw_part(-0.29f, 1.34f, 0.22f, -0.95f - swing * 0.95f, 0, -0.18f, 0.038f, 0.038f, 0.046f, 0.046f, 0.160f, suit, arm);
-    draw_blade_3d(-0.30f, 1.28f, 0.32f, 0.30f - swing * 1.15f,  0.18f, -0.40f, 1.04f, 0.050f, suit, ice, wht);
+    /* Arme + Zwillings-Eiskatanas */
+    draw_part(-0.26f, tor_y + 0.29f, 0.08f, -0.45f - swing * 0.75f, 0,  0.34f, 0.044f, 0.044f, 0.056f, 0.056f, 0.165f, arm, hi);
+    draw_part(-0.29f, tor_y + 0.13f, 0.22f, -0.95f - swing * 0.95f, 0, -0.18f, 0.038f, 0.038f, 0.046f, 0.046f, 0.160f, suit, arm);
+    draw_blade_3d(-0.30f, tor_y + 0.07f, 0.32f, 0.30f - swing * 1.15f,  0.18f, -0.40f, 1.06f, 0.050f, suit, ice, wht);
 
-    draw_part( 0.26f, 1.50f, 0.08f, -0.45f + swing * 0.75f, 0, -0.34f, 0.044f, 0.044f, 0.056f, 0.056f, 0.165f, arm, hi);
-    draw_part( 0.29f, 1.34f, 0.22f, -0.95f + swing * 0.95f, 0,  0.18f, 0.038f, 0.038f, 0.046f, 0.046f, 0.160f, suit, arm);
-    draw_blade_3d( 0.30f, 1.28f, 0.32f, 0.30f + swing * 1.15f, -0.18f,  0.40f, 1.04f, 0.050f, suit, ice, wht);
+    draw_part( 0.26f, tor_y + 0.29f, 0.08f, -0.45f + swing * 0.75f, 0, -0.34f, 0.044f, 0.044f, 0.056f, 0.056f, 0.165f, arm, hi);
+    draw_part( 0.29f, tor_y + 0.13f, 0.22f, -0.95f + swing * 0.95f, 0,  0.18f, 0.038f, 0.038f, 0.046f, 0.046f, 0.160f, suit, arm);
+    draw_blade_3d( 0.30f, tor_y + 0.07f, 0.32f, 0.30f + swing * 1.15f, -0.18f,  0.40f, 1.06f, 0.050f, suit, ice, wht);
 }
 
 void fs_scenes_init(void) {
@@ -194,43 +203,45 @@ static void step_fx(float dt) {
 }
 
 static void draw_environment(int sector) {
-    sceGuClearColor(0xFF141848u); /* Warmer Magma-Gluthimmel im Hintergrund wie im Original! */
+    sceGuClearColor(0xFF161C58u); /* Leuchtender Magma-Gluthimmel im Hintergrund */
     sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
     sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_CULL_FACE);
-    sceGuEnable(GU_FOG); sceGuFog(12.0f, 52.0f, 0xFF141848u);
+    sceGuEnable(GU_FOG); sceGuFog(13.0f, 54.0f, 0xFF161C58u);
     sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
     sceGumPerspective(60.0f, 16.0f / 9.0f, 0.50f, 120.00f);
     sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
 
-    int shot = ((int)(g_time / 4.2f)) & 3;
-    float sub = fmodf(g_time, 4.2f) / 4.2f;
+    int shot = ((int)(g_time / 4.5f)) & 3;
+    float sub = fmodf(g_time, 4.5f) / 4.5f;
     float cx = 0.0f, cy = 1.25f, cz = -0.2f, ly = 1.15f;
     if (sector == 3) {
         cx = sinf(g_time * 0.24f) * 2.2f; cy = 2.35f; cz = 3.2f - sinf(g_time * 0.18f) * 1.2f; ly = 1.65f;
     } else if (sector == 4) {
         cx = sinf(g_time * 0.25f) * 4.2f; cy = 2.65f; cz = 2.4f + cosf(g_time * 0.25f) * 1.4f; ly = 1.20f;
     } else if (shot == 0) {
-        cx = -2.20f + sub * 0.7f; cy = 0.80f; cz = -1.65f; ly = 1.20f;
+        cx = -2.20f + sub * 0.7f; cy = 0.78f; cz = -1.55f; ly = 1.15f;
     } else if (shot == 1) {
-        cx = 3.15f; cy = 1.30f; cz = -2.80f - sub * 1.4f; ly = 1.15f;
+        cx = 3.15f; cy = 1.28f; cz = -2.80f - sub * 1.4f; ly = 1.15f;
     } else if (shot == 2) {
         cx = 1.35f - sub * 2.7f; cy = 1.35f; cz = -1.95f; ly = 1.30f;
     } else {
-        cx = -2.90f; cy = 1.85f; cz = 0.60f; ly = 0.85f;
+        cx = -2.90f; cy = 1.85f; cz = 0.65f; ly = 0.85f;
     }
     g_cam_x = cx + g_fs_ox; g_cam_y = cy + g_fs_oy; g_cam_z = cz;
     ScePspFVector3 eye = { g_cam_x, g_cam_y, g_cam_z }, ctr = { 0.0f, ly, -4.5f }, up = { 0.0f, 1.0f, 0.0f };
     sceGumLookAt(&eye, &ctr, &up);
 
     sceGuEnable(GU_LIGHTING); sceGuColorMaterial(GU_AMBIENT | GU_DIFFUSE);
-    sceGuMaterial(GU_AMBIENT | GU_DIFFUSE | GU_SPECULAR, 0xFFFFFFFFu); sceGuSpecular(20.0f);
-    sceGuEnable(GU_LIGHT0); sceGuEnable(GU_LIGHT1); sceGuAmbient(0xFFD8CCC4u);
-    ScePspFVector3 p0 = { -1.6f, 2.4f, -3.0f }, p1 = { 1.6f, 2.0f, -6.0f };
+    sceGuMaterial(GU_AMBIENT | GU_DIFFUSE | GU_SPECULAR, 0xFFFFFFFFu); sceGuSpecular(22.0f);
+    sceGuEnable(GU_LIGHT0); sceGuEnable(GU_LIGHT1); sceGuAmbient(0xFFD0C4BCu);
+    /* Zwei getrennte Lichtwelten: Feuer-Orange links (-1.8 m) & Eis-Blau rechts (+1.8 m) */
+    ScePspFVector3 p0 = { -1.8f, 2.2f, -4.5f }, p1 = { 1.8f, 2.2f, -4.5f };
     sceGuLight(0, GU_POINTLIGHT, GU_DIFFUSE_AND_SPECULAR, &p0);
-    sceGuLightColor(0, GU_DIFFUSE, 0xFFFFCC88u); sceGuLightColor(0, GU_SPECULAR, 0xFFFFFFFFu); sceGuLightAtt(0, 0.20f, 0.04f, 0.005f);
+    sceGuLightColor(0, GU_DIFFUSE, 0xFF3388FFu); sceGuLightColor(0, GU_SPECULAR, 0xFFFFFFFFu); sceGuLightAtt(0, 0.22f, 0.04f, 0.005f);
     sceGuLight(1, GU_POINTLIGHT, GU_DIFFUSE_AND_SPECULAR, &p1);
-    sceGuLightColor(1, GU_DIFFUSE, 0xFF88CCFFu); sceGuLightColor(1, GU_SPECULAR, 0xFFFFFFFFu); sceGuLightAtt(1, 0.20f, 0.04f, 0.005f);
+    sceGuLightColor(1, GU_DIFFUSE, 0xFFFFEE77u); sceGuLightColor(1, GU_SPECULAR, 0xFFFFFFFFu); sceGuLightAtt(1, 0.22f, 0.04f, 0.005f);
 
+    /* Brodelnder Lava-See unter der Bruecke/Arena (Y = -4,2 m) */
     assets_bind_lava_veins();
     float fl = g_time * 0.16f;
     FsLitVtx *lv = (FsLitVtx *)sceGuGetMemory(6 * sizeof(FsLitVtx));
@@ -240,16 +251,18 @@ static void draw_environment(int sector) {
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, lv);
     }
 
+    /* Dunkle Basalt-Steinplatten + glühende Lava-Fugen bei Y = 0,00 m */
     assets_bind_scifi_tile();
     float w = (sector == 1) ? 1.90f : 8.50f;
     FsLitVtx *fv = (FsLitVtx *)sceGuGetMemory(6 * sizeof(FsLitVtx));
     if (fv) {
-        fv[0]=(FsLitVtx){0,0,0xFFEEDDCCu,0,1,0,-w,0.00f,-17.75f}; fv[1]=(FsLitVtx){0,14,0xFFCCBBAAu,0,1,0,-w,0.00f,8.75f}; fv[2]=(FsLitVtx){w*2,14,0xFFFFEEDDu,0,1,0,w,0.00f,8.75f};
-        fv[3]=(FsLitVtx){0,0,0xFFEEDDCCu,0,1,0,-w,0.00f,-17.75f}; fv[4]=(FsLitVtx){w*2,14,0xFFFFEEDDu,0,1,0,w,0.00f,8.75f}; fv[5]=(FsLitVtx){w*2,0,0xFFD8C8B8u,0,1,0,w,0.00f,-17.75f};
+        fv[0]=(FsLitVtx){0,0,0xFFAA99AAu,0,1,0,-w,0.00f,-17.75f}; fv[1]=(FsLitVtx){0,14,0xFF887788u,0,1,0,-w,0.00f,8.75f}; fv[2]=(FsLitVtx){w*2,14,0xFFBBCCDDu,0,1,0,w,0.00f,8.75f};
+        fv[3]=(FsLitVtx){0,0,0xFFAA99AAu,0,1,0,-w,0.00f,-17.75f}; fv[4]=(FsLitVtx){w*2,14,0xFFBBCCDDu,0,1,0,w,0.00f,8.75f}; fv[5]=(FsLitVtx){w*2,0,0xFF99AABB,0,1,0,w,0.00f,-17.75f};
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, fv);
     }
     sceGuDisable(GU_TEXTURE_2D);
 
+    /* Zerklueftete Basalt-Felsnadeln & gotische Spitzboegen */
     for (int k = 0; k != 4; ++k) {
         float az = 3.0f - (float)k * 9.5f;
         draw_part(-7.5f, 1.5f, az, 0, 0.3f * (float)k, 0.08f, 2.2f, 2.2f, 0.25f, 0.25f, 6.5f, 0xFF1A141Eu, 0xFF3E304Cu);
@@ -275,29 +288,33 @@ static void draw_environment(int sector) {
 
 static void render_duel_1to1(void) {
     float cz = -4.5f;
+    float cyc = fmodf(g_time, 18.0f);
+    float crouch = (cyc < 5.0f) ? (1.0f - cyc * 0.2f) : 0.0f; /* Staredown-Ninja-Hocke am Anfang */
     float phase = fmodf(g_time * 0.72f, 6.2831853f);
     float orbit = sinf(g_time * 0.34f) * 0.92f;
-    float dist  = 0.90f + cosf(phase) * 0.46f;
-    float swing = sinf(phase * 2.0f);
-    float salto = (sinf(phase) > 0.55f) ? (sinf(phase) - 0.55f) * 2.22f : 0.0f;
+    float dist  = (cyc < 5.0f) ? 1.45f : (0.90f + cosf(phase) * 0.46f);
+    float swing = (cyc < 5.0f) ? 0.15f : sinf(phase * 2.0f);
+    float salto = (cyc >= 5.0f && sinf(phase) > 0.55f) ? (sinf(phase) - 0.55f) * 2.22f : 0.0f;
 
     float fx = -cosf(orbit) * dist, fz = cz - sinf(orbit) * dist;
     float ix =  cosf(orbit) * dist, iz = cz + sinf(orbit) * dist;
 
+    /* Feuer-Koloss + weiche Boden-Spiegelung */
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     ScePspFVector3 pf = { fx, 0.0f, fz };
     sceGumTranslate(&pf); sceGumRotateY(1.57f - orbit);
-    draw_fire_colossus(swing, cosf(phase));
+    draw_fire_colossus(swing, cosf(phase), crouch * 0.5f);
 
+    /* Eis-Assassine + weiche Boden-Spiegelung + Salto */
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     ScePspFVector3 pi = { ix, salto * 1.20f, iz };
     sceGumTranslate(&pi); sceGumRotateY(-1.57f - orbit);
     if (salto > 0.01f) sceGumRotateX(salto * 6.2831853f);
-    draw_ice_assassin_1to1(g_time, -swing, -cosf(phase));
+    draw_ice_assassin_1to1(g_time, -swing, -cosf(phase), crouch);
 
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    draw_ribbon(fx, 0.03f, fz, 0, 1.57f, 0.0f, 0.90f, 0.0f, 6.2831853f, 0x331866FFu, 0x00000000u);
-    draw_ribbon(ix, 0.03f, iz, 0, 1.57f, 0.0f, 0.90f, 0.0f, 6.2831853f, 0x33FFEE55u, 0x00000000u);
+    draw_ribbon(fx, 0.03f, fz, 0, 1.57f, 0.0f, 0.95f, 0.0f, 6.2831853f, 0x441866FFu, 0x00000000u);
+    draw_ribbon(ix, 0.03f, iz, 0, 1.57f, 0.0f, 0.95f, 0.0f, 6.2831853f, 0x44FFEE55u, 0x00000000u);
     if (fabsf(swing) > 0.28f) {
         draw_ribbon(fx + cosf(orbit) * 0.45f, 1.38f, fz + sinf(orbit) * 0.45f, -orbit, 0.35f, 0.48f, 1.45f, -0.8f, 1.95f, 0xFF1866FFu, 0xFFFFEE88u);
         draw_ribbon(ix - cosf(orbit) * 0.45f, 1.38f + salto, iz - sinf(orbit) * 0.45f, -orbit, -0.35f, 0.48f, 1.45f, 1.2f, 1.95f, 0xFFFFEE55u, 0xFFFFFFFFu);
