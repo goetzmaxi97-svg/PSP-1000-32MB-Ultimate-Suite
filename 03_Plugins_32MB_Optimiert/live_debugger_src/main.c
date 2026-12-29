@@ -250,7 +250,6 @@ static int debugger_thread(SceSize args, void *argp) {
         /* Windows-USB-Kopierfenster im PSP USB-Modus anzeigen */
         int usb_st = sceUsbGetState();
         if (usb_st & PSP_USB_ACTIVATED) {
-            usb_pause_vsh(1);
             static uint64_t last_usb_tick = 0;
             static uint32_t last_free_clusters = 0;
             static int cur_kbps = 0, usb_pct = 0, active_cnt = 0;
@@ -283,18 +282,7 @@ static int debugger_thread(SceSize args, void *argp) {
             draw_windows_usb_dialog(usb_pct, cur_kbps, total_moved_kb, eta,
                                     (active_cnt > 0) ? "MS0:/PSP/GAME/EBOOT.PBP" : "MS0: MEMORY STICK",
                                     active_cnt > 0);
-            SceCtrlData up;
-            sceCtrlPeekBufferPositive(&up, 1);
-            if (up.Buttons & (PSP_CTRL_CIRCLE | PSP_CTRL_HOME)) {
-                usb_pause_vsh(0);
-                sceKernelDelayThread(120000);
-                sceUsbDeactivate(0x1c8);
-                sceUsbStop(PSP_USBSTOR_DRIVERNAME, 0, 0);
-                sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0);
-                sceKernelDelayThread(400000);
-            }
-        } else {
-            usb_pause_vsh(0);
+
         }
 
         if (++tick_div >= 300) { tick_div = 0; append_debug_log("HEARTBEAT"); }
