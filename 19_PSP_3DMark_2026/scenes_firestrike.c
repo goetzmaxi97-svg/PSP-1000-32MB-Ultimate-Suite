@@ -52,15 +52,15 @@ static void draw_limb(float tx, float ty, float tz, float rx, float ry, float rz
         for (int i = 0; i != LIMB_SEGS + 1; ++i) {
             float a = (float)i * (6.2831853f / (float)LIMB_SEGS);
             float ca = cosf(a), sa = sinf(a);
-            v[i * 2 + 0] = (FsLitVtx){ 0, 0, ctop, ca, 0.2f, sa, ca * rxt,  h, sa * rzt };
-            v[i * 2 + 1] = (FsLitVtx){ 0, 1, cbot, ca, 0.2f, sa, ca * rxb, -h, sa * rzb };
+            float u = (float)i * (2.0f / (float)LIMB_SEGS); v[i * 2 + 0] = (FsLitVtx){ u, 0.0f, ctop, ca, 0.2f, sa, ca * rxt,  h, sa * rzt };
+            v[i * 2 + 1] = (FsLitVtx){ u, 1.0f, cbot, ca, 0.2f, sa, ca * rxb, -h, sa * rzb };
         }
         sceGumDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, vc, 0, v);
     }
     sceGumPopMatrix();
 }
 
-static void draw_katana(float tx, float ty, float tz, float rx, float ry, float rz,
+static void sceGuDisable(GU_TEXTURE_2D); draw_katana(float tx, float ty, float tz, float rx, float ry, float rz,
                         float len, float curve, unsigned int c_hilt, unsigned int c_mid, unsigned int c_tip) {
     sceGumPushMatrix();
     ScePspFVector3 tr = { tx, ty, tz };
@@ -97,7 +97,7 @@ static void draw_temple_monolith(float tx, float ty, float tz) {
 }
 
 /* 1. Feuer-Daemon (Bild 3, 7, 8: dunkles gezacktes Obsidian + gluehend gelb-orange Lava-Adern + 2 Katanas) */
-static void draw_fire_demon(float slash) {
+static void assets_bind_lava_veins(); draw_fire_demon(float slash) {
     unsigned int obs  = 0xFF1A1822u;
     unsigned int rock = 0xFF2E2634u;
     unsigned int lava = 0xFF1866FFu;
@@ -129,13 +129,13 @@ static void draw_fire_demon(float slash) {
 
     /* Zwei gebogene Feuer-Katanas (Verlauf: Tiefrot -> Orange -> Weissgluehend) */
     draw_limb(-0.46f,  0.12f, 0.10f,  0.30f + slash, 0,  0.38f, 0.05f, 0.05f, 0.08f, 0.08f, 0.24f, rock, lava);
-    draw_katana(-0.68f, -0.36f, 0.34f,  0.45f + slash, 0,  0.28f, 0.88f, 0.16f, 0xFF0011AAu, lava, 0xFFFFFFFFu);
+    sceGuDisable(GU_TEXTURE_2D); draw_katana(-0.68f, -0.36f, 0.34f,  0.45f + slash, 0,  0.28f, 0.88f, 0.16f, 0xFF0011AAu, lava, 0xFFFFFFFFu);
     draw_limb( 0.44f,  0.10f, 0.16f, -0.50f - slash, 0, -0.32f, 0.05f, 0.05f, 0.08f, 0.08f, 0.24f, rock, lava);
-    draw_katana( 0.84f,  0.04f, 0.44f, -0.15f - slash, 0.20f, -1.22f, 0.90f, -0.16f, 0xFF0011AAu, lava, 0xFFFFFFFFu);
+    sceGuDisable(GU_TEXTURE_2D); draw_katana( 0.84f,  0.04f, 0.44f, -0.15f - slash, 0.20f, -1.22f, 0.90f, -0.16f, 0xFF0011AAu, lava, 0xFFFFFFFFu);
 }
 
 /* 2. Fluessig-Chrom Eis-Assassinin (Bild 5 & 6: hochglaenzendes Silber/Chrom + gebogener Zopf + 2 Eis-Klingen) */
-static void draw_ice_assassin(float t, float guard) {
+static void assets_bind_chrome(); draw_ice_assassin(float t, float guard) {
     unsigned int chr_dark = 0xFF787068u;
     unsigned int chr_hi   = 0xFFFFFFFFu;
     unsigned int ice_cyan = 0xFFFFEE88u;
@@ -155,8 +155,8 @@ static void draw_ice_assassin(float t, float guard) {
     float pulse = 0.03f * sinf(t * 5.0f);
     draw_limb(-0.30f, 0.24f, 0.18f, -0.75f,  0.30f,  0.45f, 0.04f, 0.04f, 0.06f, 0.06f, 0.22f, chr_dark, chr_hi);
     draw_limb( 0.30f, 0.22f, 0.20f, -0.75f, -0.30f, -0.45f, 0.04f, 0.04f, 0.06f, 0.06f, 0.22f, chr_dark, chr_hi);
-    draw_katana(0.04f, 0.30f + pulse, 0.35f,  0.10f, -0.15f,  1.32f + guard, 0.78f, 0.08f, ice_cyan, chr_hi, chr_hi);
-    draw_katana(0.01f, 0.20f - pulse, 0.31f, -0.10f,  0.15f, -1.38f - guard, 0.74f, -0.08f, ice_cyan, chr_hi, chr_hi);
+    sceGuDisable(GU_TEXTURE_2D); draw_katana(0.04f, 0.30f + pulse, 0.35f,  0.10f, -0.15f,  1.32f + guard, 0.78f, 0.08f, ice_cyan, chr_hi, chr_hi);
+    sceGuDisable(GU_TEXTURE_2D); draw_katana(0.01f, 0.20f - pulse, 0.31f, -0.10f,  0.15f, -1.38f - guard, 0.74f, -0.08f, ice_cyan, chr_hi, chr_hi);
 }
 void fs_scenes_init(void) {
     g_time = 0.0f; g_seed = 1337u;
@@ -345,7 +345,7 @@ static void render_showdown(float dist, float rot_offset) {
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     ScePspFVector3 p_l = { -dist, 0.0f, -4.3f };
     sceGumTranslate(&p_l); sceGumRotateY(0.45f + rot_offset * 0.35f);
-    draw_fire_demon(sinf(g_time * 2.4f) * 0.25f);
+    assets_bind_lava_veins(); draw_fire_demon(sinf(g_time * 2.4f) * 0.25f);
 
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     ScePspFVector3 p_d1 = { -dist - 0.55f, 1.15f, -5.1f };
@@ -354,7 +354,7 @@ static void render_showdown(float dist, float rot_offset) {
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     ScePspFVector3 p_r = { dist, 0.0f, -4.3f };
     sceGumTranslate(&p_r); sceGumRotateY(-0.45f - rot_offset * 0.35f);
-    draw_ice_assassin(g_time, cosf(g_time * 3.0f) * 0.15f);
+    assets_bind_chrome(); draw_ice_assassin(g_time, cosf(g_time * 3.0f) * 0.15f);
 
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     ScePspFVector3 p_d2 = { dist + 0.65f, 1.05f, -5.4f };
