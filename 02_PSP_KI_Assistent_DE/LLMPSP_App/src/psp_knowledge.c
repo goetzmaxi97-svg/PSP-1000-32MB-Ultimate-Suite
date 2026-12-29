@@ -334,7 +334,8 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
                 }
             }
         }
-        if (matched_words >= 2) score += matched_words * 3;
+        if (matched_words * 2 < q_count) continue;
+        if (matched_words >= 2) score += matched_words * 4;
         if (score > best_score) {
             best_score = score;
             best_idx = (int)idx;
@@ -354,9 +355,9 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
 }
 
 int psp_knowledge_lookup(const char *query, char *fact_out, size_t max_len) {
-    return search_wissen_bin(query, fact_out, max_len, 14);
+    return search_wissen_bin(query, fact_out, max_len, 16);
 }
 
 int psp_knowledge_get_context(const char *query, char *ctx_out, size_t max_len) {
-    return search_wissen_bin(query, ctx_out, max_len, 11);
+    return search_wissen_bin(query, ctx_out, max_len, 14);
 }

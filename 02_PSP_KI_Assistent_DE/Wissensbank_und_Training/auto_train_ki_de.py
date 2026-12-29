@@ -60,7 +60,8 @@ def score_entry(q_words, keys):
         elif wl >= 6 and w[:5] in keys:
             score += 4
             matched += 1
-    if matched >= 2: score += matched * 3
+    if matched * 2 < len(q_words): return 0
+    if matched >= 2: score += matched * 4
     return score
 
 def load_wdb(path):
@@ -113,7 +114,7 @@ for q, expected_word, should_hit in TEST_SUITE:
         s = score_entry(qw, k)
         if s > best_s:
             best_s, best_a = s, a
-    hit = best_s >= 14
+    hit = best_s >= 16
     if should_hit:
         ok = hit and (expected_word.lower() in best_a.lower())
         if ok: passed += 1
