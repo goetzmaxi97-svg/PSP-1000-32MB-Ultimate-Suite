@@ -164,6 +164,33 @@ extern int sceDisplayGetBrightness(int *level, int *unk);
 static int g_iso_mode = 0;
 static int g_hide_mac = 1;
 
+static const char *k_vsh_help[9][2] = {
+    { "CPU/Bus-Takt im XMB-Hauptmenue.", "443 MHz = maximal fluessiges XMB." },
+    { "CPU/Bus-Takt in Spielen & Apps.", "333 MHz = volle Leistung (Standard)." },
+    { "Inferno: Schnellster ISO-Treiber.", "M33 / NP9660: Fuer aeltere Spiele." },
+    { "Schaltet XMB-Plugins (VSH) an/aus.", "Wirkt nach kurzem Restart VSH." },
+    { "Schaltet Spiel-Plugins (GAME) an/aus.", "Spart RAM bei knappen Spielen." },
+    { "Verbirgt die echte WLAN-MAC-Adresse", "im System-Info-Menue (Datenschutz)." },
+    { "Regelt die Display-Helligkeit direkt", "in 4 Stufen (spart unterwegs Akku)." },
+    { "Startet die USB-Verbindung zum PC", "direkt ohne Umweg ueber Einstellungen." },
+    { "Waehlt VSH-Neustart, Recovery-Menue,", "Standby oder komplettes Ausschalten." }
+};
+
+static void load_ark_extra_settings(void) {
+    SceUID fd = sceIoOpen(SETTINGS_PATH, PSP_O_RDONLY, 0);
+    if (fd < 0) return;
+    char buf[1024];
+    int r = sceIoRead(fd, buf, sizeof(buf) - 1); sceIoClose(fd);
+    if (r <= 0) return;
+    buf[r] = 0;
+    if (strstr(buf, "umdmode:m33")) g_iso_mode = 1;
+    else if (strstr(buf, "umdmode:np9660")) g_iso_mode = 2;
+    else if (strstr(buf, "umdmode:normal")) g_iso_mode = 3;
+    else g_iso_mode = 0;
+    if (strstr(buf, "hidemac, off")) g_hide_mac = 0;
+    else g_hide_mac = 1;
+}
+
 static void toggle_plugins_scope(const char *scope, int enable) {
     SceUID fd = sceIoOpen("ms0:/seplugins/PLUGINS.TXT", PSP_O_RDONLY, 0);
     if (fd < 0) return;
@@ -199,11 +226,14 @@ static void save_ark_all_settings(void) {
 
 static int vshmenu_thread(SceSize args, void *argp) {
     (void)args; (void)argp; (void)g_launch_idx;
-    sctrlSEGetConfig(&g_se); load_ark_clocks(); vctrlVSHRegisterVshMenu(eat_key);
+    sctrlSEGetConfig(&g_se); load_ark_clocks(); load_ark_extra_settings();
+    vctrlVSHRegisterVshMenu(eat_key);
     int bright = 2, unk = 0; sceDisplayGetBrightness(&bright, &unk);
     if (bright < 1 || bright > 4) bright = 2;
     int vsh_plugs_on = 1, game_plugs_on = 1, pwr_act = 0;
     long free_mb = 0; int bat = 100, tmp = 28, real_mhz = 222, stat_tick = 0;
+    int idle_frames = 0;
+
     sceKernelDelayThread(180000); g_btn_on = 0;
     while (g_running) {
         if (stat_tick == 0) {
@@ -256,8 +286,26 @@ static int vshmenu_thread(SceSize args, void *argp) {
             }
             draw_rect(vram, bw, pfmt, px + 1, py + ph - 16, pw - 2, 1, 0xFF2B3952);
             draw_str(vram, bw, pfmt, px + 14, py + ph - 11, "[X/< >] Aendern    [O/SELECT] Schliessen", 0xFF94A3B8);
+
+            /* Winziges Kontext-Erklaerungsfenster nach ~1.2s Verweilen (72 Frames) */
+            if (idle_frames >= 72) {
+                int sel_y = py + 43 + g_sel * 18;
+                int tw = 246, th = 27;
+                int tx = px + pw - tw - 12;
+                int ty = (g_sel >= 6) ? (sel_y - th - 5) : (sel_y + 13);
+                draw_rect(vram, bw, pfmt, tx - 1, ty - 1, tw + 2, th + 2, 0xFFF8B48A);
+                draw_rect(vram, bw, pfmt, tx, ty, tw, th, 0xFF0F172A);
+                draw_str(vram, bw, pfmt, tx + 7, ty + 4,  k_vsh_help[g_sel][0], 0xFFF8B48A);
+                draw_str(vram, bw, pfmt, tx + 7, ty + 15, k_vsh_help[g_sel][1], 0xFFE2E8F0);
+            }
         }
         u32 pr = g_btn_on; g_btn_on = 0;
+        if (pr != 0) {
+            idle_frames = 0; /* Sobald geblaettert oder geaendert wird, Tooltip sofort ausblenden */
+        } else {
+            if (idle_frames < 1000) idle_frames++;
+        }
+
         if (pr & PSP_CTRL_UP)   g_sel = (g_sel + 8) % 9;
         if (pr & PSP_CTRL_DOWN) g_sel = (g_sel + 1) % 9;
         if (pr & (PSP_CTRL_SELECT | PSP_CTRL_CIRCLE)) g_running = 0;
