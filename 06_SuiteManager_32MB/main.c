@@ -17,6 +17,7 @@
 #include <unistd.h>
 #include <stdio.h>
 #include "hw_lab.h"
+#include "plugin_mgr.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -337,12 +338,13 @@ int main(void) {
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
 
     int sel = 0, in_sub = 0;
-    const char *items[5] = {
+    const char *items[6] = {
         "1. Komplett-Diagnose (RAM, Akku, ARK-5, KI, Browser)",
         "2. 2026 Zeit-Sync (UDP NTP + HTTP-Date-Fallback)",
         "3. KI-Sprachmodell wechseln (erhaelt Config)",
         "4. Temporaere Caches & Logs bereinigen",
-        "5. Beenden (Zurueck ins XMB)"
+        "5. ARK-5 Plugin-Manager (Loeschen & 3x-Dubletten-Fix)",
+        "6. Beenden (Zurueck ins XMB)"
     };
 
     SceCtrlData pad;
@@ -358,20 +360,21 @@ int main(void) {
             printf("====================================================\n");
             printf("     PSP-1001 2026 SUITE-MANAGER (32 MB EDITION)    \n");
             printf("====================================================\n\n");
-            for (int i = 0; i < 5; ++i) {
+            for (int i = 0; i < 6; ++i) {
                 printf("  %s %s\n\n", (i == sel) ? ">>" : "  ", items[i]);
             }
             printf("----------------------------------------------------\n");
             printf("  [Oben/Unten] Waehlen | [X] Start | [SELECT] Hardware-Labor\n");
 
-            if (pr & PSP_CTRL_UP)   sel = (sel + 4) % 5;
-            if (pr & PSP_CTRL_DOWN) sel = (sel + 1) % 5;
+            if (pr & PSP_CTRL_UP)   sel = (sel + 5) % 6;
+            if (pr & PSP_CTRL_DOWN) sel = (sel + 1) % 6;
             if (pr & PSP_CTRL_CROSS) {
                 if (sel == 0) { in_sub = 1; run_suite_check(); }
                 else if (sel == 1) { in_sub = 1; sync_ntp_time(); }
                 else if (sel == 2) { in_sub = 1; switch_llm_model(); }
                 else if (sel == 3) { in_sub = 1; clean_temp_caches(); }
-                else if (sel == 4) { break; }
+                else if (sel == 4) { open_plugin_manager(); }
+                else if (sel == 5) { break; }
             }
         } else {
             if (pr & PSP_CTRL_CIRCLE) {
