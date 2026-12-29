@@ -130,9 +130,9 @@ static inline void IDirect3DDevice9_SetRenderState(IDirect3DDevice9 *dev, D3DREN
 static inline void IDirect3DDevice9_SetTransform(IDirect3DDevice9 *dev, D3DTRANSFORMSTATETYPE type, const ScePspFMatrix4 *mat) {
     (void)dev;
     if (!mat) return;
-    if (type == D3DTS_PROJECTION) sceGumSetMatrix(GU_PROJECTION, mat);
-    else if (type == D3DTS_VIEW)  sceGumSetMatrix(GU_VIEW, mat);
-    else if (type == D3DTS_WORLD) sceGumSetMatrix(GU_MODEL, mat);
+    if (type == D3DTS_PROJECTION) sceGuSetMatrix(GU_PROJECTION, mat);
+    else if (type == D3DTS_VIEW)  sceGuSetMatrix(GU_VIEW, mat);
+    else if (type == D3DTS_WORLD) sceGuSetMatrix(GU_MODEL, mat);
 }
 
 static inline void IDirect3DDevice9_Clear(IDirect3DDevice9 *dev, unsigned int color) {
