@@ -338,8 +338,9 @@ static int vshmenu_thread(SceSize args, void *argp) {
     long free_mb = 0; int bat = 100, tmp = 28, real_mhz = 222, stat_tick = 0;
     int idle_frames = 0;
 
-    sceKernelDelayThread(150000);
+    sceKernelDelayThread(220000);
     g_btn_on = 0;
+    int open_guard = 10; /* Erste 10 Frames kein Schliessen durch SELECT-Prellen */
     vsh_menu_pause_xmb(1);
 
     while (g_running) {
@@ -353,14 +354,11 @@ static int vshmenu_thread(SceSize args, void *argp) {
         }
         stat_tick = (stat_tick + 1) % 60;
 
+        sceDisplayWaitVblankStart();
         void *topaddr = NULL; int bw = 512, pfmt = 3;
         sceDisplayGetFrameBuf(&topaddr, &bw, &pfmt, 0);
-        u32 top_phys = ((u32)topaddr) & 0x1FFFFFFFu;
-        u32 back_phys = (top_phys == 0x04000000u) ? 0x04088000u : 0x04000000u;
-        void *vram_targets[2] = { (void *)(back_phys | 0x40000000u), NULL };
-        if (top_phys != 0x04000000u && top_phys != 0x04088000u && top_phys != 0) {
-            vram_targets[0] = (void *)(top_phys | 0x40000000u);
-        }
+        if (!topaddr) topaddr = (void *)0x04000000u;
+        void *vram_targets[2] = { (void *)(((u32)topaddr) | 0x40000000u), NULL };
         for (int pass = 0; pass < 1; ++pass) {
             void *vram = vram_targets[pass];
             if (!vram || bw <= 0) continue;
@@ -436,9 +434,8 @@ static int vshmenu_thread(SceSize args, void *argp) {
             }
         }
 
-        sceDisplayWaitVblankStart();
-        if (vram_targets[0] != (void *)(top_phys | 0x40000000u)) sceDisplaySetFrameBuf((void *)back_phys, bw, pfmt, PSP_DISPLAY_SETBUF_IMMEDIATE);
         u32 pr = g_btn_on; g_btn_on = 0;
+        if (open_guard > 0) { open_guard--; pr &= ~(PSP_CTRL_SELECT | PSP_CTRL_CIRCLE); }
         if (pr != 0) idle_frames = 0;
         else if (idle_frames < 1000) idle_frames++;
 
