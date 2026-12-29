@@ -187,7 +187,7 @@ static int g_font_ready = 0;
 static void build_font_atlas_vram(void) {
     if (g_font_ready) return;
     /* 128x64 T8-Atlas (16x6 Zeichen a 8x8 Pixel) direkt im VRAM ab 0x1E0000 (8 KB) */
-    unsigned char *atlas = (unsigned char *)(0x44000000u + 0x1E0000u);
+    unsigned char *atlas = (unsigned char *)(0x44000000u + 0x198400u);
     memset(atlas, 0, 128 * 64);
     for (int ch = 0; ch < 95; ++ch) {
         int gx = (ch % 16) * 8;
@@ -216,7 +216,7 @@ void gu_core_draw_text(int x, int y, unsigned short col565, int scale, const cha
     sceGuClutMode(GU_PSM_8888, 0, 0x0F, 0);
     sceGuClutLoad(2, g_font_clut);
     sceGuTexMode(GU_PSM_T8, 0, 0, GU_FALSE);
-    sceGuTexImage(0, 128, 64, 128, (void *)(0x04000000u + 0x1E0000u));
+    sceGuTexImage(0, 128, 64, 128, (void *)(0x04000000u + 0x198400u));
     sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
     sceGuTexFilter(GU_NEAREST, GU_NEAREST);
 
