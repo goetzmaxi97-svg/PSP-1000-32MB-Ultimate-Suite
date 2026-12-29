@@ -16,7 +16,7 @@ extern int sceDisplaySetBrightness(int level, int unk);
 extern int sceCtrlSetButtonMasks(int mask, int type);
 __asm__(".set push\n.set noreorder\n.section .rodata.sceResident,\"a\"\n.section .lib.hook,\"wa\",@progbits\n.set pop\n");
 
-#define KI_DIR "ms0:/PSP/GAME/CAT_01_KI-Assistent"
+#define KI_DIR "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE"
 
 static volatile int running = 1;
 static int overlay_active = 0;
@@ -55,12 +55,12 @@ static const char *app_names[6] = {
 };
 
 static const char *app_paths[6] = {
-    "ms0:/PSP/GAME/CAT_01_KI-Assistent/EBOOT.PBP",
-    "ms0:/PSP/GAME/CAT_07_WaveOS/EBOOT.PBP",
-    "ms0:/PSP/GAME/CAT_06_CX_Explorer/EBOOT.PBP",
-    "ms0:/PSP/GAME/CAT_06_SuiteManager/EBOOT.PBP",
-    "ms0:/PSP/GAME/CAT_02_TILEFINCH/EBOOT.PBP",
-    "ms0:/PSP/GAME/CAT_06_PSPFlipper/EBOOT.PBP"
+    "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/EBOOT.PBP",
+    "ms0:/PSP/GAME/08_WaveOS_Audio_2026/EBOOT.PBP",
+    "ms0:/PSP/GAME/09_Cx_File_Explorer_2026/EBOOT.PBP",
+    "ms0:/PSP/GAME/06_SuiteManager_32MB/EBOOT.PBP",
+    "ms0:/PSP/GAME/04_Tilefinch_2026_Browser_32MB/EBOOT.PBP",
+    "ms0:/PSP/GAME/05_PSPFlipper_32MB/EBOOT.PBP"
 };
 
 static const char *menu_items[8] = {

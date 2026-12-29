@@ -352,8 +352,8 @@ static void write_now_playing(const char *state) {
 
 static void send_track_to_ki(void) {
     if (g_count == 0) return;
-    sceIoMkdir("ms0:/PSP/GAME/CAT_01_KI-Assistent", 0777);
-    SceUID fd = sceIoOpen("ms0:/PSP/GAME/CAT_01_KI-Assistent/copilot_ctx.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    sceIoMkdir("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE", 0777);
+    SceUID fd = sceIoOpen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/copilot_ctx.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
     if (fd < 0) return;
     char prompt[220];
     int n = snprintf(prompt, sizeof(prompt), "WaveOS Musik-Kontext: Erzaehle mir kompakte Fakten und Hintergrundinfos zu '%s' von '%s' (Album: %s).",
@@ -780,7 +780,7 @@ int main(void) {
 
     sceIoMkdir("ms0:/MUSIC", 0777);
     scan_dir("ms0:/MUSIC", 0, 0);
-    scan_dir("ms0:/PSP/GAME/CAT_01_KI-Assistent", 1, 1);
+    scan_dir("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE", 1, 1);
     load_state_and_db();
     rebuild_view();
     write_now_playing("STOP");

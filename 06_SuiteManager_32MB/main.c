@@ -25,8 +25,8 @@
 PSP_MODULE_INFO("PSP_Suite_Manager_2026", 0, 3, 1);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
-#define KI_DIR "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE"
-#define BROWSER_DIR "ms0:/PSP/GAME/CAT_02_Internet & Browser/TILEFINCH"
+#define KI_DIR "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE"
+#define BROWSER_DIR "ms0:/PSP/GAME/04_Tilefinch_2026_Browser_32MB"
 
 static int exit_request = 0;
 static int exit_callback(int a, int b, void *c) { (void)a;(void)b;(void)c; exit_request = 1; return 0; }
@@ -130,7 +130,7 @@ static void cycle_sm_fs_driver(void) {
 static void run_cache_cleaner(void) {
     int rem = 0;
     const char *t[5] = { "ms0:/PSP_DEBUG_LOG.txt", "ms0:/PSP_CRASH_DUMP.txt", "ms0:/MUSIC/waveos_now.txt",
-                         "ms0:/PSP/GAME/CAT_01_KI-Assistent/last_reply.txt", "ms0:/seplugins/vsh.txt" };
+                         "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/last_reply.txt", "ms0:/seplugins/vsh.txt" };
     for (int i = 0; i < 5; ++i) if (sceIoRemove(t[i]) >= 0) rem++;
     sceIoSync("ms0:", 0);
     snprintf(g_toast, sizeof(g_toast), "Cache-Cleaner: %d temporaere Dateien bereinigt!", rem);
@@ -256,8 +256,8 @@ int main(void) {
                 {"ARK-5 Core", "ms0:/PSP/SAVEDATA/ARK_01234/FLASH0.ARK"},
                 {"Display-Boost", "ms0:/seplugins/color_led_pulse.prx"},
                 {"Live-Debugger", "ms0:/seplugins/psp_live_debugger.prx"},
-                {"Earth Android", "ms0:/PSP/GAME/CAT_06_EarthAndroidM3/EBOOT.PBP"},
-                {"KI-Assistent", "ms0:/PSP/GAME/CAT_01_KI-Assistent/EBOOT.PBP"}
+                {"Earth Android", "ms0:/PSP/GAME/15_PSP_Earth_Android_M3/EBOOT.PBP"},
+                {"KI-Assistent", "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/EBOOT.PBP"}
             };
             for (int m = 0; m < 5; ++m) {
                 int my = 148 + m * 17;

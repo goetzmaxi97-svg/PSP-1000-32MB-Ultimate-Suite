@@ -205,8 +205,8 @@ void wifi_module_run(void) {
         gfx_text(20, 34, "SSID (NETZWERK)        CH   MAC-ADRESSE         SIGNAL", COL_ORANGE, 0, 1);
 
         if ((pressed & PSP_CTRL_SQUARE) && ap_count > 0) {
-            sceIoMkdir("ms0:/PSPFlipper", 0777);
-            SceUID lfd = sceIoOpen("ms0:/PSPFlipper/wifi_scan.log", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+            sceIoMkdir("ms0:/PSP/GAME/05_PSPFlipper_32MB", 0777);
+            SceUID lfd = sceIoOpen("ms0:/PSP/GAME/05_PSPFlipper_32MB/wifi_scan.log", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
             if (lfd >= 0) {
                 char line[128];
                 int hlen = snprintf(line, sizeof(line), "=== PSPFlipper Wi-Fi Scan (%d APs) ===\r\n", ap_count);
@@ -222,7 +222,7 @@ void wifi_module_run(void) {
                 sceIoClose(lfd);
                 sound_play(SFX_SELECT);
                 ui_add_xp(15);
-                strcpy(status_msg, "Gespeichert: ms0:/PSPFlipper/wifi_scan.log");
+                strcpy(status_msg, "Gespeichert: ms0:/PSP/GAME/05_PSPFlipper_32MB/wifi_scan.log");
             }
         }
         if ((pressed & PSP_CTRL_TRIANGLE) && ap_count > 0) {

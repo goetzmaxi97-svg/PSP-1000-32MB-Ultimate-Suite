@@ -647,7 +647,7 @@ int main(void) {
                 if (tile == 0) browse_folder_screen("ms0:/PICTURE", 1, "Bibliothek: Bilder");
                 else if (tile == 1) browse_folder_screen("ms0:/MUSIC", 2, "Bibliothek: Audio");
                 else if (tile == 2) browse_folder_screen("ms0:/ISO", 3, "Bibliothek: Spiele / ISO");
-                else if (tile == 3) browse_folder_screen("ms0:/PSP/GAME/CAT_01_KI-Assistent", 4, "Bibliothek: Dokumente");
+                else if (tile == 3) browse_folder_screen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE", 4, "Bibliothek: Dokumente");
             } else if (tab == 2) {
                 if (tile == 0) run_ftp_server_screen();
                 else if (tile == 1) run_dlna_browser();

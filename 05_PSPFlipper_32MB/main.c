@@ -96,7 +96,7 @@ static void play_boot_splash(void) {
         }
 
         const char* boot_msg = (step < 15) ? "Init IrDA & RNG..." :
-                               (step < 30) ? "Mount ms0:/PSPFlipper..." :
+                               (step < 30) ? "Mount ms0:/PSP/GAME/05_PSPFlipper_32MB..." :
                                              "Ready to Hack!";
         gfx_text(165, 204, boot_msg, COL_ORANGE, 0, 1);
 
