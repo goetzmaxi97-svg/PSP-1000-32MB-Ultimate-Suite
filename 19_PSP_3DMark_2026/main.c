@@ -69,7 +69,7 @@ static void draw_live_overlay(float cur_fps, int pct, unsigned short accent) {
 static float run_benchmark_pass(void (*update_fn)(float dt), void (*render_fn)(void), float duration_sec, unsigned short accent, int log_frames) {
     u64 start_tick = 0, prev_tick = 0, curr_tick = 0;
     u32 tick_res = sceRtcGetTickResolution();
-    sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
+    scePowerTick(0); sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
     update_fn(1.0f / 60.0f); render_fn(); sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers();
 
     sceRtcGetCurrentTick(&start_tick); prev_tick = start_tick;
@@ -93,7 +93,7 @@ static float run_benchmark_pass(void (*update_fn)(float dt), void (*render_fn)(v
             audio_synth_toggle_mute();
         }
 
-        sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
+        scePowerTick(0); sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
         update_fn(fixed_dt); render_fn();
         int pct = (int)((elapsed / duration_sec) * 100.0f); if (pct > 100) pct = 100;
         draw_live_overlay((elapsed > 0.02f) ? ((float)frames / elapsed) : 60.0f, pct, accent);
@@ -216,7 +216,7 @@ int main(void) {
         }
 
         unsigned short acc = (suite == 0) ? COL565_FIRESTRK : COL565_TIMESPY;
-        sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
+        scePowerTick(0); sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
         gu_core_draw_carbon_bg();
 
         gu_core_draw_panel(10, 8, 460, 26, COL565_PANEL, acc);
@@ -341,7 +341,7 @@ int main(void) {
                         if (gu_core_save_bmp_screenshot("ms0:/PICTURE/3DMARK_001.BMP") == 0) { snprintf(msg, sizeof(msg), "Saved to ms0:/PICTURE/3DMARK_001.BMP!"); flash = 3; }
                     }
 
-                    sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
+                    scePowerTick(0); sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
                     if (flash > 0) { sceGuClearColor(0xFFFFFFFFu); sceGuClear(GU_COLOR_BUFFER_BIT); flash--; }
                     else {
                         gu_core_draw_carbon_bg();
