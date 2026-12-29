@@ -305,7 +305,6 @@ static void draw_pill(void *vram, int bw, int pfmt, int x, int y, int w, int h, 
     draw_str(vram, bw, pfmt, tx, y + (h - 7) / 2, txt, tcol);
 }
 
-static u32 __attribute__((aligned(64))) g_vsh_shadow[512 * 272];
 static SceUID g_vsh_paused[64];
 static int g_vsh_paused_cnt = 0;
 
@@ -355,14 +354,14 @@ static int vshmenu_thread(SceSize args, void *argp) {
         }
         stat_tick = (stat_tick + 1) % 60;
 
+        sceDisplayWaitVblankStart();
         void *topaddr = NULL; int bw = 512, pfmt = 3;
         sceDisplayGetFrameBuf(&topaddr, &bw, &pfmt, 0);
         if (!topaddr) topaddr = (void *)0x04000000u;
-        u32 *real_vram = (u32 *)(((u32)topaddr) | 0x40000000u);
-        int orig_pfmt = pfmt;
+        void *vram_targets[2] = { (void *)(((u32)topaddr) | 0x40000000u), NULL };
         for (int pass = 0; pass < 1; ++pass) {
-            void *vram = (void *)g_vsh_shadow;
-            pfmt = 3;
+            void *vram = vram_targets[pass];
+            if (!vram || bw <= 0) continue;
             int px = 68, py = 28, pw = 344, ph = 220;
 
             draw_round_box(vram, bw, pfmt, px + 4, py + 4, pw, ph, 0xFF06080Du);
@@ -435,15 +434,6 @@ static int vshmenu_thread(SceSize args, void *argp) {
             }
         }
 
-        sceDisplayWaitVblankStart();
-        if (bw == 512 && orig_pfmt == 3) {
-            for (int y = 26; y < 270; ++y)
-                memcpy(&real_vram[y * 512 + 64], &g_vsh_shadow[y * 512 + 64], 356 * sizeof(u32));
-        } else {
-            for (int y = 26; y < 270; ++y)
-                for (int x = 64; x < 420; ++x)
-                    put_px(real_vram, bw, orig_pfmt, x, y, g_vsh_shadow[y * 512 + x]);
-        }
         u32 pr = g_btn_on; g_btn_on = 0;
         if (open_guard > 0) { open_guard--; pr &= ~(PSP_CTRL_SELECT | PSP_CTRL_CIRCLE); }
         if (pr != 0) idle_frames = 0;
@@ -474,7 +464,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
             else if (g_sel == 6) { g_fs_drv = (g_fs_drv + 1) % 3; apply_fs_driver_setting(g_fs_drv); }
             else if (g_sel == 7) {
                 g_usb_on = !g_usb_on;
-                if (g_usb_on) { sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0); sceUsbStart(PSP_USBSTOR_DRIVERNAME, 0, 0); sceUsbActivate(0x1c8); g_running = 0; }
+                if (g_usb_on) { sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0); sceUsbStart(PSP_USBSTOR_DRIVERNAME, 0, 0); sceUsbActivate(0x1c8); }
                 else { sceUsbDeactivate(0x1c8); sceUsbStop(PSP_USBSTOR_DRIVERNAME, 0, 0); sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0); }
             } else if (g_sel == 8 && (pr & PSP_CTRL_RIGHT)) { pwr_act = (pwr_act + 1) % 4; }
             else if (g_sel == 8 && (pr & PSP_CTRL_CROSS)) {
