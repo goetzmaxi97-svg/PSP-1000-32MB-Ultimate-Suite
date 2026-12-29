@@ -22,7 +22,7 @@
 #include "hw_lab.h"
 #include "plugin_mgr.h"
 
-PSP_MODULE_INFO("PSP_Suite_Manager_2026", 0, 3, 0);
+PSP_MODULE_INFO("PSP_Suite_Manager_2026", 0, 3, 1);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #define KI_DIR "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE"
@@ -70,6 +70,63 @@ static void save_llm_model(const char *nm) {
     }
 }
 
+static int g_sm_fs_drv = 0; /* 0=SONY FAT32, 1=DRATINI exFAT, 2=FAT32 TURBO */
+
+static void load_sm_fs_driver(void) {
+    SceUID fd = sceIoOpen("ms0:/PSP/SAVEDATA/ARK_01234/SETTINGS.TXT", PSP_O_RDONLY, 0);
+    if (fd < 0) return;
+    char buf[1024];
+    int r = sceIoRead(fd, buf, sizeof(buf) - 1);
+    sceIoClose(fd);
+    if (r <= 0) return;
+    buf[r] = 0;
+    if (strstr(buf, "fsdrv:exfat")) g_sm_fs_drv = 1;
+    else if (strstr(buf, "fsdrv:turbo")) g_sm_fs_drv = 2;
+    else g_sm_fs_drv = 0;
+}
+
+static void cycle_sm_fs_driver(void) {
+    g_sm_fs_drv = (g_sm_fs_drv + 1) % 3;
+    const char *fs_s[3] = { "fat32", "exfat", "turbo" };
+    const char *fs_n[3] = { "SONY FAT32", "DRATINI exFAT", "FAT32 TURBO" };
+
+    /* 1. PLUGINS.TXT aktualisieren (dratinifs.prx on/off) */
+    SceUID fd = sceIoOpen("ms0:/seplugins/PLUGINS.TXT", PSP_O_RDONLY, 0);
+    static char buf[2048], out[2048];
+    int n = 0;
+    if (fd >= 0) { n = sceIoRead(fd, buf, sizeof(buf) - 1); sceIoClose(fd); }
+    buf[(n > 0) ? n : 0] = 0; out[0] = 0;
+    int found = 0;
+    char *line = strtok(buf, "\r\n");
+    while (line) {
+        if (strstr(line, "dratinifs.prx")) {
+            found = 1;
+            strcat(out, (g_sm_fs_drv == 1) ? "always, ms0:/seplugins/dratinifs.prx, on\r\n"
+                                           : "always, ms0:/seplugins/dratinifs.prx, off\r\n");
+        } else {
+            strncat(out, line, sizeof(out) - strlen(out) - 4);
+            strcat(out, "\r\n");
+        }
+        line = strtok(NULL, "\r\n");
+    }
+    if (!found && g_sm_fs_drv == 1) {
+        strcat(out, "always, ms0:/seplugins/dratinifs.prx, on\r\n");
+    }
+    fd = sceIoOpen("ms0:/seplugins/PLUGINS.TXT", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (fd >= 0) { sceIoWrite(fd, out, strlen(out)); sceIoClose(fd); }
+
+    /* 2. SETTINGS.TXT fuer VSH-Menue synchronisieren */
+    fd = sceIoOpen("ms0:/PSP/SAVEDATA/ARK_01234/SETTINGS.TXT", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
+    if (fd >= 0) {
+        char extra[64];
+        int en = snprintf(extra, sizeof(extra), "always, fsdrv:%s, on\n", fs_s[g_sm_fs_drv]);
+        if (en > 0) sceIoWrite(fd, extra, (size_t)en);
+        sceIoClose(fd);
+    }
+    sceIoSync("ms0:", 0);
+    snprintf(g_toast, sizeof(g_toast), "MS0-Treiber gewechselt: %s (wirkt nach Restart VSH)", fs_n[g_sm_fs_drv]);
+}
+
 static void run_cache_cleaner(void) {
     int rem = 0;
     const char *t[5] = { "ms0:/PSP_DEBUG_LOG.txt", "ms0:/PSP_CRASH_DUMP.txt", "ms0:/MUSIC/waveos_now.txt",
@@ -86,6 +143,7 @@ int main(void) {
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
 
     load_all_ark_plugins();
+    load_sm_fs_driver();
     scan_llm_models();
 
     int tab = 0; /* 0=Diagnose, 1=Plugins, 2=KI-Modell, 3=Cleaner, 4=HW-Labor, 5=Beenden */
@@ -121,6 +179,9 @@ int main(void) {
         if (tab != 1 && tab != 2) {
             if (pr & PSP_CTRL_UP)   tab = (tab + 5) % 6;
             if (pr & PSP_CTRL_DOWN) tab = (tab + 1) % 6;
+        }
+        if (tab == 0 && (pr & PSP_CTRL_SQUARE)) {
+            cycle_sm_fs_driver();
         }
 
         if (tab == 1 && g_plug_cnt > 0) {
@@ -172,7 +233,12 @@ int main(void) {
         ui_card(158, 38, 314, 206, 0xFF1D1613u, 0xFF3E2F27u);
 
         if (tab == 0) {
-            ui_txt(168, 47, "SYSTEM-TELEMETRIE & MODULE", 0xFFF8B48Au);
+            ui_txt(168, 47, "SYSTEM-TELEMETRIE", 0xFFF8B48Au);
+            const char *fs_labels[3] = { "SONY FAT32", "DRATINI exFAT", "FAT32 TURBO" };
+            ui_card(292, 43, 168, 15, 0xFF332620u, 0xFFF8B48Au);
+            char fs_pill[32];
+            snprintf(fs_pill, sizeof(fs_pill), "[Vi-Eck] %s", fs_labels[g_sm_fs_drv % 3]);
+            ui_txt(298, 47, fs_pill, 0xFFF8B48Au);
             char b1[56], b2[56], b3[56];
             snprintf(b1, sizeof(b1), "Freier User-RAM : %d KB / 24576 KB", free_kb);
             ui_txt(168, 64, b1, 0xFFE8E0DCu);
