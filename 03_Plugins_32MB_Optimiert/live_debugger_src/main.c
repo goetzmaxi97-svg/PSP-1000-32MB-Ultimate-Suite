@@ -283,12 +283,15 @@ static int debugger_thread(SceSize args, void *argp) {
             draw_windows_usb_dialog(usb_pct, cur_kbps, total_moved_kb, eta,
                                     (active_cnt > 0) ? "MS0:/PSP/GAME/EBOOT.PBP" : "MS0: MEMORY STICK",
                                     active_cnt > 0);
-            if (pressed & PSP_CTRL_CIRCLE) {
+            SceCtrlData up;
+            sceCtrlPeekBufferPositive(&up, 1);
+            if (up.Buttons & (PSP_CTRL_CIRCLE | PSP_CTRL_HOME)) {
                 usb_pause_vsh(0);
+                sceKernelDelayThread(120000);
                 sceUsbDeactivate(0x1c8);
                 sceUsbStop(PSP_USBSTOR_DRIVERNAME, 0, 0);
                 sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0);
-                sceKernelDelayThread(150000);
+                sceKernelDelayThread(400000);
             }
         } else {
             usb_pause_vsh(0);
