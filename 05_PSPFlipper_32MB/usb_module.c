@@ -12,8 +12,8 @@
 #include "usb_module.h"
 #include "kubridge.h"
 
-#define USB_DIR      "ms0:/PSP/GAME/PSPFlipper/usb"
-#define HID_PRX_PATH "ms0:/PSP/GAME/PSPFlipper/usb_hid.prx"
+#define USB_DIR      "ms0:/PSP/GAME/05_PSPFlipper_32MB/usb"
+#define HID_PRX_PATH "ms0:/PSP/GAME/05_PSPFlipper_32MB/usb_hid.prx"
 #define MAX_SCRIPTS  16
 
 typedef struct {
@@ -27,10 +27,10 @@ static int usb_active = 0;
 static SceUID prx_modid = -1;
 
 static void create_demo_script_if_empty(void) {
-    sceIoMkdir("ms0:/PSP/GAME/PSPFlipper", 0777);
+    sceIoMkdir("ms0:/PSP/GAME/05_PSPFlipper_32MB", 0777);
     sceIoMkdir(USB_DIR, 0777);
 
-    const char* demo_path = "ms0:/PSP/GAME/PSPFlipper/usb/hello_world.txt";
+    const char* demo_path = "ms0:/PSP/GAME/05_PSPFlipper_32MB/usb/hello_world.txt";
     SceUID check = sceIoOpen(demo_path, PSP_O_RDONLY, 0777);
     if (check >= 0) {
         sceIoClose(check);

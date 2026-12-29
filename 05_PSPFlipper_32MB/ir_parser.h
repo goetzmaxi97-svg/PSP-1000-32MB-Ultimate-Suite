@@ -1,9 +1,9 @@
 #ifndef IR_PARSER_H
 #define IR_PARSER_H
 
-#define BASE_DIR     "ms0:/PSP/GAME/PSPFlipper"
-#define IR_FOLDER    "ms0:/PSP/GAME/PSPFlipper/ir"
-#define LEARNED_FILE "ms0:/PSP/GAME/PSPFlipper/ir_learned.dat"
+#define BASE_DIR     "ms0:/PSP/GAME/05_PSPFlipper_32MB"
+#define IR_FOLDER    "ms0:/PSP/GAME/05_PSPFlipper_32MB/ir"
+#define LEARNED_FILE "ms0:/PSP/GAME/05_PSPFlipper_32MB/ir_learned.dat"
 #define MAX_PROFILES 32
 
 typedef struct {

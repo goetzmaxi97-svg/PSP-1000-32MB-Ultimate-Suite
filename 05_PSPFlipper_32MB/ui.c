@@ -5,7 +5,7 @@
 #include "ui.h"
 #include "sound.h"
 
-#define XP_SAVE_FILE "ms0:/PSP/GAME/PSPFlipper/dolphin_xp.dat"
+#define XP_SAVE_FILE "ms0:/PSP/GAME/05_PSPFlipper_32MB/dolphin_xp.dat"
 
 static int current_xp = 0;
 static int xp_loaded = 0;
@@ -31,7 +31,7 @@ void ui_add_xp(int amount) {
         sound_play(SFX_LEVELUP);
     }
 
-    sceIoMkdir("ms0:/PSP/GAME/PSPFlipper", 0777);
+    sceIoMkdir("ms0:/PSP/GAME/05_PSPFlipper_32MB", 0777);
     SceUID fd = sceIoOpen(XP_SAVE_FILE, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
     if (fd >= 0) {
         sceIoWrite(fd, &current_xp, sizeof(int));

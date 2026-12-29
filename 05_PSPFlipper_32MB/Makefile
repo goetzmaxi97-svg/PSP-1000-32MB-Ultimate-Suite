@@ -8,7 +8,7 @@ ASFLAGS = $(CFLAGS)
 
 LIBDIR =
 LDFLAGS =
-LIBS = -lpspnet -lpspnet_inet -lpspnet_apctl -lpspnet_resolver -lpspwlan -lpspusb -lpspaudio -lpsputility -lpsppower
+LIBS = -lpspwlan -lpspnet_resolver -lpspnet_apctl -lpspnet_inet -lpspnet -lpspusb -lpspaudio -lpsputility -lpsppower
 
 EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = PSP Flipper Zero

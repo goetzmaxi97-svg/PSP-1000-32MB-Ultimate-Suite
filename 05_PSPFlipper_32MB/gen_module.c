@@ -11,7 +11,7 @@
 #include "sound.h"
 #include "gen_module.h"
 
-#define GEN_SAVE_FILE "ms0:/PSP/GAME/PSPFlipper/generated_keys.txt"
+#define GEN_SAVE_FILE "ms0:/PSP/GAME/05_PSPFlipper_32MB/generated_keys.txt"
 
 static SceKernelUtilsMt19937Context rng_ctx;
 static int rng_seeded = 0;
@@ -67,7 +67,7 @@ static void generate_value(int mode, char* out_buf, int buf_size) {
 }
 
 static int save_generated_to_sd(const char* type_label, const char* value) {
-    sceIoMkdir("ms0:/PSP/GAME/PSPFlipper", 0777);
+    sceIoMkdir("ms0:/PSP/GAME/05_PSPFlipper_32MB", 0777);
     SceUID fd = sceIoOpen(GEN_SAVE_FILE, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
     if (fd < 0) return -1;
 

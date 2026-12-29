@@ -103,7 +103,7 @@ static void draw_hex_tab(IRProfile* list, int count, int sel_idx, const char* st
 
     if (count == 0) {
         gfx_text(24, 80, "Keine gelernten IR-Signale gespeichert.", COL_ORANGE, 0, 1);
-        gfx_text(24, 102, "Datei: ms0:/PSP/GAME/PSPFlipper/ir_learned.dat", COL_ORANGE, 0, 1);
+        gfx_text(24, 102, "Datei: ms0:/PSP/GAME/05_PSPFlipper_32MB/ir_learned.dat", COL_ORANGE, 0, 1);
         gfx_text(24, 124, "Nutze im IR-Menue [IR-LERNEN] zum Aufnehmen.", COL_ORANGE, 0, 1);
     } else {
         IRProfile* p = &list[sel_idx];
