@@ -17,6 +17,14 @@ typedef struct __attribute__((packed)) {
     unsigned int magic, frame_id, payload_sz, flags;
 } StreamFrameHdr;
 
+typedef struct __attribute__((packed)) {
+    unsigned int magic;      /* 0x50494E50 = "PINP" */
+    unsigned int buttons;
+    unsigned char lx;
+    unsigned char ly;
+    unsigned short seq;
+} PspInputPkt;
+
 static unsigned short __attribute__((aligned(64))) rx_frame[FRAME_W * FRAME_H];
 static volatile int g_run = 1;
 
@@ -28,9 +36,12 @@ int main(void) {
     if (th >= 0) sceKernelStartThread(th, 0, 0);
     scePowerSetClockFrequency(333, 333, 166);
 
+    sceCtrlSetSamplingCycle(0);
+    sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
+
     pspDebugScreenInit();
     pspDebugScreenPrintf("===================================================\n");
-    pspDebugScreenPrintf("  PSP-1001 USB DIRECTX DISPLAY BRIDGE (Dual-VRAM)\n");
+    pspDebugScreenPrintf("  PSP-1001 USB DIRECTX DISPLAY + GAMEPAD BRIDGE\n");
     pspDebugScreenPrintf("===================================================\n\n");
 
     sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0);
@@ -38,35 +49,34 @@ int main(void) {
     sceUsbActivate(0x1C9);
 
     pspDebugScreenPrintf("USB aktiv! Warte auf host0:/psp_frame.bin...\n");
+    pspDebugScreenPrintf("Analog-Stick = Maus | X/O = Klick | D-Pad = Pfeile\n");
     pspDebugScreenPrintf("[START] Beenden\n");
 
     SceCtrlData pad;
-    SceUID fd = -1;
-    unsigned int rx_cnt = 0;
+    SceUID fd_vid = -1;
+    SceUID fd_inp = -1;
+    unsigned short seq = 1;
 
     while (g_run) {
         scePowerTick(PSP_POWER_TICK_ALL);
         sceCtrlPeekBufferPositive(&pad, 1);
         if (pad.Buttons & PSP_CTRL_START) break;
 
-        if (fd < 0) fd = sceIoOpen("host0:/psp_frame.bin", PSP_O_RDONLY, 0);
-        if (fd >= 0) {
-            sceIoLseek(fd, 0, PSP_SEEK_SET);
+        if (fd_vid < 0) fd_vid = sceIoOpen("host0:/psp_frame.bin", PSP_O_RDONLY, 0);
+        if (fd_vid >= 0) {
+            sceIoLseek(fd_vid, 0, PSP_SEEK_SET);
             StreamFrameHdr hdr;
-            if (sceIoRead(fd, &hdr, sizeof(hdr)) == (int)sizeof(hdr) && hdr.magic == 0x36354458u && hdr.payload_sz == FRAME_BYTES) {
+            if (sceIoRead(fd_vid, &hdr, sizeof(hdr)) == (int)sizeof(hdr) && hdr.magic == 0x36354458u && hdr.payload_sz == FRAME_BYTES) {
                 int tot = 0;
                 unsigned char *dst_ptr = (unsigned char *)rx_frame;
                 while (tot < FRAME_BYTES) {
                     int chunk = FRAME_BYTES - tot;
                     if (chunk > 32768) chunk = 32768;
-                    int r = sceIoRead(fd, dst_ptr + tot, chunk);
+                    int r = sceIoRead(fd_vid, dst_ptr + tot, chunk);
                     if (r <= 0) break;
                     tot += r;
                 }
                 if (tot == FRAME_BYTES) {
-                    rx_cnt++;
-                    void *fb0 = NULL; int stride = 512, pfmt = PSP_DISPLAY_PIXEL_FORMAT_8888;
-                    sceDisplayGetFrameBuf(&fb0, &stride, &pfmt, 0);
                     unsigned int *vram_a = (unsigned int *)0x44000000u;
                     unsigned int *vram_b = (unsigned int *)0x44088000u;
 
@@ -81,16 +91,30 @@ int main(void) {
                             rb[x] = px;
                         }
                     }
-                } else { sceIoClose(fd); fd = -1; }
-            } else { sceIoClose(fd); fd = -1; }
+
+                    /* Controller-Status ueber USB zurueck an Windows senden */
+                    if (fd_inp < 0) fd_inp = sceIoOpen("host0:/psp_input.bin", PSP_O_WRONLY | PSP_O_CREAT, 0777);
+                    if (fd_inp >= 0) {
+                        PspInputPkt inp;
+                        inp.magic = 0x50494E50u;
+                        inp.buttons = pad.Buttons;
+                        inp.lx = pad.Lx;
+                        inp.ly = pad.Ly;
+                        inp.seq = seq++;
+                        sceIoLseek(fd_inp, 0, PSP_SEEK_SET);
+                        if (sceIoWrite(fd_inp, &inp, sizeof(inp)) != (int)sizeof(inp)) {
+                            sceIoClose(fd_inp); fd_inp = -1;
+                        }
+                    }
+                } else { sceIoClose(fd_vid); fd_vid = -1; }
+            } else { sceIoClose(fd_vid); fd_vid = -1; }
         } else {
-            pspDebugScreenSetXY(0, 7);
-            pspDebugScreenPrintf("Status: sceIoOpen=0x%08X | Frames: %u   ", (unsigned int)fd, rx_cnt);
-            sceKernelDelayThread(100000);
+            sceKernelDelayThread(50000);
         }
     }
 
-    if (fd >= 0) sceIoClose(fd);
+    if (fd_inp >= 0) sceIoClose(fd_inp);
+    if (fd_vid >= 0) sceIoClose(fd_vid);
     sceUsbDeactivate(0x1C9);
     sceUsbStop("USBHostFSDriver", 0, 0);
     sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0);
