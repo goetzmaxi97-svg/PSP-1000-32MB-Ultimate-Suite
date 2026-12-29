@@ -51,6 +51,28 @@ static void draw_part(float tx, float ty, float tz, float rx, float ry, float rz
     sceGumPopMatrix();
 }
 
+static void draw_box(float tx, float ty, float tz, float rx, float ry, float rz,
+                     float wxb, float wzb, float wxt, float wzt, float h,
+                     unsigned int cbot, unsigned int ctop) {
+    sceGumPushMatrix();
+    ScePspFVector3 tr = { tx, ty, tz };
+    sceGumTranslate(&tr);
+    if (rz != 0.0f) sceGumRotateZ(rz);
+    if (ry != 0.0f) sceGumRotateY(ry);
+    if (rx != 0.0f) sceGumRotateX(rx);
+    FsLitVtx *v = (FsLitVtx *)sceGuGetMemory(10 * sizeof(FsLitVtx));
+    if (v) {
+        for (int i = 0; i != 5; ++i) {
+            float a = 0.785398f + (float)i * 1.570796f;
+            float ca = cosf(a) * 1.4142f, sa = sinf(a) * 1.4142f;
+            v[i * 2 + 0] = (FsLitVtx){ (float)i, 0.0f, ctop, ca * 0.7f, 0.25f, sa * 0.7f, ca * wxt,  h, sa * wzt };
+            v[i * 2 + 1] = (FsLitVtx){ (float)i, 1.0f, cbot, ca * 0.7f, 0.25f, sa * 0.7f, ca * wxb, -h, sa * wzb };
+        }
+        sceGumDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 10, 0, v);
+    }
+    sceGumPopMatrix();
+}
+
 static void draw_blade_3d(float tx, float ty, float tz, float rx, float ry, float rz,
                           float len, float width, unsigned int chilt, unsigned int cedge, unsigned int ccore) {
     sceGumPushMatrix();
