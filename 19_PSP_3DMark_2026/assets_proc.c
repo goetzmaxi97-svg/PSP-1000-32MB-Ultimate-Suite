@@ -14,6 +14,7 @@ static unsigned int *g_tex_glass = 0;
 static unsigned int *g_mip128 = 0;
 static unsigned int *g_mip64 = 0;
 
+static void swizzle_fast_rgba(unsigned int *dst, const unsigned int *src, int width_bytes, int height);
 static void build_mip_levels(unsigned int *dst128, unsigned int *dst64, const unsigned int *src256) {
     unsigned int *t128 = (unsigned int *)memalign(16, 128 * 128 * 4);
     unsigned int *t64  = (unsigned int *)memalign(16, 64 * 64 * 4);
