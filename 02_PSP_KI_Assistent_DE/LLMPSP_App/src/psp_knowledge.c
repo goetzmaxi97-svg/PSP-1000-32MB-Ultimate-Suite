@@ -338,6 +338,90 @@ static int try_engineering_calc(const char *q_norm, char *out, size_t max_len) {
     return 0;
 }
 
+static void save_generated_code(const char *path, const char *code) {
+    sceIoMkdir("ms0:/CODE", 0777);
+    SceUID fd = sceIoOpen(path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (fd >= 0) {
+        sceIoWrite(fd, code, (SceSize)strlen(code));
+        sceIoClose(fd);
+    }
+}
+
+static int try_code_generator(const char *q_norm, char *out, size_t max_len) {
+    int want_code = (strstr(q_norm, "schreibe") || strstr(q_norm, "erstelle") ||
+                     strstr(q_norm, "generiere") || strstr(q_norm, "code") ||
+                     strstr(q_norm, "script") || strstr(q_norm, "skript") ||
+                     strstr(q_norm, "beispiel"));
+    if (!want_code) return 0;
+
+    if (strstr(q_norm, "python") || strstr(q_norm, ".py")) {
+        const char *py =
+            "#!/usr/bin/env python3\n"
+            "import math\n\n"
+            "def berechne_ohm(u_volt, i_amp):\n"
+            "    r = u_volt / i_amp\n"
+            "    p = u_volt * i_amp\n"
+            "    return r, p\n\n"
+            "if __name__ == '__main__':\n"
+            "    r, p = berechne_ohm(12.0, 1.5)\n"
+            "    print(f'Widerstand: {r:.2f} Ohm | Leistung: {p:.2f} Watt')\n";
+        save_generated_code("ms0:/CODE/script.py", py);
+        snprintf(out, max_len, "Ich habe dir ein lauffaehiges Python-Skript geschrieben und unter ms0:/CODE/script.py gespeichert:\n%s", py);
+        return 1;
+    }
+    if (strstr(q_norm, "psp") && (strstr(q_norm, "c ") || strstr(q_norm, "c-code") || strstr(q_norm, "programm"))) {
+        const char *c_code =
+            "#include <pspkernel.h>\n"
+            "#include <pspdebug.h>\n"
+            "PSP_MODULE_INFO(\"MeinPSPApp\", 0, 1, 0);\n"
+            "int main(void) {\n"
+            "    pspDebugScreenInit();\n"
+            "    pspDebugScreenPrintf(\"Hallo von der PSP-1001!\\n\");\n"
+            "    sceKernelDelayThread(3000000);\n"
+            "    sceKernelExitGame();\n"
+            "    return 0;\n"
+            "}\n";
+        save_generated_code("ms0:/CODE/main.c", c_code);
+        snprintf(out, max_len, "Ich habe dir ein natives PSP-C-Programm geschrieben und als ms0:/CODE/main.c gespeichert:\n%s", c_code);
+        return 1;
+    }
+    if (strstr(q_norm, "bash") || strstr(q_norm, "shell") || strstr(q_norm, ".sh")) {
+        const char *sh =
+            "#!/usr/bin/env bash\n"
+            "set -e\n"
+            "SRC=\"$1\"\n"
+            "DST=\"backup_$(date +%Y%m%d_%H%M).tar.gz\"\n"
+            "tar -czf \"$DST\" \"$SRC\"\n"
+            "echo \"Backup erstellt: $DST\"\n";
+        save_generated_code("ms0:/CODE/auto.sh", sh);
+        snprintf(out, max_len, "Ich habe dir ein Linux-Bash-Backup-Skript geschrieben und als ms0:/CODE/auto.sh gespeichert:\n%s", sh);
+        return 1;
+    }
+    if (strstr(q_norm, "html") || strstr(q_norm, "webseite")) {
+        const char *html =
+            "<!doctype html><html><head><meta charset=\"utf-8\"><title>PSP Portal</title></head>"
+            "<body style=\"background:#111;color:#0f0;font-family:sans-serif\">"
+            "<h2>PSP-1001 Offline Seite</h2><p>Erstellt vom KI-Assistenten.</p></body></html>\n";
+        save_generated_code("ms0:/CODE/index.html", html);
+        snprintf(out, max_len, "Ich habe dir eine kompakte HTML-Webseite fuer Tilefinch geschrieben und unter ms0:/CODE/index.html gespeichert:\n%s", html);
+        return 1;
+    }
+    if (strstr(q_norm, "makefile")) {
+        const char *mk =
+            "TARGET = mein_programm\n"
+            "OBJS = main.o\n"
+            "CFLAGS = -O2 -G0 -Wall\n"
+            "LIBS = -lpspdebug -lpspdisplay -lpspge\n"
+            "EXTRA_TARGETS = EBOOT.PBP\n"
+            "PSPSDK = $(shell psp-config --pspsdk-path)\n"
+            "include $(PSPSDK)/lib/build.mak\n";
+        save_generated_code("ms0:/CODE/Makefile", mk);
+        snprintf(out, max_len, "Ich habe dir ein fertiges PSP-Makefile geschrieben und unter ms0:/CODE/Makefile gespeichert:\n%s", mk);
+        return 1;
+    }
+    return 0;
+}
+
 static int search_wissen_bin(const char *query, char *out, size_t max_len, int min_score) {
     if (!query || !query[0] || !out || max_len < 16) return 0;
     ensure_wdb_index();
@@ -347,6 +431,7 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
 
     if (handle_user_memory(query, q_norm, out, max_len)) return 1;
     if (try_suite_live_files(q_norm, out, max_len)) return 1;
+    if (try_code_generator(q_norm, out, max_len)) return 1;
     if (try_engineering_calc(q_norm, out, max_len)) return 1;
     if (try_live_system_or_math(q_norm, out, max_len)) return 1;
     if (wdb_fd < 0 || wdb_count == 0) return 0;
