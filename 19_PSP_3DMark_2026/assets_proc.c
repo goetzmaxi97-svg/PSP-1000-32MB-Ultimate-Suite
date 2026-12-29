@@ -1,0 +1,152 @@
+#include "assets_proc.h"
+#include "gu_core.h"
+#include <math.h>
+#include <stdlib.h>
+
+/* VRAM-Adressen im TEX_POOL_VRAM (ab Offset 0x0D8400) */
+#define VRAM_TEX_MAGMA    (TEX_POOL_VRAM + 0x00000) /* 256x256 T8 = 64 KB */
+#define VRAM_TEX_SCIFI    (TEX_POOL_VRAM + 0x10000) /* 256x256 T8 = 64 KB */
+#define VRAM_TEX_LIGHTMAP (TEX_POOL_VRAM + 0x20000) /* 256x256 T8 = 64 KB */
+#define VRAM_TEX_ENV      (TEX_POOL_VRAM + 0x30000) /* 128x128 5650 = 32 KB */
+
+static unsigned int __attribute__((aligned(16))) g_clut_magma[256];
+static unsigned int __attribute__((aligned(16))) g_clut_scifi[256];
+static unsigned int __attribute__((aligned(16))) g_clut_light[256];
+static u8 __attribute__((aligned(16))) g_tmp_tex[256 * 256];
+
+static void swizzle_texture(u8 *out, const u8 *in, unsigned int width_bytes, unsigned int height) {
+    unsigned int width_blocks = width_bytes / 16;
+    unsigned int height_blocks = height / 8;
+    unsigned int src_pitch = (width_bytes - 16) / 4;
+    unsigned int src_row = width_bytes * 8;
+    const u8 *ysrc = in;
+    u32 *dst = (u32 *)out;
+
+    for (unsigned int by = 0; by < height_blocks; ++by) {
+        const u8 *xsrc = ysrc;
+        for (unsigned int bx = 0; bx < width_blocks; ++bx) {
+            const u32 *src = (const u32 *)xsrc;
+            for (unsigned int j = 0; j < 8; ++j) {
+                *dst++ = *src++; *dst++ = *src++; *dst++ = *src++; *dst++ = *src++;
+                src += src_pitch;
+            }
+            xsrc += 16;
+        }
+        ysrc += src_row;
+    }
+}
+
+static unsigned short pack_bgr565(int r, int g, int b) {
+    if (r < 0) r = 0; if (r > 255) r = 255;
+    if (g < 0) g = 0; if (g > 255) g = 255;
+    if (b < 0) b = 0; if (b > 255) b = 255;
+    return (unsigned short)(((b >> 3) << 11) | ((g >> 2) << 5) | (r >> 3));
+}
+
+void assets_proc_init(void) {
+    srand(1337);
+
+    for (int i = 0; i < 256; ++i) {
+        float t = (float)i / 255.0f;
+        /* Fire Strike Magma/Basalt Palette */
+        int mr = (int)(36.0f + 219.0f * t);
+        int mg = (int)(12.0f + 195.0f * t * t);
+        int mb = (int)(8.0f  + 75.0f  * t * t * t);
+        g_clut_magma[i] = 0xFF000000u | ((unsigned int)mb << 16) | ((unsigned int)mg << 8) | (unsigned int)mr;
+
+        /* Time Spy Sci-Fi Base Palette */
+        int sr = (int)(10.0f + 70.0f * t * t);
+        int sg = (int)(24.0f + 165.0f * t);
+        int sb = (int)(52.0f + 203.0f * sqrtf(t));
+        g_clut_scifi[i] = 0xFF000000u | ((unsigned int)sb << 16) | ((unsigned int)sg << 8) | (unsigned int)sr;
+
+        /* Additive Neon Lightmap Palette */
+        int lr = (int)(20.0f + 220.0f * t * t);
+        int lg = (int)(40.0f + 215.0f * t);
+        int lb = (int)(80.0f + 175.0f * t);
+        g_clut_light[i] = 0xFF000000u | ((unsigned int)lb << 16) | ((unsigned int)lg << 8) | (unsigned int)lr;
+    }
+
+    /* 1. Fire Strike Magma & Basalt Texture (256x256 T8 geswizzelt ins VRAM) */
+    for (int y = 0; y < 256; ++y) {
+        for (int x = 0; x < 256; ++x) {
+            float n = 0.5f + 0.25f * (sinf((float)x * 0.075f) + cosf((float)y * 0.075f));
+            n += ((float)(rand() & 31) / 31.0f) * 0.12f;
+            if ((x % 32) == 0 || (y % 32) == 0) n *= 0.22f;
+            if (n > 1.0f) n = 1.0f;
+            g_tmp_tex[y * 256 + x] = (u8)(n * 255.0f);
+        }
+    }
+    swizzle_texture((u8 *)(0x44000000u + VRAM_TEX_MAGMA), g_tmp_tex, 256, 256);
+
+    /* 2. Time Spy Sci-Fi Panel Texture (256x256 T8 geswizzelt ins VRAM) */
+    for (int y = 0; y < 256; ++y) {
+        for (int x = 0; x < 256; ++x) {
+            float v = ((x % 32) == 0 || (y % 32) == 0) ? 0.88f : (0.16f + 0.12f * sinf((float)(x + y) * 0.05f));
+            if (((x % 64) == 4 && (y % 64) < 24)) v = 0.95f;
+            g_tmp_tex[y * 256 + x] = (u8)(v * 255.0f);
+        }
+    }
+    swizzle_texture((u8 *)(0x44000000u + VRAM_TEX_SCIFI), g_tmp_tex, 256, 256);
+
+    /* 3. Additive Neon-Lightmap (256x256 T8 geswizzelt ins VRAM) */
+    for (int y = 0; y < 256; ++y) {
+        for (int x = 0; x < 256; ++x) {
+            float glow = 0.0f;
+            if ((y % 64) >= 28 && (y % 64) <= 35) glow = 0.85f;
+            if ((x % 128) >= 60 && (x % 128) <= 67) glow = 0.95f;
+            g_tmp_tex[y * 256 + x] = (u8)(glow * 255.0f);
+        }
+    }
+    swizzle_texture((u8 *)(0x44000000u + VRAM_TEX_LIGHTMAP), g_tmp_tex, 256, 256);
+
+    /* 4. 128x128 Sphaerische Chrom-Environment-Map (GU_PSM_5650) */
+    unsigned short *env = (unsigned short *)(0x44000000u + VRAM_TEX_ENV);
+    for (int y = 0; y < 128; ++y) {
+        for (int x = 0; x < 128; ++x) {
+            float dx = ((float)x - 64.0f) / 64.0f;
+            float dy = ((float)y - 64.0f) / 64.0f;
+            float r = sqrtf(dx * dx + dy * dy);
+            float spec = (r < 1.0f) ? (1.0f - r) : 0.0f;
+            int cr = (int)(35.0f + 195.0f * spec * spec);
+            int cg = (int)(120.0f + 135.0f * spec);
+            int cb = (int)(195.0f + 60.0f * sqrtf(spec));
+            env[y * 128 + x] = pack_bgr565(cr, cg, cb);
+        }
+    }
+    sceKernelDcacheWritebackInvalidateAll();
+}
+
+void assets_bind_magma(void) {
+    sceGuClutMode(GU_PSM_8888, 0, 0xFF, 0);
+    sceGuClutLoad(32, g_clut_magma);
+    sceGuTexMode(GU_PSM_T8, 0, 0, GU_TRUE);
+    sceGuTexImage(0, 256, 256, 256, (void *)(0x04000000u + VRAM_TEX_MAGMA));
+    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
+    sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+    sceGuTexWrap(GU_REPEAT, GU_REPEAT);
+}
+
+void assets_bind_scifi(void) {
+    sceGuClutMode(GU_PSM_8888, 0, 0xFF, 0);
+    sceGuClutLoad(32, g_clut_scifi);
+    sceGuTexMode(GU_PSM_T8, 0, 0, GU_TRUE);
+    sceGuTexImage(0, 256, 256, 256, (void *)(0x04000000u + VRAM_TEX_SCIFI));
+    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
+    sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+    sceGuTexWrap(GU_REPEAT, GU_REPEAT);
+}
+
+void assets_bind_lightmap(void) {
+    sceGuClutMode(GU_PSM_8888, 0, 0xFF, 0);
+    sceGuClutLoad(32, g_clut_light);
+    sceGuTexMode(GU_PSM_T8, 0, 0, GU_TRUE);
+    sceGuTexImage(0, 256, 256, 256, (void *)(0x04000000u + VRAM_TEX_LIGHTMAP));
+    sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGB);
+    sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+    sceGuTexWrap(GU_REPEAT, GU_REPEAT);
+}
+
+void *assets_get_env_vram(void) {
+    return (void *)(0x04000000u + VRAM_TEX_ENV);
+}
