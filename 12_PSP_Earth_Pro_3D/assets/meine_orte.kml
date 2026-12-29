@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://opengis.net">
+  <Document>
+    <name>Haiming &amp; Inn-Salzach HD Region 2026</name>
+    <Placemark><name>Haiming (Ortsmitte)</name><LookAt><longitude>12.8910</longitude><latitude>48.2145</latitude><range>1800</range><tilt>58</tilt><heading>35</heading></LookAt><Point><coordinates>12.8910,48.2145,372</coordinates></Point></Placemark>
+    <Placemark><name>Inn-Salzach-Zusammenfluss</name><LookAt><longitude>12.9245</longitude><latitude>48.2218</latitude><range>2200</range><tilt>62</tilt><heading>215</heading></LookAt><Point><coordinates>12.9245,48.2218,362</coordinates></Point></Placemark>
+    <Placemark><name>Burg zu Burghausen (1051m)</name><LookAt><longitude>12.8315</longitude><latitude>48.1578</latitude><range>2400</range><tilt>65</tilt><heading>15</heading></LookAt><Point><coordinates>12.8315,48.1578,420</coordinates></Point></Placemark>
+    <Placemark><name>Marktl am Inn</name><LookAt><longitude>12.8432</longitude><latitude>48.2535</latitude><range>2100</range><tilt>55</tilt><heading>140</heading></LookAt><Point><coordinates>12.8432,48.2535,375</coordinates></Point></Placemark>
+    <Placemark><name>Altoetting Kapellplatz</name><LookAt><longitude>12.6765</longitude><latitude>48.2268</latitude><range>1900</range><tilt>54</tilt><heading>90</heading></LookAt><Point><coordinates>12.6765,48.2268,403</coordinates></Point></Placemark>
+  </Document>
+</kml>
