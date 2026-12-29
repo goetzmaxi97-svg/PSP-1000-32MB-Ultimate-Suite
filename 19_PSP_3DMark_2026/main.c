@@ -417,11 +417,10 @@ int main(void) {
                         draw_bar_row(106, "PERSONAL BEST",         pb_score,    max_ref, COL565_GREEN);
                         draw_bar_row(120, "PSP-1001 Stock 222MHz", 3400,         max_ref, COL565_GRAY);
                         draw_bar_row(134, "PSP-1001 MaxOC 333MHz", 5100,        max_ref, COL565_WHITE);
-                        draw_bar_row(148, "PSP-2000/3000 Slim",    1060,        max_ref, COL565_YELLOW);
+                        draw_bar_row(148, "PSP-2000/3000 Slim",    5450,        max_ref, COL565_YELLOW);
 
                         gu_core_draw_panel(10, 176, 460, 66, COL565_PANEL, COL565_BORDER);
                         gu_core_draw_text(18, 180, COL565_GRAY, 1, "FRAMETIME TELEMETRY (MS)");
-                for (int gx = 0; gx != 108; ++gx) { int h = 10 + ((gx * 7 + cur.total_score) & 11); if (gx == 34 || gx == 72) h += 8; gu_core_draw_rect(24 + gx * 4, 240 - h, 3, h, (h > 22) ? COL565_ORANGE : COL565_GREEN); }
                         if (g_ft_count > 2) {
                             typedef struct { short u, v; unsigned short col; short x, y, z; } PlotVtx;
                             int pts = 220; PlotVtx *pv = (PlotVtx *)sceGuGetMemory(pts * sizeof(PlotVtx));
