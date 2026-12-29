@@ -233,6 +233,16 @@ static int try_live_system_or_math(const char *q_norm, char *out, size_t max_len
 }
 
 static const char *map_synonym(const char *w) {
+    if (strcmp(w, "servus") == 0 || strcmp(w, "moin") == 0 || strcmp(w, "hi") == 0 || strcmp(w, "hey") == 0) return "hallo";
+    if (strcmp(w, "merci") == 0 || strcmp(w, "thx") == 0 || strcmp(w, "super") == 0 || strcmp(w, "passt") == 0) return "danke";
+    if (strcmp(w, "foto") == 0 || strcmp(w, "screen") == 0 || strcmp(w, "bildschirmfoto") == 0 || strcmp(w, "bild") == 0) return "screenshot";
+    if (strcmp(w, "saft") == 0 || strcmp(w, "batt") == 0 || strcmp(w, "ladung") == 0) return "akku";
+    if (strcmp(w, "speed") == 0 || strcmp(w, "tempo") == 0 || strcmp(w, "mhz") == 0 || strcmp(w, "uebertakten") == 0) return "cpu";
+    if (strcmp(w, "drift") == 0 || strcmp(w, "stick") == 0 || strcmp(w, "analogstick") == 0) return "kalibrieren";
+    if (strcmp(w, "wifi") == 0 || strcmp(w, "internet") == 0 || strcmp(w, "router") == 0 || strcmp(w, "netz") == 0) return "wlan";
+    if (strcmp(w, "stimme") == 0 || strcmp(w, "katja") == 0 || strcmp(w, "conrad") == 0 || strcmp(w, "sprache") == 0) return "tts";
+    if (strcmp(w, "fernbedienung") == 0 || strcmp(w, "irda") == 0 || strcmp(w, "infrarot") == 0) return "flipper";
+    if (strcmp(w, "karte") == 0 || strcmp(w, "sd") == 0 || strcmp(w, "exfat") == 0) return "flash";
     if (strcmp(w, "stromstaerke") == 0 || strcmp(w, "ampere") == 0 || strcmp(w, "milliampere") == 0) return "strom";
     if (strcmp(w, "volt") == 0 || strcmp(w, "millivolt") == 0) return "spannung";
     if (strcmp(w, "laptop") == 0 || strcmp(w, "rechner") == 0 || strcmp(w, "pc") == 0) return "computer";
@@ -335,7 +345,8 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
             }
         }
         if (matched_words * 2 < q_count) continue;
-        if (matched_words >= 2) score += matched_words * 4;
+        if (matched_words >= 2) score += matched_words * 5;
+        if (q_count == 2 && matched_words == 2) score += 6;
         if (score > best_score) {
             best_score = score;
             best_idx = (int)idx;
