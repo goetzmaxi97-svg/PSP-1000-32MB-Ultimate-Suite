@@ -260,11 +260,11 @@ int main(void) {
                     stability_pct = (favg > 0.1f) ? ((1.0f - ((fmax - fmin) / favg)) * 100.0f) : 0.0f;
                     total_score = gfx_score = (int)(favg * 45.0f);
                 } else {
-                    if (demo_on && run_mode == 0 && !g_aborted) run_benchmark_pass(fs_demo_update, fs_demo_render, 10.0f, acc, 0);
-                    if ((run_mode == 0 || run_mode == 1) && !g_aborted) fps_gt1 = run_benchmark_pass(fs_gt1_update, fs_gt1_render, 15.0f, acc, 1);
-                    if (run_mode == 0 && !g_aborted) fps_gt2 = run_benchmark_pass(fs_gt2_update, fs_gt2_render, 15.0f, acc, 1);
-                    if ((run_mode == 0 || run_mode == 2) && !g_aborted) fps_cpu = run_benchmark_pass(fs_phys_update, fs_phys_render, 15.0f, acc, 1);
-                    if (run_mode == 0 && !g_aborted) fps_comb = run_benchmark_pass(fs_comb_update, fs_comb_render, 15.0f, acc, 1);
+                    if (demo_on && run_mode == 0 && !g_aborted) run_benchmark_pass(fs_demo_update, fs_demo_render, 95.0f, acc, 0);
+                    if ((run_mode == 0 || run_mode == 1) && !g_aborted) fps_gt1 = run_benchmark_pass(fs_gt1_update, fs_gt1_render, 35.0f, acc, 1);
+                    if (run_mode == 0 && !g_aborted) fps_gt2 = run_benchmark_pass(fs_gt2_update, fs_gt2_render, 35.0f, acc, 1);
+                    if ((run_mode == 0 || run_mode == 2) && !g_aborted) fps_cpu = run_benchmark_pass(fs_phys_update, fs_phys_render, 25.0f, acc, 1);
+                    if (run_mode == 0 && !g_aborted) fps_comb = run_benchmark_pass(fs_comb_update, fs_comb_render, 35.0f, acc, 1);
                     if (run_mode == 0) {
                         gfx_score  = (int)(45.0f * sqrtf(fps_gt1 * fps_gt2 + 0.01f));
                         cpu_score  = (int)(35.0f * fps_cpu);
