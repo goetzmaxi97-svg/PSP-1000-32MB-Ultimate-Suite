@@ -130,6 +130,20 @@ static void usb_pause_vsh(int pause) {
     }
 }
 
+static void draw_round_box_dbg(uint32_t addr, int bw, int pfmt, int x, int y, int w, int h, uint32_t c32, uint16_t c16) {
+    if (w < 4 || h < 4) { fill_box(addr, bw, pfmt, x, y, w, h, c32, c16); return; }
+    fill_box(addr, bw, pfmt, x + 2, y, w - 4, 1, c32, c16);
+    fill_box(addr, bw, pfmt, x + 1, y + 1, w - 2, 1, c32, c16);
+    fill_box(addr, bw, pfmt, x, y + 2, w, h - 4, c32, c16);
+    fill_box(addr, bw, pfmt, x + 1, y + h - 2, w - 2, 1, c32, c16);
+    fill_box(addr, bw, pfmt, x + 2, y + h - 1, w - 4, 1, c32, c16);
+}
+
+static void draw_round_card_dbg(uint32_t addr, int bw, int pfmt, int x, int y, int w, int h, uint32_t fill32, uint16_t fill16, uint32_t bord32, uint16_t bord16) {
+    draw_round_box_dbg(addr, bw, pfmt, x, y, w, h, bord32, bord16);
+    draw_round_box_dbg(addr, bw, pfmt, x + 1, y + 1, w - 2, h - 2, fill32, fill16);
+}
+
 static void draw_windows_usb_dialog(int pct, int kbps, unsigned int moved_kb, int eta_sec, const char *fname, int active_xfer) {
     void *fb0 = NULL, *fb1 = NULL; int bw = 0, pfmt = 0;
     sceDisplayGetFrameBuf(&fb0, &bw, &pfmt, 0);
