@@ -3,6 +3,7 @@
 #include <pspctrl.h>
 #include <pspiofilemgr.h>
 #include <psppower.h>
+#include <pspusb.h>
 #include <kubridge.h>
 #include <string.h>
 
@@ -39,7 +40,10 @@ int main(void) {
         int st = 0;
         sceKernelStartModule(kmod, 0, NULL, &st, NULL);
     }
-    sceKernelDelayThread(500000);
+    sceKernelDelayThread(200000);
+    sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0);
+    sceUsbStart("USBHostFSDriver", 0, 0);
+    sceUsbActivate(0x1C9);
 
     pspDebugScreenPrintf("Starte jetzt Start_USB_Streamer.bat auf Windows!\n");
     pspDebugScreenPrintf("[START] Beenden\n");
@@ -109,6 +113,9 @@ int main(void) {
         }
     }
 
+    sceUsbDeactivate(0x1C9);
+    sceUsbStop("USBHostFSDriver", 0, 0);
+    sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0);
     sceKernelExitGame();
     return 0;
 }
