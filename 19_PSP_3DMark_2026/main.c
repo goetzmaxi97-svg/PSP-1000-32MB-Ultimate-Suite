@@ -82,8 +82,16 @@ static float run_benchmark_pass(void (*update_fn)(float dt), void (*render_fn)(v
         unsigned int pr = pad.Buttons & ~prev_btn; prev_btn = pad.Buttons;
         if (pr & PSP_CTRL_START)    { g_aborted = 1; break; }
         if (pr & PSP_CTRL_SELECT)   { g_live_graph ^= 1; }
-        if (pr & PSP_CTRL_RTRIGGER) { audio_synth_toggle_mute(); }
-        if (pr & PSP_CTRL_NOTE)     { gu_core_save_bmp_screenshot("ms0:/PICTURE/3DMARK.BMP"); }
+        if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_RTRIGGER)) {
+            if (gu_core_save_bmp_screenshot("ms0:/PICTURE/3DMARK.BMP") == 0) {
+                sceGuClearColor(0xFFFFFFFFu); sceGuClear(GU_COLOR_BUFFER_BIT);
+                sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers();
+                sceKernelDelayThread(60000);
+                continue;
+            }
+        } else if (pr & PSP_CTRL_RTRIGGER) {
+            audio_synth_toggle_mute();
+        }
 
         sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
         update_fn(fixed_dt); render_fn();
@@ -329,7 +337,7 @@ int main(void) {
                     unsigned int rpr = pad.Buttons & ~prev; prev = pad.Buttons;
                     if (rpr & PSP_CTRL_CIRCLE) break;
                     if (rpr & PSP_CTRL_CROSS) { if (export_result_csv(&cur, avg_fps, low1, low01, stut) == 0) snprintf(msg, sizeof(msg), "Exported ms0:/3DMARK_RESULT.CSV!"); }
-                    if ((rpr & PSP_CTRL_NOTE) || ((pad.Buttons & PSP_CTRL_SELECT) && (rpr & PSP_CTRL_RTRIGGER))) {
+                    if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (rpr & PSP_CTRL_RTRIGGER)) {
                         if (gu_core_save_bmp_screenshot("ms0:/PICTURE/3DMARK_001.BMP") == 0) { snprintf(msg, sizeof(msg), "Saved to ms0:/PICTURE/3DMARK_001.BMP!"); flash = 3; }
                     }
 

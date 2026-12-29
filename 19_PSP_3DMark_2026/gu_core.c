@@ -257,6 +257,12 @@ int gu_core_save_bmp_screenshot(const char *path) {
     }
     if (fd < 0) return -1;
 
+    void *fb = NULL;
+    int stride = FB_WIDTH, pfmt = PSP_DISPLAY_PIXEL_FORMAT_565;
+    sceDisplayGetFrameBuf(&fb, &stride, &pfmt, PSP_DISPLAY_SETBUF_IMMEDIATE);
+    if (!fb) fb = (void *)(0x44000000u + DISP_BUF);
+    else fb = (void *)(((unsigned int)fb) | 0x40000000u);
+
     unsigned char hdr[54];
     memset(hdr, 0, sizeof(hdr));
     unsigned int img_sz = SCR_WIDTH * SCR_HEIGHT * 3;
@@ -271,12 +277,10 @@ int gu_core_save_bmp_screenshot(const char *path) {
     memcpy(&hdr[34], &img_sz, 4);
     sceIoWrite(fd, hdr, 54);
 
-    /* Liest sichtbaren 16-Bit BGR565 Frontbuffer aus & speichert ihn als 24-Bit BMP */
-    unsigned int front_off = ((unsigned int)g_current_fb_offset == DRAW_BUF) ? DISP_BUF : DRAW_BUF;
-    const unsigned short *vram16 = (const unsigned short *)(0x44000000u + front_off);
+    const unsigned short *vram16 = (const unsigned short *)fb;
     unsigned char row[SCR_WIDTH * 3];
     for (int y = SCR_HEIGHT - 1; y >= 0; --y) {
-        const unsigned short *src_row = &vram16[y * FB_WIDTH];
+        const unsigned short *src_row = &vram16[y * stride];
         for (int x = 0; x < SCR_WIDTH; ++x) {
             unsigned short c = src_row[x];
             unsigned char r = (unsigned char)(((c & 0x1Fu) * 255u) / 31u);
