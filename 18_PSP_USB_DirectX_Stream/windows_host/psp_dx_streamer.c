@@ -12,9 +12,9 @@ typedef struct { uint32_t magic, frame_id, payload_sz, flags; } StreamFrameHdr;
 #pragma pack(pop)
 
 int main(void) {
-    SetConsoleTitleA("PSP-1001 USB DirectX Live Streamer (60 FPS)");
+    SetConsoleTitleA("PSP-1001 USB DirectX Live Streamer (60 FPS Lock-Free)");
     printf("=============================================================\n");
-    printf("  PSP-1001 USB DirectX Live Streamer (60 FPS ueber USB)\n");
+    printf("  PSP-1001 USB DirectX Live Streamer (60 FPS Lock-Free)\n");
     printf("=============================================================\n\n");
 
     int scr_w = GetSystemMetrics(SM_CXSCREEN), scr_h = GetSystemMetrics(SM_CYSCREEN);
@@ -33,6 +33,9 @@ int main(void) {
     uint16_t *rgb565 = (uint16_t *)(packet + sizeof(StreamFrameHdr));
     hdr->magic = 0x36354458u; hdr->payload_sz = FRAME_BYTES; hdr->flags = 0;
 
+    HANDLE hFile = CreateFileA("psp_frame.bin", GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                               NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+
     uint32_t fid = 1;
     while (1) {
         StretchBlt(hdcMem, 0, 0, PSP_W, PSP_H, hdcScreen, 0, 0, scr_w, scr_h, SRCCOPY);
@@ -41,9 +44,12 @@ int main(void) {
             rgb565[i] = (uint16_t)((((px >> 3) & 0x1F) << 11) | (((px >> 10) & 0x3F) << 5) | ((px >> 19) & 0x1F));
         }
         hdr->frame_id = fid++;
-        FILE *f = fopen("psp_frame.tmp", "wb");
-        if (f) { fwrite(packet, 1, sizeof(packet), f); fclose(f); MoveFileExA("psp_frame.tmp", "psp_frame.bin", MOVEFILE_REPLACE_EXISTING); }
-        if ((fid % 60) == 0) { printf("\r[USB LIVE] Frame #%u -> host0:/psp_frame.bin   ", fid); fflush(stdout); }
+        if (hFile != INVALID_HANDLE_VALUE) {
+            DWORD written = 0;
+            SetFilePointer(hFile, 0, NULL, FILE_BEGIN);
+            WriteFile(hFile, packet, sizeof(packet), &written, NULL);
+        }
+        if ((fid % 60) == 0) { printf("\r[USB LIVE] Frame #%u gestreamt (%dx%d -> 480x272)   ", fid, scr_w, scr_h); fflush(stdout); }
         Sleep(16);
     }
     return 0;
