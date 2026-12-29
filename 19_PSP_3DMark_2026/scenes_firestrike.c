@@ -311,11 +311,11 @@ static void draw_underworld_planes(float march_z) {
     /* Ebene 3: Geschlossene Tempeldecke & Decken-Stalaktiten (Y = +14,0 m bis +24,0 m -> kein offener Himmel!) */
     FsLitVtx *ceil_v = (FsLitVtx *)sceGuGetMemory(6 * sizeof(FsLitVtx));
     if (ceil_v) {
-        ceil_v[0]=(FsLitVtx){0,0,0xFF14101Au,0,-1,0,-24.0f,18.0f,march_z-55.0f};
+        ceil_v[0]=(FsLitVtx){0,0,0xFF342A3Cu,0,-1,0,-24.0f,18.0f,march_z-55.0f};
         ceil_v[1]=(FsLitVtx){0,0,0xFF0E0B14u,0,-1,0,-24.0f,18.0f,march_z+15.0f};
-        ceil_v[2]=(FsLitVtx){0,0,0xFF14101Au,0,-1,0, 24.0f,18.0f,march_z+15.0f};
-        ceil_v[3]=(FsLitVtx){0,0,0xFF14101Au,0,-1,0,-24.0f,18.0f,march_z-55.0f};
-        ceil_v[4]=(FsLitVtx){0,0,0xFF14101Au,0,-1,0, 24.0f,18.0f,march_z+15.0f};
+        ceil_v[2]=(FsLitVtx){0,0,0xFF342A3Cu,0,-1,0, 24.0f,18.0f,march_z+15.0f};
+        ceil_v[3]=(FsLitVtx){0,0,0xFF342A3Cu,0,-1,0,-24.0f,18.0f,march_z-55.0f};
+        ceil_v[4]=(FsLitVtx){0,0,0xFF342A3Cu,0,-1,0, 24.0f,18.0f,march_z+15.0f};
         ceil_v[5]=(FsLitVtx){0,0,0xFF1C1624u,0,-1,0, 24.0f,18.0f,march_z-55.0f};
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, ceil_v);
     }
@@ -340,10 +340,10 @@ static void draw_underworld_planes(float march_z) {
     for (int k = 0; k != 4; ++k) {
         float az = -6.0f - seg - (float)k * 13.25f;
         /* Felswaende links & rechts (Abstand zur Mitte 15,00 m -> 30,0 m Schluchtbreite) */
-        draw_limb16(-15.0f, -1.0f, az, 0,0,0, 3.2f, 4.5f, 2.8f, 4.0f, 19.0f, 0xFF14101Au, 0xFF282030u);
-        draw_limb16( 15.0f, -1.0f, az, 0,0,0, 3.2f, 4.5f, 2.8f, 4.0f, 19.0f, 0xFF141822u, 0xFF2A3446u);
+        draw_limb16(-15.0f, -1.0f, az, 0,0,0, 3.2f, 4.5f, 2.8f, 4.0f, 19.0f, 0xFF342A3Cu, 0xFF564664u);
+        draw_limb16( 15.0f, -1.0f, az, 0,0,0, 3.2f, 4.5f, 2.8f, 4.0f, 19.0f, 0xFF2C364Cu, 0xFF4C5E80u);
         /* Ebene 1: Untere Felsvorspruenge bei Y = -9,00 m */
-        draw_limb16(-8.5f, -9.0f, az - 3.0f, 0,0,0, 4.5f, 3.5f, 3.8f, 3.0f, 2.5f, 0xFF18141Eu, 0xFF2E2638u);
+        draw_limb16(-8.5f, -9.0f, az - 3.0f, 0,0,0, 4.5f, 3.5f, 3.8f, 3.0f, 2.5f, 0xFF3A3044u, 0xFF2E2638u);
         draw_limb16( 8.5f, -9.0f, az - 3.0f, 0,0,0, 4.5f, 3.5f, 3.8f, 3.0f, 2.5f, 0xFF181E2Au, 0xFF2E3A4Eu);
         /* Ebene 3: Obere Tempelboegen & Decken-Stalaktiten (Y = +14,00 m bis +24,00 m) */
         draw_limb16(-6.5f, 15.5f, az, 0,0,-0.85f, 0.85f, 0.85f, 0.65f, 0.65f, 6.5f, 0xFF1A1422u, 0xFF322840u);
@@ -390,7 +390,7 @@ static void draw_sector_a_bridge(float march_z) {
     draw_limb16(0.0f, -0.70f, march_z, 1.57f, 0, 0, 2.05f, 0.70f, 2.05f, 0.70f, 13.25f, 0xFF1A1620u, 0xFF2E2838u);
     for (int p = 0; p != 2; ++p) {
         float pz = march_z + 6.625f - (float)p * 13.25f;
-        draw_limb16(0.0f, -10.0f, pz, 0, 0.785f, 0, 1.70f, 1.70f, 1.70f, 1.70f, 10.0f, 0xFF18141Eu, 0xFF322B3Eu);
+        draw_limb16(0.0f, -10.0f, pz, 0, 0.785f, 0, 1.70f, 1.70f, 1.70f, 1.70f, 10.0f, 0xFF3A3044u, 0xFF66587Cu);
     }
     /* Bruestung & zerstoerte Steinbloecke (0,45 m bis 0,85 m hoch) */
     for (int b = 0; b != 7; ++b) {
@@ -419,8 +419,8 @@ static void draw_sector_b_hall(float march_z) {
     /* 2 Reihen a 3 Tragsaeulen: Durchmesser 1,65 m (r=0,825 m), Reihenabstand 11,00 m (X = +-5,50 m), Laengsabstand 7,50 m */
     for (int c = 0; c != 3; ++c) {
         float cz = march_z + 7.50f - (float)c * 7.50f;
-        draw_limb16(-5.50f, 6.75f, cz, 0,0,0, 0.825f, 0.825f, 0.825f, 0.825f, 6.75f, 0xFF262030u, 0xFF423850u);
-        draw_limb16( 5.50f, 6.75f, cz, 0,0,0, 0.825f, 0.825f, 0.825f, 0.825f, 6.75f, 0xFF262030u, 0xFF423850u);
+        draw_limb16(-5.50f, 6.75f, cz, 0,0,0, 0.825f, 0.825f, 0.825f, 0.825f, 6.75f, 0xFF4C4060u, 0xFF786690u);
+        draw_limb16( 5.50f, 6.75f, cz, 0,0,0, 0.825f, 0.825f, 0.825f, 0.825f, 6.75f, 0xFF4C4060u, 0xFF786690u);
     }
 }
 
@@ -444,7 +444,7 @@ static void draw_sector_c_gallery(float march_z) {
     for (int bg = 1; bg != 4; ++bg) {
         float bz = march_z - (float)bg * 15.0f;
         float bx = (bg & 1) ? -5.5f : 5.5f;
-        draw_limb16(bx, -9.5f, bz, 0, 0.3f * (float)bg, 0, 5.5f, 4.5f, 5.5f, 4.5f, 10.0f, 0xFF14101Au, 0xFF241E2Eu);
+        draw_limb16(bx, -9.5f, bz, 0, 0.3f * (float)bg, 0, 5.5f, 4.5f, 5.5f, 4.5f, 10.0f, 0xFF342A3Cu, 0xFF241E2Eu);
     }
 }
 
@@ -452,7 +452,7 @@ static void draw_sector_c_gallery(float march_z) {
 static void draw_sector_d_arena(float march_z) {
     draw_underworld_planes(march_z);
     assets_bind_scifi_tile();
-    draw_limb16(0.0f, -10.0f, march_z, 0,0,0, 8.0f, 9.5f, 8.0f, 9.5f, 10.0f, 0xFF18141Eu, 0xFFAA9988u);
+    draw_limb16(0.0f, -10.0f, march_z, 0,0,0, 8.0f, 9.5f, 8.0f, 9.5f, 10.0f, 0xFF3A3044u, 0xFFAA9988u);
     sceGuDisable(GU_TEXTURE_2D);
     /* Erhoehter Ring (Y = +1,50 m) 10,50 m hinter dem Kampfzentrum mit 5 Hintergrund-Statuen (4,50 m hoch) */
     draw_limb16(0.0f, 0.75f, march_z - 10.50f, 0,0,0, 9.5f, 2.2f, 9.5f, 2.2f, 0.75f, 0xFF221C2Cu, 0xFF3A3248u);
@@ -609,11 +609,11 @@ void fs_gt2_render(void) {
     sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0x555555u, 0x888888u);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     for (int sm = 0; sm != 6; ++sm) {
-        float ox = ((sm & 1) ? 1.45f : -1.45f) + sinf(g_time * 0.8f + (float)sm) * 0.45f;
-        float oy = 0.65f + (float)(sm / 2) * 0.95f;
-        float oz = march_z + 0.25f - (float)(sm % 3) * 0.40f;
-        unsigned int sc = (sm & 1) ? 0x55FFDD77u : 0x551866FFu;
-        draw_disc(ox, oy, oz, 2.75f, sc, 0x00000000u); /* 5,50 m Durchmesser (Radius 2,75 m) */
+        float ox = ((sm & 1) ? 1.65f : -1.65f) + sinf(g_time * 0.8f + (float)sm) * 0.35f;
+        float oy = 0.75f + (float)(sm / 2) * 0.65f;
+        float oz = march_z - 0.65f - (float)(sm % 3) * 0.45f;
+        unsigned int sc = (sm & 1) ? 0x26FFDD77u : 0x261866FFu;
+        draw_disc(ox, oy, oz, 1.35f, sc, 0x00000000u);
     }
     sceGuDisable(GU_BLEND); sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_TEXTURE_2D);
     render_particles(500);
@@ -628,7 +628,7 @@ void fs_phys_render(void) {
     setup_4_hardware_lights(g_time * 0.7f);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     draw_sector_c_gallery(march_z); sceGuDisable(GU_TEXTURE_2D);
-    float phase = fmodf(g_time * 0.35f, 12.0f);
+    float phase = fmodf(g_time * 0.28f, 10.0f);
     for (int st = 0; st != 8; ++st) {
         float sx = -5.25f + (float)st * 1.50f, sz = march_z - 1.0f - (float)(st & 1) * 2.80f;
         /* Sockel: 1,60 m x 1,60 m (rx=0,80 m), 0,90 m Hoehe (Y = 0,00..0,90 m) */
