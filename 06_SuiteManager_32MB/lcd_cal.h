@@ -70,7 +70,7 @@ static void draw_test_pattern(void) {
 }
 
 static void open_lcd_calibrator(void) {
-    LcdCalCfg cfg = { {'C','L','2','6'}, 1, 1, 0, 2, 6, 8, 3, 0 };
+    LcdCalCfg cfg = { {'C','L','2','6'}, 1, 1, 0, 3, 8, 13, 4, 1 };
     SceUID fd = sceIoOpen("ms0:/seplugins/color_led.cfg", PSP_O_RDONLY, 0);
     if (fd >= 0) {
         LcdCalCfg tmp;

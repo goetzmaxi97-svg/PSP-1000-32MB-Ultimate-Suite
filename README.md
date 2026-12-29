@@ -1,8 +1,8 @@
-# PSP-1000 32MB Ultimate Suite (v2026.18)
+# PSP-1000 32MB Ultimate Suite (v2026.20)
 
-Komplettpaket mit 14 nativen Modulen fuer die Sony PSP-1000 / 1001 (MIPS R4000, VFPU, GE, 32 MB RAM).
+Komplettpaket mit 15 nativen Modulen fuer die Sony PSP-1000 / 1001 (MIPS R4000, VFPU, GE, 32 MB RAM).
 
-## Module (01 bis 14)
+## Module (01 bis 15)
 1. **01_ARK5_Lite32_CFW** – Angepasste CFW mit 443-MHz-VSH und Flash-Plugins.
 2. **02_PSP_KI_Assistent_DE** – Lokales deutsches Sprachmodell mit VFPU-Beschleunigung.
 3. **03_Plugins_32MB_Optimiert** – Copilot-Overlay, App-Switcher (`[L+R+NOTE]`) und Screenshot (`[NOTE+R]`).
@@ -17,3 +17,4 @@ Komplettpaket mit 14 nativen Modulen fuer die Sony PSP-1000 / 1001 (MIPS R4000, 
 12. **12_PSP_Earth_Pro_3D** – 3D-Globus v10.0 (Maximum Silicon) mit 16-Bit 96x48 Mesh, EDRAM-Mipmaps, GE-2D Glas-HUD, Fresnel-Horizont 12_PSP_Earth_Pro_3D** – 3D-Globus v4.0 mit Satellitentextur, Echtzeit-Sonne, ISS-Orbit und XML/KML-Viewer. OSK-Pins.
 13. **13_PSP_Oscilloscope** – 2-Kanal-Oszilloskop (Headset-ADC) und Funktionsgenerator.
 14. **14_PSP_Hardware_Lab** – Akku-Syscon-Diagnose (`mV`, `°C`) und Analog-Stick-Kalibrator.
+15. **15_PSP_Earth_Android_M3** – Google Earth Android Material 3 (v29.1 Silicon Turbo) mit VFPU-Projektion, KML-LookAt & Offline-Pak.
