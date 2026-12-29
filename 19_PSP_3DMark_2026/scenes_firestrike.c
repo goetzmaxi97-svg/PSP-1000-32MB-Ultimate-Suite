@@ -488,8 +488,9 @@ static void draw_statues_wave(float z_center) {
 }
 
 static void render_embers(void) {
-    sceGuDisable(GU_LIGHTING); sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_TEXTURE_2D);
-    sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0x555555u, 0x888888u);
+    sceGuDisable(GU_LIGHTING); sceGuDisable(GU_DEPTH_TEST);
+    assets_bind_glow_sprite();
+    sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0xFFFFFFFFu);
     FsSprite2D *sp = (FsSprite2D *)sceGuGetMemory(FS_MAX_PARTICLES * 2 * sizeof(FsSprite2D));
     if (sp) {
         int n = 0;
@@ -499,8 +500,9 @@ static void render_embers(void) {
             int sx = 240 + (int)(((s_part[i].x - g_cam_x * 0.4f) * 240.0f) / z);
             int sy = 136 - (int)(((s_part[i].y - g_cam_y * 0.4f) * 240.0f) / z);
             if ((sx & ~511) != 0 || (sy & ~255) != 0) continue;
-            sp[n++] = (FsSprite2D){ 0,0, s_part[i].color, (short)sx, (short)sy, 0 };
-            sp[n++] = (FsSprite2D){ 0,0, s_part[i].color, (short)(sx + 2), (short)(sy + 2), 0 };
+            int sz = (z < 7.0f) ? 6 : ((z < 15.0f) ? 4 : 3);
+            sp[n++] = (FsSprite2D){ 0, 0, s_part[i].color, (short)(sx - (sz >> 1)), (short)(sy - (sz >> 1)), 0 };
+            sp[n++] = (FsSprite2D){ 64, 64, s_part[i].color, (short)(sx + sz), (short)(sy + sz), 0 };
         }
         if (n != 0) sceGuDrawArray(GU_SPRITES, GU_TEXTURE_16BIT | GU_COLOR_5650 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, n, 0, sp);
     }

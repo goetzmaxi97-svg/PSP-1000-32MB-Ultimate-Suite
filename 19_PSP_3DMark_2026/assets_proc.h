@@ -10,4 +10,6 @@ void assets_bind_stained_glass(void);
 void assets_enable_envmap(void);
 void assets_disable_envmap(void);
 
+void assets_bind_glow_sprite(void);
+
 #endif

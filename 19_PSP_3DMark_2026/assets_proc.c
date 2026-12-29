@@ -13,6 +13,7 @@ static unsigned int *g_tex_ice   = 0;
 static unsigned int *g_tex_glass = 0;
 static unsigned int *g_mip128 = 0;
 static unsigned int *g_mip64 = 0;
+static unsigned int *g_tex_glow = 0;
 
 static void swizzle_fast_rgba(unsigned int *dst, const unsigned int *src, int width_bytes, int height);
 static void build_mip_levels(unsigned int *dst128, unsigned int *dst64, const unsigned int *src256) {
@@ -74,6 +75,7 @@ void assets_proc_init(void) {
     g_tex_glass = (unsigned int *)memalign(16, sz);
     g_mip128 = (unsigned int *)memalign(16, 128 * 128 * 4);
     g_mip64 = (unsigned int *)memalign(16, 64 * 64 * 4);
+    g_tex_glow = (unsigned int *)memalign(16, 64 * 64 * 4);
     if (!tmp || !g_tex_lava || !g_tex_tile || !g_tex_ice || !g_tex_glass) return;
 
     /* 1. 256x256 HD Magma & Basalt-Risse */
@@ -147,6 +149,23 @@ void assets_proc_init(void) {
     if (g_mip128 && g_mip64) build_mip_levels(g_mip128, g_mip64, tmp);
 
     free(tmp);
+    if (g_tex_glow) {
+        unsigned int *tg = (unsigned int *)memalign(16, 64 * 64 * 4);
+        if (tg) {
+            for (int y = 0; y < 64; ++y) {
+                float dy = (float)(y - 32) / 31.0f;
+                for (int x = 0; x < 64; ++x) {
+                    float dx = (float)(x - 32) / 31.0f;
+                    float d = sqrtf(dx * dx + dy * dy);
+                    float a = (d < 1.0f) ? powf(1.0f - d, 2.2f) : 0.0f;
+                    int v = (int)(a * 255.0f);
+                    tg[y * 64 + x] = ((unsigned int)v << 24) | 0x00FFFFFFu;
+                }
+            }
+            swizzle_fast_rgba(g_tex_glow, tg, 64 * 4, 64);
+            free(tg);
+        }
+    }
     sceKernelDcacheWritebackAll();
 }
 
@@ -189,4 +208,14 @@ void assets_enable_envmap(void) {
 void assets_disable_envmap(void) {
     sceGuTexMapMode(GU_TEXTURE_COORDS, 0, 0);
     sceGuTexProjMapMode(GU_UV);
+}
+
+void assets_bind_glow_sprite(void) {
+    if (!g_tex_glow) return;
+    sceGuEnable(GU_TEXTURE_2D);
+    sceGuTexMode(GU_PSM_8888, 0, 0, 1);
+    sceGuTexImage(0, 64, 64, 64, g_tex_glow);
+    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
+    sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+    sceGuTexWrap(GU_CLAMP, GU_CLAMP);
 }
