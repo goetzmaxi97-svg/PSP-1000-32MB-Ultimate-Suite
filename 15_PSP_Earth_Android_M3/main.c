@@ -1100,6 +1100,7 @@ int main(void) {
             sky_col = 0xFF000000u | ((uint32_t)sb << 16) | ((uint32_t)sg << 8) | (uint32_t)sr;
         }
 
+        m3_render_start:
         sceGuStart(GU_DIRECT, g_gu_list);
         sceGuClearColor(sky_col); sceGuClearDepth(0);
         sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
