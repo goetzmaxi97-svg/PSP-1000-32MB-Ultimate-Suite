@@ -319,7 +319,12 @@ static void send_copilot_handoff(int p_idx) {
 
 static int vsh_code_idx = 0;
 typedef struct { const char *name; const char *path; const char *body; } VshCodeTpl;
-static const VshCodeTpl VSH_CODES[40] = {
+static const VshCodeTpl VSH_CODES[44] = {
+    { "PROJEKT: PSP-App (3 Dateien)", "ms0:/CODE/projekt_psp/main.c", "#include <pspkernel.h>\n#include <pspdebug.h>\nPSP_MODULE_INFO(\"PspProj\",0,1,0);\nint main(void){ pspDebugScreenInit(); pspDebugScreenPrintf(\"Projekt OK\\n\"); sceKernelDelayThread(2000000); sceKernelExitGame(); return 0; }\n" },
+    { "PROJEKT: Web-App (3 Dateien)", "ms0:/CODE/projekt_web/index.html", "<!doctype html><html><link rel='stylesheet' href='style.css'><body><h2>PSP Web</h2><script src='app.js'></script></body></html>\n" },
+    { "PROJEKT: Python-SDR (3 Dateien)", "ms0:/CODE/projekt_python/main.py", "#!/usr/bin/env python3\nprint('PSP Python Projekt: 145 MHz ->', round(299.792/145.0,3), 'm')\n" },
+    { "PROJEKT: Android-ROM (3 Dateien)", "ms0:/CODE/projekt_android/flash_all.bat", "@echo off\nfastboot flash boot boot.img\nfastboot reboot\n" },
+
     { "PSP-GU 3D (psp_gu.c)", "ms0:/CODE/psp_gu.c", "#include <pspgu.h>\nvoid init_gu(void){ sceGuInit(); }\n" },
     { "PSP-Audio (psp_audio.c)", "ms0:/CODE/psp_audio.c", "#include <pspaudio.h>\nint ch=sceAudioChReserve(-1,1024,0);\n" },
     { "PSP-WLAN (psp_net.c)", "ms0:/CODE/psp_net.c", "#include <pspnet_inet.h>\nint s=sceNetInetSocket(2,1,0);\n" },
@@ -364,6 +369,26 @@ static const VshCodeTpl VSH_CODES[40] = {
 };
 static void vsh_write_code(int idx) {
     sceIoMkdir("ms0:/CODE", 0777);
+    if (idx == 0) {
+        sceIoMkdir("ms0:/CODE/projekt_psp", 0777);
+        SceUID f1 = sceIoOpen("ms0:/CODE/projekt_psp/Makefile", PSP_O_WRONLY|PSP_O_CREAT|PSP_O_TRUNC, 0777);
+        if (f1 >= 0) { const char *m = "TARGET=psp_proj\nOBJS=main.o\nPSPSDK=$(shell psp-config --pspsdk-path)\ninclude $(PSPSDK)/lib/build.mak\n"; int l=0; while(m[l])l++; sceIoWrite(f1,m,l); sceIoClose(f1); }
+    } else if (idx == 1) {
+        sceIoMkdir("ms0:/CODE/projekt_web", 0777);
+        SceUID f1 = sceIoOpen("ms0:/CODE/projekt_web/style.css", PSP_O_WRONLY|PSP_O_CREAT|PSP_O_TRUNC, 0777);
+        if (f1 >= 0) { const char *m = "body{background:#111;color:#0f0;font-family:sans-serif}\n"; int l=0; while(m[l])l++; sceIoWrite(f1,m,l); sceIoClose(f1); }
+        SceUID f2 = sceIoOpen("ms0:/CODE/projekt_web/app.js", PSP_O_WRONLY|PSP_O_CREAT|PSP_O_TRUNC, 0777);
+        if (f2 >= 0) { const char *m = "console.log('PSP Web App OK');\n"; int l=0; while(m[l])l++; sceIoWrite(f2,m,l); sceIoClose(f2); }
+    } else if (idx == 2) {
+        sceIoMkdir("ms0:/CODE/projekt_python", 0777);
+        SceUID f1 = sceIoOpen("ms0:/CODE/projekt_python/config.json", PSP_O_WRONLY|PSP_O_CREAT|PSP_O_TRUNC, 0777);
+        if (f1 >= 0) { const char *m = "{\"mhz\":145.0,\"hz\":44100}\n"; int l=0; while(m[l])l++; sceIoWrite(f1,m,l); sceIoClose(f1); }
+    } else if (idx == 3) {
+        sceIoMkdir("ms0:/CODE/projekt_android", 0777);
+        SceUID f1 = sceIoOpen("ms0:/CODE/projekt_android/flash_all.sh", PSP_O_WRONLY|PSP_O_CREAT|PSP_O_TRUNC, 0777);
+        if (f1 >= 0) { const char *m = "#!/usr/bin/env bash\nfastboot flash boot boot.img\nfastboot reboot\n"; int l=0; while(m[l])l++; sceIoWrite(f1,m,l); sceIoClose(f1); }
+    }
+
     SceUID fd = sceIoOpen(VSH_CODES[idx].path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
     if (fd >= 0) {
         const char *b = VSH_CODES[idx].body;
@@ -410,9 +435,9 @@ static int xmb_overlay_thread(SceSize args, void *argp) {
                 if (pressed & PSP_CTRL_RIGHT)  load_wdb_entry(1);
                 if (pressed & PSP_CTRL_SQUARE) load_wdb_entry(10);
             } else if (sel_idx == 6) {
-                if (pressed & PSP_CTRL_LEFT)  vsh_code_idx = (vsh_code_idx + 39) % 40;
-                if (pressed & PSP_CTRL_RIGHT) vsh_code_idx = (vsh_code_idx + 1) % 40;
-                snprintf(info_line1, sizeof(info_line1), "CODE [%d/40]: %s", vsh_code_idx + 1, VSH_CODES[vsh_code_idx].name);
+                if (pressed & PSP_CTRL_LEFT)  vsh_code_idx = (vsh_code_idx + 43) % 44;
+                if (pressed & PSP_CTRL_RIGHT) vsh_code_idx = (vsh_code_idx + 1) % 44;
+                snprintf(info_line1, sizeof(info_line1), "CODE [%d/44]: %s", vsh_code_idx + 1, VSH_CODES[vsh_code_idx].name);
                 snprintf(info_line2, sizeof(info_line2), "[< / >] Sprache | [X] Datei nach ms0:/CODE/ schreiben");
             } else if (sel_idx == 7) {
                 if (pressed & PSP_CTRL_LEFT)  app_sel = (app_sel + 5) % 6;

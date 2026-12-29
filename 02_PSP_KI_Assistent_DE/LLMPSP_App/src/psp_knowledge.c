@@ -347,6 +347,74 @@ static void save_generated_code(const char *path, const char *code) {
     }
 }
 
+static int try_project_bundle_generator(const char *q_norm, char *out, size_t max_len) {
+    if (!strstr(q_norm, "projekt")) return 0;
+
+    if (strstr(q_norm, "psp")) {
+        sceIoMkdir("ms0:/CODE", 0777);
+        sceIoMkdir("ms0:/CODE/projekt_psp", 0777);
+        save_generated_code("ms0:/CODE/projekt_psp/main.c",
+            "#include <pspkernel.h>\n#include <pspdebug.h>\n#include <psppower.h>\n"
+            "PSP_MODULE_INFO(\"PspProjekt2026\", 0, 1, 0);\n"
+            "int main(void) {\n"
+            "    pspDebugScreenInit();\n"
+            "    pspDebugScreenPrintf(\"PSP-1001 Projekt gestartet! CPU: %d MHz\\n\", scePowerGetCpuClockFrequency());\n"
+            "    sceKernelDelayThread(4000000);\n"
+            "    sceKernelExitGame();\n"
+            "    return 0;\n}\n");
+        save_generated_code("ms0:/CODE/projekt_psp/Makefile",
+            "TARGET = psp_projekt\nOBJS = main.o\nCFLAGS = -O2 -G0 -Wall\n"
+            "LIBS = -lpspdebug -lpspdisplay -lpspge -lpsppower\nEXTRA_TARGETS = EBOOT.PBP\n"
+            "PSPSDK = $(shell psp-config --pspsdk-path)\ninclude $(PSPSDK)/lib/build.mak\n");
+        save_generated_code("ms0:/CODE/projekt_psp/README.md",
+            "# PSP-1001 Homebrew Projekt\nKompilieren im WSL mit: make clean && make\n");
+        snprintf(out, max_len, "Komplettes PSP-Homebrew-Projekt erstellt unter ms0:/CODE/projekt_psp/ mit den drei Dateien main.c, Makefile und README.md.");
+        return 1;
+    }
+    if (strstr(q_norm, "web") || strstr(q_norm, "html")) {
+        sceIoMkdir("ms0:/CODE", 0777);
+        sceIoMkdir("ms0:/CODE/projekt_web", 0777);
+        save_generated_code("ms0:/CODE/projekt_web/index.html",
+            "<!doctype html><html><head><meta charset=\"utf-8\"><title>PSP Web App</title>"
+            "<link rel=\"stylesheet\" href=\"style.css\"></head><body><div class=\"card\">"
+            "<h2>PSP-1001 Dashboard</h2><p id=\"info\">Bereit</p></div><script src=\"app.js\"></script></body></html>\n");
+        save_generated_code("ms0:/CODE/projekt_web/style.css",
+            "body{background:#0b0f17;color:#e2e8f0;font-family:sans-serif;padding:20px}"
+            ".card{border:1px solid #38bdf8;border-radius:10px;padding:16px;background:#111827}\n");
+        save_generated_code("ms0:/CODE/projekt_web/app.js",
+            "document.getElementById('info').textContent = 'System aktiv: ' + new Date().toLocaleTimeString();\n");
+        snprintf(out, max_len, "Komplettes Web-Projekt erstellt unter ms0:/CODE/projekt_web/ mit den drei Dateien index.html, style.css und app.js.");
+        return 1;
+    }
+    if (strstr(q_norm, "python")) {
+        sceIoMkdir("ms0:/CODE", 0777);
+        sceIoMkdir("ms0:/CODE/projekt_python", 0777);
+        save_generated_code("ms0:/CODE/projekt_python/main.py",
+            "#!/usr/bin/env python3\nimport json\nfrom rf_calc import welle_m\n"
+            "cfg = json.load(open('config.json'))\n"
+            "print(cfg['name'], '-> 145 MHz Lambda =', round(welle_m(145.0), 3), 'm')\n");
+        save_generated_code("ms0:/CODE/projekt_python/rf_calc.py",
+            "def welle_m(freq_mhz: float) -> float:\n    return 299.792 / freq_mhz\n");
+        save_generated_code("ms0:/CODE/projekt_python/config.json",
+            "{\"name\": \"PSP-SDR-Suite\", \"default_mhz\": 145.0, \"sample_rate\": 44100}\n");
+        snprintf(out, max_len, "Komplettes Python-Projekt erstellt unter ms0:/CODE/projekt_python/ mit den drei Dateien main.py, rf_calc.py und config.json.");
+        return 1;
+    }
+    if (strstr(q_norm, "android") || strstr(q_norm, "rom")) {
+        sceIoMkdir("ms0:/CODE", 0777);
+        sceIoMkdir("ms0:/CODE/projekt_android", 0777);
+        save_generated_code("ms0:/CODE/projekt_android/flash_all.bat",
+            "@echo off\nfastboot flash boot boot.img\nfastboot --disable-verity --disable-verification flash vbmeta vbmeta.img\nfastboot reboot\n");
+        save_generated_code("ms0:/CODE/projekt_android/flash_all.sh",
+            "#!/usr/bin/env bash\nset -e\nfastboot flash boot boot.img\nfastboot --disable-verity --disable-verification flash vbmeta vbmeta.img\nfastboot reboot\n");
+        save_generated_code("ms0:/CODE/projekt_android/BoardConfig_custom.mk",
+            "TARGET_ARCH := arm64\nBOARD_BOOTIMAGE_PARTITION_SIZE := 67108864\nBOARD_USES_GENERIC_KERNEL_IMAGE := true\n");
+        snprintf(out, max_len, "Komplettes Android-Modding-Paket erstellt unter ms0:/CODE/projekt_android/ mit flash_all.bat, flash_all.sh und BoardConfig_custom.mk.");
+        return 1;
+    }
+    return 0;
+}
+
 static int try_code_generator(const char *q_norm, char *out, size_t max_len) {
     int want_code = (strstr(q_norm, "schreibe") || strstr(q_norm, "erstelle") ||
                      strstr(q_norm, "generiere") || strstr(q_norm, "code") ||
@@ -431,6 +499,7 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
 
     if (handle_user_memory(query, q_norm, out, max_len)) return 1;
     if (try_suite_live_files(q_norm, out, max_len)) return 1;
+    if (try_project_bundle_generator(q_norm, out, max_len)) return 1;
     if (try_code_generator(q_norm, out, max_len)) return 1;
     if (try_engineering_calc(q_norm, out, max_len)) return 1;
     if (try_live_system_or_math(q_norm, out, max_len)) return 1;
