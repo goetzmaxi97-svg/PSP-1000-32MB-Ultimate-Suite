@@ -83,7 +83,7 @@ static void append_debug_log(const char *tag) {
     unsigned int max_kb  = (unsigned int)(sceKernelMaxFreeMemSize() / 1024);
     void *vram = NULL; int bw = 0, pfmt = 0;
     sceDisplayGetFrameBuf(&vram, &bw, &pfmt, 0);
-    pspTime dt; memset(&dt, 0, sizeof(dt)); sceRtcGetCurrentClockLocalTime(&dt);
+    ScePspDateTime dt; memset(&dt, 0, sizeof(dt)); sceRtcGetCurrentClockLocalTime(&dt);
     char line[192];
     int len = snprintf(line, sizeof(line), "[%02d:%02d:%02d] %s | RAM=%uKB (MAX=%uKB) | CPU=%d/%dMHz | BAT=%d%% (%dmV,%dC) | FMT=%d\r\n",
                        dt.hour, dt.minute, dt.second, tag, free_kb, max_kb, cpu, bus, bat, mv, tmp, pfmt);
