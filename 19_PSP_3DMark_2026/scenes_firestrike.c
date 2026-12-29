@@ -60,7 +60,7 @@ static void draw_limb(float tx, float ty, float tz, float rx, float ry, float rz
     sceGumPopMatrix();
 }
 
-static void sceGuDisable(GU_TEXTURE_2D); draw_katana(float tx, float ty, float tz, float rx, float ry, float rz,
+static void draw_katana(float tx, float ty, float tz, float rx, float ry, float rz,
                         float len, float curve, unsigned int c_hilt, unsigned int c_mid, unsigned int c_tip) {
     sceGumPushMatrix();
     ScePspFVector3 tr = { tx, ty, tz };
@@ -97,7 +97,7 @@ static void draw_temple_monolith(float tx, float ty, float tz) {
 }
 
 /* 1. Feuer-Daemon (Bild 3, 7, 8: dunkles gezacktes Obsidian + gluehend gelb-orange Lava-Adern + 2 Katanas) */
-static void assets_bind_lava_veins(); draw_fire_demon(float slash) {
+static void draw_fire_demon(float slash) {
     unsigned int obs  = 0xFF1A1822u;
     unsigned int rock = 0xFF2E2634u;
     unsigned int lava = 0xFF1866FFu;
@@ -135,7 +135,7 @@ static void assets_bind_lava_veins(); draw_fire_demon(float slash) {
 }
 
 /* 2. Fluessig-Chrom Eis-Assassinin (Bild 5 & 6: hochglaenzendes Silber/Chrom + gebogener Zopf + 2 Eis-Klingen) */
-static void assets_bind_chrome(); draw_ice_assassin(float t, float guard) {
+static void draw_ice_assassin(float t, float guard) {
     unsigned int chr_dark = 0xFF787068u;
     unsigned int chr_hi   = 0xFFFFFFFFu;
     unsigned int ice_cyan = 0xFFFFEE88u;
