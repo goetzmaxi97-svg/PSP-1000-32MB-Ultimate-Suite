@@ -324,6 +324,28 @@ static void draw_cave_hall(int bridge_mode) {
     draw_spike(-4.8f, 2.1f, -6.5f, 0,0, 2.2f, 0.85f, 1.4f, 0xFF18161Cu, 0xFF2A242Cu);
     draw_spike( 5.4f,-1.1f, -8.8f, 0,0, 0.25f, 0.65f, 1.2f, 0xFF1A202Cu, 0xFF3A485Eu);
 
+    /* 4. Cyber-Tempel-Gasse (weisse Sanduhr-Statue + Cyan/Pink Neon-Schilder rechts, rotes Neon links) */
+    if (bridge_mode == 0) {
+        draw_poly(0.0f, -1.42f, -6.6f, 0,0,0, 0.28f, 0.24f, 0.08f, 0.07f, 0.24f, 0xFFBBBBCCu, 0xFFFFFFFFu);
+        draw_poly(0.0f, -0.98f, -6.6f, 0,0,0, 0.08f, 0.07f, 0.22f, 0.18f, 0.24f, 0xFFFFFFFFu, 0xFFDDDDEEu);
+        draw_spike(0.0f, -0.68f, -6.6f, 0,0,0, 0.20f, 0.22f, 0xFFDDDDEEu, 0xFFFFFFFFu);
+    }
+    draw_poly(-3.9f, 0.85f, -6.8f, 0,0,0, 0.05f, 0.05f, 0.05f, 0.05f, 0.45f, 0xFF1844FFu, 0xFF66BBFFu);
+    draw_poly( 4.1f, 0.20f, -7.2f, 0,0,0, 0.42f, 0.85f, 0.42f, 0.85f, 1.75f, 0xFF778899u, 0xFFDDEEFFu);
+    draw_poly( 3.65f, 0.70f, -6.6f, 0,0,0, 0.04f, 0.18f, 0.04f, 0.18f, 0.55f, 0xFFFFDD44u, 0xFFFFFFFFu);
+    draw_poly( 3.65f, 1.45f, -7.5f, 0,0,0, 0.04f, 0.36f, 0.04f, 0.36f, 0.15f, 0xFFAA44FFu, 0xFFFF88FFu);
+
+    /* 4. Cyber-Tempel-Gasse (weisse Sanduhr-Statue + Cyan/Pink Neon-Schilder rechts, rotes Neon links) */
+    if (bridge_mode == 0) {
+        draw_poly(0.0f, -1.42f, -6.6f, 0,0,0, 0.28f, 0.24f, 0.08f, 0.07f, 0.24f, 0xFFBBBBCCu, 0xFFFFFFFFu);
+        draw_poly(0.0f, -0.98f, -6.6f, 0,0,0, 0.08f, 0.07f, 0.22f, 0.18f, 0.24f, 0xFFFFFFFFu, 0xFFDDDDEEu);
+        draw_spike(0.0f, -0.68f, -6.6f, 0,0,0, 0.20f, 0.22f, 0xFFDDDDEEu, 0xFFFFFFFFu);
+    }
+    draw_poly(-3.9f, 0.85f, -6.8f, 0,0,0, 0.05f, 0.05f, 0.05f, 0.05f, 0.45f, 0xFF1844FFu, 0xFF66BBFFu);
+    draw_poly( 4.1f, 0.20f, -7.2f, 0,0,0, 0.42f, 0.85f, 0.42f, 0.85f, 1.75f, 0xFF778899u, 0xFFDDEEFFu);
+    draw_poly( 3.65f, 0.70f, -6.6f, 0,0,0, 0.04f, 0.18f, 0.04f, 0.18f, 0.55f, 0xFFFFDD44u, 0xFFFFFFFFu);
+    draw_poly( 3.65f, 1.45f, -7.5f, 0,0,0, 0.04f, 0.36f, 0.04f, 0.36f, 0.15f, 0xFFAA44FFu, 0xFFFF88FFu);
+
     if (bridge_mode) {
         FsLitVtx *bv1 = (FsLitVtx *)sceGuGetMemory(24 * sizeof(FsLitVtx));
         if (bv1) {
@@ -420,6 +442,42 @@ static void render_showdown(float dist_scale, float rot_offset) {
     ScePspFVector3 p_d2 = { kf.ax * sc + 0.75f, 1.42f + cosf(g_time * 2.8f) * 0.12f, -5.4f };
     sceGumTranslate(&p_d2); draw_magma_drone(g_time, 2.1f);
 
+    /* Energie-Leuchtspuren (Sword Trails) bei schnellen Schwerthieben */
+    if ((int)(fabsf(kf.dslash) * 10.0f) != 0) {
+        sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D);
+        sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0x888888u, 0x888888u);
+        FsLitVtx *tr = (FsLitVtx *)sceGuGetMemory(12 * sizeof(FsLitVtx));
+        if (tr) {
+            float fx = kf.dx * sc + 0.35f, fy = kf.dy + 0.15f;
+            tr[0]=(FsLitVtx){0,0,0xFF1866FFu,0,0,1,fx,fy+0.45f,-4.15f}; tr[1]=(FsLitVtx){0,0,0x001833AAu,0,0,1,fx-0.65f,fy+0.65f,-4.35f}; tr[2]=(FsLitVtx){0,0,0xFFFFFFFFu,0,0,1,fx+0.35f,fy-0.15f,-4.05f};
+            tr[3]=(FsLitVtx){0,0,0xFF1866FFu,0,0,1,fx,fy+0.45f,-4.15f}; tr[4]=(FsLitVtx){0,0,0xFFFFFFFFu,0,0,1,fx+0.35f,fy-0.15f,-4.05f}; tr[5]=(FsLitVtx){0,0,0x001833AAu,0,0,1,fx-0.45f,fy-0.45f,-4.35f};
+            float ax = kf.ax * sc - 0.35f, ay = kf.ay + 0.18f;
+            tr[6]=(FsLitVtx){0,0,0xFFFFEE88u,0,0,1,ax,ay+0.40f,-4.15f}; tr[7]=(FsLitVtx){0,0,0x00886622u,0,0,1,ax+0.65f,ay+0.60f,-4.35f}; tr[8]=(FsLitVtx){0,0,0xFFFFFFFFu,0,0,1,ax-0.35f,ay-0.15f,-4.05f};
+            tr[9]=(FsLitVtx){0,0,0xFFFFEE88u,0,0,1,ax,ay+0.40f,-4.15f}; tr[10]=(FsLitVtx){0,0,0xFFFFFFFFu,0,0,1,ax-0.35f,ay-0.15f,-4.05f}; tr[11]=(FsLitVtx){0,0,0x00886622u,0,0,1,ax+0.45f,ay-0.40f,-4.35f};
+            sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 12, 0, tr);
+        }
+        sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING);
+    }
+
+    /* Energie-Leuchtspuren (Sword Trails) bei schnellen Schwerthieben */
+    if ((int)(fabsf(kf.dslash) * 10.0f) != 0) {
+        sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D);
+        sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0x888888u, 0x888888u);
+        FsLitVtx *tr = (FsLitVtx *)sceGuGetMemory(12 * sizeof(FsLitVtx));
+        if (tr) {
+            float fx = kf.dx * sc + 0.35f, fy = kf.dy + 0.15f;
+            tr[0]=(FsLitVtx){0,0,0xFF1866FFu,0,0,1,fx,fy+0.45f,-4.15f}; tr[1]=(FsLitVtx){0,0,0x001833AAu,0,0,1,fx-0.65f,fy+0.65f,-4.35f}; tr[2]=(FsLitVtx){0,0,0xFFFFFFFFu,0,0,1,fx+0.35f,fy-0.15f,-4.05f};
+            tr[3]=(FsLitVtx){0,0,0xFF1866FFu,0,0,1,fx,fy+0.45f,-4.15f}; tr[4]=(FsLitVtx){0,0,0xFFFFFFFFu,0,0,1,fx+0.35f,fy-0.15f,-4.05f}; tr[5]=(FsLitVtx){0,0,0x001833AAu,0,0,1,fx-0.45f,fy-0.45f,-4.35f};
+            float ax = kf.ax * sc - 0.35f, ay = kf.ay + 0.18f;
+            tr[6]=(FsLitVtx){0,0,0xFFFFEE88u,0,0,1,ax,ay+0.40f,-4.15f}; tr[7]=(FsLitVtx){0,0,0x00886622u,0,0,1,ax+0.65f,ay+0.60f,-4.35f}; tr[8]=(FsLitVtx){0,0,0xFFFFFFFFu,0,0,1,ax-0.35f,ay-0.15f,-4.05f};
+            tr[9]=(FsLitVtx){0,0,0xFFFFEE88u,0,0,1,ax,ay+0.40f,-4.15f}; tr[10]=(FsLitVtx){0,0,0xFFFFFFFFu,0,0,1,ax-0.35f,ay-0.15f,-4.05f}; tr[11]=(FsLitVtx){0,0,0x00886622u,0,0,1,ax+0.45f,ay-0.40f,-4.35f};
+            sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 12, 0, tr);
+        }
+        sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING);
+    }
+
     if ((int)(kf.clash * 10.0f) != 0) {
         sceGuDisable(GU_LIGHTING);
         sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0xBBBBBBu, 0xBBBBBBu);
@@ -489,11 +547,23 @@ void fs_gt1_render(void) {
 
 void fs_gt2_update(float dt) { g_time += dt; step_particles(dt); }
 void fs_gt2_render(void) {
-    /* 3. GT2-Regie: Dramatische Nahaufnahme (Close-Up) direkt am Klingen-Duell + Rauch-Bloom */
+    /* 3. GT2-Regie: Nahaufnahme + 2 grosse von innen beleuchtete Rauch- & Nebelschwaden */
     setup_3d_camera(sinf(g_time * 0.85f) * 1.35f, 0.25f + cosf(g_time * 0.55f) * 0.25f, -2.05f + sinf(g_time * 0.4f) * 0.45f, -4.3f);
     setup_4_hardware_lights(g_time * 1.8f);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    draw_cave_hall(0); render_showdown(1.05f, -g_time * 0.55f); render_particles(950);
+    draw_cave_hall(0); render_showdown(1.05f, -g_time * 0.55f);
+    sceGuDisable(GU_LIGHTING); sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_TEXTURE_2D);
+    sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0x555555u, 0x888888u);
+    sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+    for (int sm = 0; sm != 6; ++sm) {
+        float ox = ((sm & 1) ? 0.65f : -0.65f) + sinf(g_time * 1.4f + (float)sm) * 0.35f;
+        float oy = -0.35f + (float)(sm / 2) * 0.48f + cosf(g_time * 1.1f + (float)sm) * 0.18f;
+        float oz = -4.15f - (float)(sm % 3) * 0.22f;
+        unsigned int sc = (sm & 1) ? 0x55FFDD77u : 0x551866FFu;
+        draw_disc(ox, oy, oz, 0.95f + (float)(sm & 1) * 0.25f, sc, 0x00000000u);
+    }
+    sceGuDisable(GU_BLEND); sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_TEXTURE_2D);
+    render_particles(950);
     gu_core_apply_bloom();
 }
 
