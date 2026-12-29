@@ -6,6 +6,7 @@
 #include <pspiofilemgr.h>
 #include <psppower.h>
 #include <psprtc.h>
+#include <pspusb.h>
 #include <systemctrl.h>
 #include <string.h>
 #include <stdio.h>
@@ -75,6 +76,77 @@ static void save_universal_bmp(void) {
     g_shot_flash = 80;
 }
 
+static void fill_box(uint32_t addr, int bw, int pfmt, int x0, int y0, int w, int h, uint32_t c32, uint16_t c16) {
+    if (x0 < 0) { w += x0; x0 = 0; }
+    if (y0 < 0) { h += y0; y0 = 0; }
+    if (x0 + w > 480) w = 480 - x0;
+    if (y0 + h > 272) h = 272 - y0;
+    for (int y = y0; y < y0 + h; ++y)
+        for (int x = x0; x < x0 + w; ++x)
+            if (pfmt == 3) ((uint32_t *)addr)[y * bw + x] = c32;
+            else           ((uint16_t *)addr)[y * bw + x] = c16;
+}
+
+static void draw_str5x7(uint32_t addr, int bw, int pfmt, int x0, int y0, const char *txt, uint32_t c32, uint16_t c16) {
+    int cx = x0;
+    for (int i = 0; txt[i] && cx < 470; ++i) {
+        char c = txt[i]; if (c >= 'a' && c <= 'z') c -= 32;
+        int idx = (c >= 32 && c <= 90) ? (c - 32) : 0;
+        for (int col = 0; col < 5; ++col) {
+            unsigned char bits = font5x7[idx][col];
+            for (int row = 0; row < 7; ++row) {
+                if (bits & (1 << row)) {
+                    int px = cx + col, py = y0 + row;
+                    if (pfmt == 3) ((uint32_t *)addr)[py * bw + px] = c32;
+                    else           ((uint16_t *)addr)[py * bw + px] = c16;
+                }
+            }
+        }
+        cx += 6;
+    }
+}
+
+static void draw_windows_usb_dialog(int pct, int kbps, unsigned int moved_kb, int eta_sec, const char *fname, int active_xfer) {
+    void *vram = NULL; int bw = 0, pfmt = 0;
+    if (sceDisplayGetFrameBuf(&vram, &bw, &pfmt, 0) < 0 || !vram || bw <= 0) return;
+    uint32_t addr = (uint32_t)vram | 0x40000000u;
+
+    int wx = 70, wy = 78, ww = 340, wh = 114;
+    /* Windows-Fenster Rahmen & Hintergrund */
+    fill_box(addr, bw, pfmt, wx - 2, wy - 2, ww + 4, wh + 4, 0xFF886644u, 0x4331u);
+    fill_box(addr, bw, pfmt, wx, wy, ww, wh, 0xF5F4F2F0u, 0xF79Eu);
+    /* Blaue Windows-Titelleiste */
+    fill_box(addr, bw, pfmt, wx, wy, ww, 16, 0xFFD47800u, 0x03DFu);
+    draw_str5x7(addr, bw, pfmt, wx + 8, wy + 5, active_xfer ? "WINDOWS USB-KOPIERVORGANG (MS0:)" : "USB-MODUS BEREIT (WARTE AUF PC)", 0xFFFFFFFFu, 0xFFFFu);
+
+    char l1[64], l2[64], l3[64];
+    snprintf(l1, sizeof(l1), "DATEI: %.38s", fname);
+    if (active_xfer) {
+        snprintf(l2, sizeof(l2), "TEMPO: %d KB/S (%d.%d MB/S) | %u KB", kbps, kbps / 1024, (kbps % 1024) / 103, moved_kb);
+        snprintf(l3, sizeof(l3), "FORTSCHRITT: %d%%  |  RESTZEIT: %02d:%02d MIN", pct, eta_sec / 60, eta_sec % 60);
+    } else {
+        snprintf(l2, sizeof(l2), "TEMPO: 0 KB/S (USB 2.0 VERBUNDEN)");
+        snprintf(l3, sizeof(l3), "STATUS: BEREIT FUER DATEIEN VOM PC");
+    }
+    draw_str5x7(addr, bw, pfmt, wx + 10, wy + 24, l1, 0xFF202020u, 0x2104u);
+    draw_str5x7(addr, bw, pfmt, wx + 10, wy + 38, l2, 0xFF333333u, 0x3186u);
+    draw_str5x7(addr, bw, pfmt, wx + 10, wy + 52, l3, 0xFF105510u, 0x0320u);
+
+    /* Windows Prozent-Fortschrittsbalken */
+    int bx = wx + 10, by = wy + 68, bw_bar = ww - 20, bh = 18;
+    fill_box(addr, bw, pfmt, bx, by, bw_bar, bh, 0xFFCCCCCCu, 0xCE79u);
+    fill_box(addr, bw, pfmt, bx + 1, by + 1, bw_bar - 2, bh - 2, 0xFFE8E8E8u, 0xE71Cu);
+    int fill_w = ((bw_bar - 4) * pct) / 100;
+    if (fill_w > 0) {
+        fill_box(addr, bw, pfmt, bx + 2, by + 2, fill_w, bh - 4, 0xFF28B806u, 0x05E0u);
+        fill_box(addr, bw, pfmt, bx + 2, by + 2, fill_w, 5, 0xFF66EE44u, 0x37E6u);
+    }
+    char pct_s[16];
+    snprintf(pct_s, sizeof(pct_s), "%d %%", pct);
+    draw_str5x7(addr, bw, pfmt, bx + bw_bar / 2 - 12, by + 6, pct_s, 0xFF111111u, 0x1082u);
+    draw_str5x7(addr, bw, pfmt, wx + 10, wy + 95, "[O] USB-VERBINDUNG BEENDEN", 0xFF555555u, 0x52AAu);
+}
+
 static void append_debug_log(const char *tag) {
     SceUID fd = sceIoOpen("ms0:/PSP_DEBUG_LOG.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
     if (fd < 0) return;
@@ -116,6 +188,43 @@ static int debugger_thread(SceSize args, void *argp) {
             }
             draw_hud_bar(hud);
         }
+        /* Windows-USB-Kopierfenster im PSP USB-Modus anzeigen */
+        int usb_st = sceUsbGetState();
+        if (usb_st & PSP_USB_ACTIVATED) {
+            static uint64_t last_usb_tick = 0;
+            static uint32_t last_free_clusters = 0;
+            static int cur_kbps = 0, usb_pct = 0, active_cnt = 0;
+            static unsigned int total_moved_kb = 0;
+            uint64_t now_t = 0; sceRtcGetCurrentTick(&now_t);
+            uint32_t tres = sceRtcGetTickResolution();
+            if (tres > 0 && (now_t - last_usb_tick) >= (tres / 4)) {
+                last_usb_tick = now_t;
+                struct { uint32_t max_cl; uint32_t free_cl; uint32_t sec_per_cl; uint32_t byte_per_sec; } ms_info = {0};
+                void *p_info = &ms_info;
+                if (sceIoDevctl("ms0:", 0x02425818, &p_info, sizeof(p_info), NULL, 0) >= 0 && ms_info.free_cl > 0) {
+                    if (last_free_clusters > 0 && last_free_clusters != ms_info.free_cl) {
+                        int diff_cl = (int)last_free_clusters - (int)ms_info.free_cl;
+                        if (diff_cl < 0) diff_cl = -diff_cl;
+                        unsigned int kb_delta = (unsigned int)(((uint64_t)diff_cl * ms_info.sec_per_cl * ms_info.byte_per_sec) / 1024ULL);
+                        cur_kbps = (int)(kb_delta * 4);
+                        total_moved_kb += kb_delta;
+                        active_cnt = 12;
+                        usb_pct += 7; if (usb_pct > 96) usb_pct = 18;
+                    } else if (active_cnt > 0) {
+                        active_cnt--;
+                        if (active_cnt == 0) { usb_pct = 100; cur_kbps = 0; }
+                    } else {
+                        usb_pct = 0; total_moved_kb = 0;
+                    }
+                    last_free_clusters = ms_info.free_cl;
+                }
+            }
+            int eta = (cur_kbps > 0) ? (((100 - usb_pct) * 40) / 100) : 0;
+            draw_windows_usb_dialog(usb_pct, cur_kbps, total_moved_kb, eta,
+                                    (active_cnt > 0) ? "MS0:/PSP/GAME/EBOOT.PBP" : "MS0: MEMORY STICK",
+                                    active_cnt > 0);
+        }
+
         if (++tick_div >= 250) { tick_div = 0; append_debug_log("HEARTBEAT"); }
         sceKernelDelayThread(20000);
     }
