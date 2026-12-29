@@ -245,14 +245,9 @@ static void draw_round_moon(float cx, float cy, float cz, float r) {
     FsLitVtx *v = (FsLitVtx *)sceGuGetMemory(26 * sizeof(FsLitVtx));
     if (!v) return;
     v[0] = (FsLitVtx){ 0.5f, 0.5f, 0xFFFFFFFFu, 0,0,1, cx, cy, cz };
-    for (int i = 0; i  reines, glattes Gouraud-Shading ohne Schachbrett! */
-    sceGuDisable(GU_TEXTURE_2D);
-
-    sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    ScePspFVector3 p_l = { -dist, 0.0f, -4.3f };
-    sceGumTranslate(&p_l); sceGumRotateY(0.45f + rot_offset * 0.35f);
-    draw_fire_demon(sinf(g_time * 2.4f) * 0.25f);
-
+    for (int i = 0; i != 25; ++i) { float a = (float)i * (6.2831853f / 24.0f); v[i + 1] = (FsLitVtx){ 0.5f, 0.5f, 0xFFFFEECCu, 0,0,1, cx + cosf(a) * r, cy + sinf(a) * r, cz }; }
+    sceGumDrawArray(GU_TRIANGLE_FAN, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 26, 0, v);
+}
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     ScePspFVector3 p_d1 = { -dist - 0.55f, 1.15f, -5.1f };
     sceGumTranslate(&p_d1); draw_magma_drone(g_time, 0.0f);
