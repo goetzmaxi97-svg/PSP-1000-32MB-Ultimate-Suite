@@ -28,22 +28,25 @@ int main(void) {
     if (th >= 0) sceKernelStartThread(th, 0, 0);
     scePowerSetClockFrequency(333, 333, 166);
 
-    pspDebugScreenInit();
+    sceDisplaySetMode(0, 480, 272);
+    sceDisplaySetFrameBuf((void *)0x04000000u, 512, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
+    pspDebugScreenInitEx((void *)0x44000000u, PSP_DISPLAY_PIXEL_FORMAT_8888, 0);
+    pspDebugScreenClear();
+
     pspDebugScreenPrintf("===================================================\n");
     pspDebugScreenPrintf("  PSP-1001 USB DIRECTX DISPLAY BRIDGE (60 FPS)\n");
     pspDebugScreenPrintf("===================================================\n\n");
-    pspDebugScreenPrintf("Aktiviere USBHostFSDriver (PID 0x1C9)...\n");
+    pspDebugScreenPrintf("USB aktiv! Warte auf host0:/psp_frame.bin vom PC...\n");
+    pspDebugScreenPrintf("[START] Beenden\n");
 
     sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0);
     sceUsbStart("USBHostFSDriver", 0, 0);
     sceUsbActivate(0x1C9);
 
-    pspDebugScreenPrintf("USB aktiv! Warte auf host0:/psp_frame.bin vom PC...\n");
-    pspDebugScreenPrintf("[HOME] oder [START] Beenden\n");
-
     unsigned int last_id = 0;
     int streaming = 0;
     SceCtrlData pad;
+    unsigned int *dst32 = (unsigned int *)0x44000000u;
 
     while (g_run) {
         scePowerTick(PSP_POWER_TICK_ALL);
@@ -67,12 +70,8 @@ int main(void) {
                     if (tot == FRAME_BYTES) {
                         last_id = hdr.frame_id;
                         streaming = 1;
-                        void *fb = NULL; int stride = 512, pfmt = PSP_DISPLAY_PIXEL_FORMAT_8888;
-                        sceDisplayGetFrameBuf(&fb, &stride, &pfmt, 0);
-                        if (!fb) fb = (void *)0x04000000u;
-                        unsigned int *dst32 = (unsigned int *)(((unsigned int)fb) | 0x40000000u);
                         for (int y = 0; y < FRAME_H; ++y) {
-                            unsigned int *row32 = &dst32[y * stride];
+                            unsigned int *row32 = &dst32[y * 512];
                             const unsigned short *row16 = &rx_frame[y * FRAME_W];
                             for (int x = 0; x < FRAME_W; ++x) {
                                 unsigned short c = row16[x];
