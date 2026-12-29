@@ -361,6 +361,8 @@ static void draw_cave_hall(int bridge_mode) {
     sceGuEnable(GU_TEXTURE_2D);
 }
 
+typedef struct { float t, dx, dy, dry, dslash, ax, ay, ary, aguide, clash; } FsKeyframe;
+static void sample_fight_kf(float tm, FsKeyframe *out);
 static void setup_3d_camera(float cam_x, float cam_y, float cam_z, float look_z) {
     sceGuClearColor(0xFF0A0810u);
     sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
@@ -372,7 +374,7 @@ static void setup_3d_camera(float cam_x, float cam_y, float cam_z, float look_z)
     ScePspFVector3 eye = { cam_x + imp, cam_y + imp * 0.7f, cam_z }, center = { imp * 0.5f, -0.05f, look_z }, up = { 0.0f, 1.0f, 0.0f };
     sceGumLookAt(&eye, &center, &up);
 }
-typedef struct { float t, dx, dy, dry, dslash, ax, ay, ary, aguide, clash; } FsKeyframe;
+
 
 static const FsKeyframe g_fs_kf[8] = {
     { 0.00f, -1.25f, 0.00f,  0.45f,  0.00f,  1.25f, 0.00f, -0.45f,  0.00f, 0.0f },
