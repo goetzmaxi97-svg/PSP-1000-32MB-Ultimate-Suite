@@ -328,6 +328,17 @@ static void setup_3d_camera(float cam_x, float cam_y, float cam_z, float look_z)
     sceGumLookAt(&eye, &center, &up);
 }
 
+static void draw_magma_drone(float t, float phase) {
+    float bob = sinf(t * 2.8f + phase) * 0.09f;
+    draw_limb(0, bob + 0.05f, 0, 0.12f, t * 0.8f + phase, 0, 0.28f, 0.22f, 0.14f, 0.12f, 0.07f, 0xFF222A3Cu, 0xFF445577u);
+    draw_limb(0, bob - 0.04f, 0.03f, 0, 0, 0, 0.10f, 0.08f, 0.18f, 0.14f, 0.05f, 0xFF1866FFu, 0xFF88EEFFu);
+    for (int a = 0; a != 6; ++a) {
+        float side = (a < 3) ? -1.0f : 1.0f;
+        float zoff = (float)((a % 3) - 1) * 0.15f;
+        draw_limb(side * 0.34f, bob - 0.06f, zoff, 0, 0, side * 0.72f, 0.024f, 0.024f, 0.006f, 0.006f, 0.24f, 0xFF28303Eu, 0xFF1866FFu);
+    }
+}
+
 static void render_showdown(float dist, float rot_offset) {
     sceGuDisable(GU_TEXTURE_2D);
 
