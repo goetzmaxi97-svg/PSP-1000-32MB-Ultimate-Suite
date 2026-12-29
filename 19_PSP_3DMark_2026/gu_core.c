@@ -13,10 +13,9 @@ typedef struct {
 } UiVtx2D;
 
 void gu_core_init(void) {
-    sceDisplaySetMode(0, 480, 272);
     sceGuInit();
     sceGuStart(GU_DIRECT, g_gu_list);
-    sceGuDrawBuffer(GU_PSM_5650, (void *)DRAW_BUF, FB_WIDTH);
+    sceGuDrawBuffer(GU_PSM_8888, (void *)DRAW_BUF, FB_WIDTH);
     sceGuDispBuffer(SCR_WIDTH, SCR_HEIGHT, (void *)DISP_BUF, FB_WIDTH);
     sceGuDepthBuffer((void *)Z_BUF, FB_WIDTH);
 
@@ -57,7 +56,7 @@ void gu_core_apply_bloom(void) {
     sceGuDrawBufferList(GU_PSM_5650, (void *)BLOOM_BUF, 128);
     sceGuViewport(2048, 2048, 128, 68);
     sceGuScissor(0, 0, 128, 68);
-    sceGuTexMode(GU_PSM_5650, 0, 0, GU_FALSE);
+    sceGuTexMode(GU_PSM_8888, 0, 0, GU_FALSE);
     sceGuTexImage(0, 512, 512, 512, (void *)(0x04000000u + (unsigned int)g_current_fb_offset));
     sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGB);
     sceGuTexFilter(GU_LINEAR, GU_LINEAR);
@@ -70,7 +69,7 @@ void gu_core_apply_bloom(void) {
     }
 
     /* Pass 2: Exakt auf g_current_fb_offset zurueckschalten & Bloom additiv blenden */
-    sceGuDrawBufferList(GU_PSM_5650, g_current_fb_offset, FB_WIDTH);
+    sceGuDrawBufferList(GU_PSM_8888, g_current_fb_offset, FB_WIDTH);
     sceGuViewport(2048, 2048, SCR_WIDTH, SCR_HEIGHT);
     sceGuScissor(0, 0, SCR_WIDTH, SCR_HEIGHT);
     sceGuEnable(GU_BLEND);
@@ -261,18 +260,15 @@ int gu_core_save_bmp_screenshot(const char *path) {
     sceIoWrite(fd, hdr, 54);
 
     /* Liest direkt aus dem sichtbaren DISP_BUF (0x44000000) & konvertiert BGR565 -> 24-Bit BGR */
-    const unsigned short *vram16 = (const unsigned short *)(0x44000000u + DISP_BUF);
+    const unsigned int *vram32 = (const unsigned int *)(0x44000000u + DISP_BUF);
     unsigned char row[SCR_WIDTH * 3];
     for (int y = SCR_HEIGHT - 1; y >= 0; --y) {
-        const unsigned short *src = &vram16[y * FB_WIDTH];
+        const unsigned int *src = &vram32[y * FB_WIDTH];
         for (int x = 0; x < SCR_WIDTH; ++x) {
-            unsigned short p = src[x];
-            unsigned char r = (unsigned char)((p & 0x1Fu) << 3);
-            unsigned char g = (unsigned char)(((p >> 5) & 0x3Fu) << 2);
-            unsigned char b = (unsigned char)(((p >> 11) & 0x1Fu) << 3);
-            row[x * 3 + 0] = b;
-            row[x * 3 + 1] = g;
-            row[x * 3 + 2] = r;
+            unsigned int p = src[x];
+            row[x * 3 + 0] = (unsigned char)((p >> 16) & 0xFFu);
+            row[x * 3 + 1] = (unsigned char)((p >> 8)  & 0xFFu);
+            row[x * 3 + 2] = (unsigned char)(p & 0xFFu);
         }
         sceIoWrite(fd, row, sizeof(row));
     }

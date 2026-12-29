@@ -11,11 +11,11 @@
 
 /* Exaktes 2.097.152 Byte (2 MB) eDRAM-Layout der PSP-1001 */
 #define DRAW_BUF      0x000000
-#define DISP_BUF      0x044000
-#define Z_BUF         0x088000
-#define BLOOM_BUF     0x0CC000
-#define SHADOW_BUF    0x0D0400
-#define TEX_POOL_VRAM 0x0D8400
+#define DISP_BUF      0x088000
+#define Z_BUF         0x110000
+#define BLOOM_BUF     0x154000
+#define SHADOW_BUF    0x158400
+#define TEX_POOL_VRAM 0x160400
 
 /* 3DMark Farbpalette (RGB565 fuer 16-Bit eDRAM) */
 #define COL565_BG        0x18A2u /* #141619 Anthrazit */

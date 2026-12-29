@@ -177,8 +177,15 @@ static void draw_bar_row(int y, const char *label, int score, int max_ref, unsig
 }
 
 int main(void) {
-    setup_callbacks(); scePowerSetClockFrequency(333, 333, 166);
-    gu_core_init(); assets_proc_init(); /* Audio startet erst im Benchmark */
+    pspDebugScreenInit();
+    pspDebugScreenPrintf("[1/4] setup_callbacks()...\n"); sceKernelDelayThread(400000);
+    setup_callbacks();
+    pspDebugScreenPrintf("[2/4] scePowerSetClockFrequency(333)...\n"); sceKernelDelayThread(400000);
+    scePowerSetClockFrequency(333, 333, 166);
+    pspDebugScreenPrintf("[3/4] gu_core_init()...\n"); sceKernelDelayThread(400000);
+    gu_core_init();
+    pspDebugScreenPrintf("[4/4] assets_proc_init()...\n"); sceKernelDelayThread(400000);
+    assets_proc_init();
 
     int is_64mb = 0;
     size_t free_ram_mb = 18;
