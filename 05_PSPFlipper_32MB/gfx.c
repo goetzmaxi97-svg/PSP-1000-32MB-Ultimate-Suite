@@ -114,13 +114,14 @@ static const unsigned char font8x8[95][8] = {
     {0x6E,0x3B,0x00,0x00,0x00,0x00,0x00,0x00}  // '~'
 };
 static inline unsigned int* get_draw_buffer(void) {
+    if (!vram_base) vram_base = (unsigned int *)0x44000000u;
     return vram_base + (current_buf * BUF_WIDTH * SCREEN_HEIGHT);
 }
 
 void gfx_init(void) {
-    vram_base = (unsigned int*)(0x40000000 | (unsigned int)sceGeEdramGetAddr());
+    vram_base = (unsigned int *)0x44000000u;
     sceDisplaySetMode(0, SCREEN_WIDTH, SCREEN_HEIGHT);
-    sceDisplaySetFrameBuf((void*)((unsigned int)vram_base & ~0x40000000u), BUF_WIDTH, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
+    sceDisplaySetFrameBuf((void *)0x04000000u, BUF_WIDTH, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
     current_buf = 1;
 }
 
