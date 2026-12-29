@@ -360,7 +360,23 @@ void psp_tts_speak(const char *raw_text) {
                     if (strcmp(tok, "v") == 0) { if (play_edge_token(voice_idx, "volt")) last_spoken_hits++; } else if (strcmp(tok, "ghz") == 0) { if (play_edge_token(voice_idx, "gigahertz") || play_edge_token(voice_idx, "hertz")) last_spoken_hits++; }
                 else if (strcmp(tok, "mhz") == 0) { if (play_edge_token(voice_idx, "megahertz") || play_edge_token(voice_idx, "hertz")) last_spoken_hits++; }
                 else if (strcmp(tok, "hz") == 0) { if (play_edge_token(voice_idx, "hertz")) last_spoken_hits++; }
-                else if (strcmp(tok, "km") == 0) { if (play_edge_token(voice_idx, "kilometer") || play_edge_token(voice_idx, "km")) last_spoken_hits++; } else if (strcmp(tok, "kb") == 0) { if (play_edge_token(voice_idx, "kilobyte") || play_edge_token(voice_idx, "kb")) last_spoken_hits++; } else if (strcmp(tok, "mb") == 0) { if (play_edge_token(voice_idx, "megabyte") || play_edge_token(voice_idx, "mb")) last_spoken_hits++; } else if (play_edge_with_stem(voice_idx, tok)) last_spoken_hits++;
+                else if (strcmp(tok, "mv") == 0) { if (play_edge_token(voice_idx, "millivolt") || play_edge_token(voice_idx, "volt")) last_spoken_hits++; }
+                else if (strcmp(tok, "ma") == 0) { if (play_edge_token(voice_idx, "milliampere") || play_edge_token(voice_idx, "ampere")) last_spoken_hits++; }
+                else if (strcmp(tok, "mw") == 0) { if (play_edge_token(voice_idx, "milliwatt") || play_edge_token(voice_idx, "watt")) last_spoken_hits++; }
+                else if (strcmp(tok, "kw") == 0) { if (play_edge_token(voice_idx, "kilowatt") || play_edge_token(voice_idx, "watt")) last_spoken_hits++; }
+                else if (strcmp(tok, "khz") == 0) { if (play_edge_token(voice_idx, "kilohertz") || play_edge_token(voice_idx, "hertz")) last_spoken_hits++; }
+                else if (strcmp(tok, "km") == 0) { if (play_edge_token(voice_idx, "kilometer") || play_edge_token(voice_idx, "km")) last_spoken_hits++; }
+                else if (strcmp(tok, "kb") == 0) { if (play_edge_token(voice_idx, "kilobyte") || play_edge_token(voice_idx, "kb")) last_spoken_hits++; }
+                else if (strcmp(tok, "mb") == 0) { if (play_edge_token(voice_idx, "megabyte") || play_edge_token(voice_idx, "mb")) last_spoken_hits++; }
+                else if (strcmp(tok, "gb") == 0) { if (play_edge_token(voice_idx, "gigabyte") || play_edge_token(voice_idx, "gb")) last_spoken_hits++; }
+                else if (strcmp(tok, "tb") == 0) { if (play_edge_token(voice_idx, "terabyte") || play_edge_token(voice_idx, "tb")) last_spoken_hits++; }
+                else if (strcmp(tok, "db") == 0 || strcmp(tok, "dbi") == 0 || strcmp(tok, "dbm") == 0) { if (play_edge_token(voice_idx, "dezibel")) last_spoken_hits++; }
+                else if (strcmp(tok, "fps") == 0) { if (play_edge_token(voice_idx, "bilder") && play_edge_token(voice_idx, "pro") && play_edge_token(voice_idx, "sekunde")) last_spoken_hits += 3; }
+                else if (strcmp(tok, "cpu") == 0) { if (play_edge_token(voice_idx, "prozessor") || play_edge_token(voice_idx, "cpu")) last_spoken_hits++; }
+                else if (strcmp(tok, "ram") == 0) { if (play_edge_token(voice_idx, "arbeitsspeicher") || play_edge_token(voice_idx, "ram")) last_spoken_hits++; }
+                else if (strcmp(tok, "ca") == 0) { if (play_edge_token(voice_idx, "circa")) last_spoken_hits++; }
+                else if (strcmp(tok, "bzw") == 0) { if (play_edge_token(voice_idx, "beziehungsweise")) last_spoken_hits++; }
+                else if (play_edge_with_stem(voice_idx, tok)) last_spoken_hits++;
                 }
                 ti = 0;
             }

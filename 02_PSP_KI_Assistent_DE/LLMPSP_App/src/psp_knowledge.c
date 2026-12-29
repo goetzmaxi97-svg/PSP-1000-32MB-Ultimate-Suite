@@ -233,14 +233,19 @@ static int try_live_system_or_math(const char *q_norm, char *out, size_t max_len
 }
 
 static const char *map_synonym(const char *w) {
-    if (strcmp(w, "stromstaerke") == 0 || strcmp(w, "ampere") == 0) return "strom";
-    if (strcmp(w, "volt") == 0) return "spannung";
+    if (strcmp(w, "stromstaerke") == 0 || strcmp(w, "ampere") == 0 || strcmp(w, "milliampere") == 0) return "strom";
+    if (strcmp(w, "volt") == 0 || strcmp(w, "millivolt") == 0) return "spannung";
     if (strcmp(w, "laptop") == 0 || strcmp(w, "rechner") == 0 || strcmp(w, "pc") == 0) return "computer";
-    if (strcmp(w, "batterie") == 0) return "akku";
+    if (strcmp(w, "batterie") == 0 || strcmp(w, "zellspannung") == 0) return "akku";
     if (strcmp(w, "gipfel") == 0 || strcmp(w, "gebirge") == 0) return "berg";
-    if (strcmp(w, "konsole") == 0 || strcmp(w, "playstation") == 0) return "psp";
-    if (strcmp(w, "radio") == 0 || strcmp(w, "amateurfunk") == 0) return "funk";
-    if (strcmp(w, "sd") == 0 || strcmp(w, "speicherkarte") == 0) return "flash";
+    if (strcmp(w, "konsole") == 0 || strcmp(w, "playstation") == 0 || strcmp(w, "psp1000") == 0 || strcmp(w, "psp1001") == 0) return "psp";
+    if (strcmp(w, "radio") == 0 || strcmp(w, "amateurfunk") == 0 || strcmp(w, "empfaenger") == 0) return "funk";
+    if (strcmp(w, "speicherkarte") == 0 || strcmp(w, "memorystick") == 0) return "flash";
+    if (strcmp(w, "arbeitsspeicher") == 0 || strcmp(w, "hauptspeicher") == 0) return "ram";
+    if (strcmp(w, "prozessor") == 0 || strcmp(w, "takt") == 0 || strcmp(w, "taktfrequenz") == 0) return "cpu";
+    if (strcmp(w, "grafikchip") == 0 || strcmp(w, "grafikkarte") == 0) return "gpu";
+    if (strcmp(w, "fluss") == 0 || strcmp(w, "muendung") == 0) return "inn";
+    if (strcmp(w, "benchmark") == 0 || strcmp(w, "firestrike") == 0 || strcmp(w, "timespy") == 0) return "3dmark";
     return w;
 }
 
@@ -349,9 +354,9 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
 }
 
 int psp_knowledge_lookup(const char *query, char *fact_out, size_t max_len) {
-    return search_wissen_bin(query, fact_out, max_len, 5);
+    return search_wissen_bin(query, fact_out, max_len, 14);
 }
 
 int psp_knowledge_get_context(const char *query, char *ctx_out, size_t max_len) {
-    return search_wissen_bin(query, ctx_out, max_len, 3);
+    return search_wissen_bin(query, ctx_out, max_len, 11);
 }
