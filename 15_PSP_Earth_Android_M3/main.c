@@ -875,7 +875,6 @@ int main(void) {
     ScePspIMatrix4 dither = { { -4, 0, -3, 1 }, { 2, -2, 3, -1 }, { -3, 1, -4, 0 }, { 3, -1, 2, -2 } };
     sceGuSetDither(&dither);
     sceGuEnable(GU_DITHER);
-    sceGuSendCommandi(0x42, 0x8);
     sceGuShadeModel(GU_SMOOTH);
     sceGuEnable(GU_CULL_FACE);
     sceGuFrontFace(GU_CCW);

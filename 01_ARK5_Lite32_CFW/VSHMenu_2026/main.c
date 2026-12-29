@@ -373,7 +373,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
 
             char tele[56], v0[24], v1[24], v2[24], v3[24], v4[24], v5[24], v6[24], v7[24], v8[24], bat_s[12];
             const char *iso_n[4] = { "INFERNO", "M33 DRV", "NP9660", "UMD NORM" };
-            const char *reg_n[4] = { "REGION-FREE", "EUROPA", "JAPAN", "USA" };
+            const char *reg_n[4] = { "SONY FAT32", "DRATINI exFAT", "FAT32 TURBO", "SONY FAT32" };
             const char *pwr_n[4] = { "RESTART VSH", "RECOVERY", "STANDBY", "AUSSCHALTEN" };
 
             snprintf(tele, sizeof(tele), "%d MHz  |  %d C  |  %ld MB frei", real_mhz, tmp, free_mb);

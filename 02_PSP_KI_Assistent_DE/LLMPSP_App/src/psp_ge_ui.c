@@ -24,7 +24,6 @@ void psp_ge_init(void) {
     sceGuScissor(0, 0, 480, 272);
     sceGuEnable(GU_SCISSOR_TEST);
     sceGuEnable(GU_DITHER);
-    sceGuSendCommandi(0x42, 0x8);
     sceGuShadeModel(GU_SMOOTH);
     sceGuDisable(GU_TEXTURE_2D);
     sceGuDisable(GU_DEPTH_TEST);
