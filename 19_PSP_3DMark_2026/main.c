@@ -227,6 +227,91 @@ static void draw_bar_row(int y, const char *label, int score, int max_ref, unsig
     gu_core_draw_text(408, y + 2, col, 1, sbuf);
 }
 
+
+extern void fs_inspect_fire(float t);
+extern void fs_inspect_ice(float t);
+extern void ts_inspect_cruiser(float t);
+extern void ts_inspect_mech(float t);
+extern void pr_inspect_relic(float t);
+
+static void run_3d_model_inspector(void) {
+    const char *names[5] = {
+        "1/5 FIRE STRIKE: VULKAN-KOLOSS (256x256 HD MAGMA + HIGH-POLY)",
+        "2/5 FIRE STRIKE: EIS-ASSASSINE (256x256 HD FROST + ENV-MAP)",
+        "3/5 TIME SPY: HOLOGRAMM-RAUMKREUZER & DROHNEN (ENV-MAP)",
+        "4/5 TIME SPY: ARTIKULIERTER 3D-KAMPF-MECH & DOPPELHELIX",
+        "5/5 PORT ROYAL: CHROM-GYROSKOP-RELIKT & RAYTRACE-SPHAEREN"
+    };
+    int idx = 0;
+    float yaw = 0.4f, pitch = 0.15f, dist = 3.2f, t = 0.0f;
+    SceCtrlData pad, prev;
+    sceCtrlPeekBufferPositive(&prev, 1);
+
+    while (1) {
+        sceCtrlPeekBufferPositive(&pad, 1);
+        unsigned int pr = pad.Buttons & ~prev.Buttons;
+        prev = pad;
+
+        if (pr & PSP_CTRL_CIRCLE) break;
+        if (pr & PSP_CTRL_LEFT)  idx = (idx + 4) % 5;
+        if (pr & PSP_CTRL_RIGHT) idx = (idx + 1) % 5;
+        if (pad.Buttons & PSP_CTRL_LTRIGGER) dist += 0.06f;
+        if (pad.Buttons & PSP_CTRL_RTRIGGER) dist -= 0.06f;
+        if (dist < 1.35f) dist = 1.35f;
+        if (dist > 6.80f) dist = 6.80f;
+
+        float ax = ((float)pad.Lx - 128.0f) / 128.0f;
+        float ay = ((float)pad.Ly - 128.0f) / 128.0f;
+        if (fabsf(ax) > 0.15f) yaw += ax * 0.055f;
+        else yaw += 0.008f;
+        if (fabsf(ay) > 0.15f) pitch += ay * 0.040f;
+        if (pitch < -0.65f) pitch = -0.65f;
+        if (pitch >  0.85f) pitch =  0.85f;
+        t += 0.0166f;
+
+        scePowerTick(PSP_POWER_TICK_ALL);
+        sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
+        sceGuClearColor(0xFF161A24u);
+        sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
+        sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_CULL_FACE);
+
+        sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
+        sceGumPerspective(55.0f, 16.0f / 9.0f, 0.30f, 60.00f);
+        sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
+        float cy = (idx >= 2) ? 0.25f : 1.05f;
+        float cz_off = (idx >= 2) ? -5.0f : 0.0f;
+        ScePspFVector3 eye = { sinf(yaw) * cosf(pitch) * dist, cy + sinf(pitch) * dist, cz_off + cosf(yaw) * cosf(pitch) * dist };
+        ScePspFVector3 ctr = { (idx == 3) ? -1.35f : 0.0f, cy, cz_off };
+        ScePspFVector3 up  = { 0.0f, 1.0f, 0.0f };
+        sceGumLookAt(&eye, &ctr, &up);
+
+        sceGuEnable(GU_LIGHTING); sceGuColorMaterial(GU_AMBIENT | GU_DIFFUSE);
+        sceGuMaterial(GU_AMBIENT | GU_DIFFUSE | GU_SPECULAR, 0xFFFFFFFFu); sceGuSpecular(24.0f);
+        sceGuEnable(GU_LIGHT0); sceGuEnable(GU_LIGHT1); sceGuAmbient(0xFFA8A8B8u);
+        ScePspFVector3 l0 = { 2.5f, 3.0f, cz_off + 3.0f }, l1 = { -2.5f, 1.5f, cz_off - 2.5f };
+        sceGuLight(0, GU_POINTLIGHT, GU_DIFFUSE_AND_SPECULAR, &l0);
+        sceGuLightColor(0, GU_DIFFUSE, 0xFFFFEECCu); sceGuLightColor(0, GU_SPECULAR, 0xFFFFFFFFu); sceGuLightAtt(0, 0.2f, 0.03f, 0.003f);
+        sceGuLight(1, GU_POINTLIGHT, GU_DIFFUSE_AND_SPECULAR, &l1);
+        sceGuLightColor(1, GU_DIFFUSE, 0xFF66CCFFu); sceGuLightColor(1, GU_SPECULAR, 0xFFFFFFFFu); sceGuLightAtt(1, 0.2f, 0.03f, 0.003f);
+
+        sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+        if (idx == 0) fs_inspect_fire(t);
+        else if (idx == 1) fs_inspect_ice(t);
+        else if (idx == 2) ts_inspect_cruiser(t);
+        else if (idx == 3) ts_inspect_mech(t);
+        else pr_inspect_relic(t);
+
+        sceGuDisable(GU_LIGHTING); sceGuDisable(GU_LIGHT0); sceGuDisable(GU_LIGHT1); sceGuDisable(GU_TEXTURE_2D);
+        gu_core_draw_rect(8, 8, 464, 20, 0x18E3u);
+        gu_core_draw_text(14, 14, COL565_WHITE, 1, names[idx]);
+        gu_core_draw_rect(8, 246, 464, 20, 0x18E3u);
+        gu_core_draw_text(14, 252, COL565_GREEN, 1, "[</>] Modell  [STICK] 360-Drehung  [L/R] Zoom  [O] Zurueck");
+
+        sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers();
+        sceDisplayWaitVblankStart();
+    }
+}
+
 int main(void) {
     setup_callbacks();
     scePowerSetClockFrequency(333, 333, 166);
@@ -289,11 +374,12 @@ int main(void) {
         gu_core_draw_text(18, 192, COL565_GREEN, 1, l3);
 
         gu_core_draw_panel(10, 218, 460, 46, COL565_PANEL, acc);
-        gu_core_draw_text(18, 226, COL565_WHITE, 1, "[</>]Suite  [^/v]Custom  [L]Stress20  [[]]Demo  [^]Takt");
+        gu_core_draw_text(18, 226, COL565_WHITE, 1, "[</>]Suite  [^/v]Custom  [L]Stress20  [[]]3D-Viewer  [^]Takt");
         gu_core_draw_text(18, 242, acc, 1, "[X] START BENCHMARK   [R] Audio Mute   [SELECT] LiveGraph");
 
         sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers(); sceKernelDelayThread(200);
 
+        if (pr & PSP_CTRL_SQUARE) { run_3d_model_inspector(); }
         if (pr & PSP_CTRL_CROSS) {
             g_aborted = 0; g_ft_count = 0;
             int total_score = 0, gfx_score = 0, cpu_score = 0, comb_score = 0;

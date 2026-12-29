@@ -7,5 +7,7 @@ void assets_bind_lava_veins(void);
 void assets_bind_scifi_tile(void);
 void assets_bind_armor_ice(void);
 void assets_bind_stained_glass(void);
+void assets_enable_envmap(void);
+void assets_disable_envmap(void);
 
 #endif

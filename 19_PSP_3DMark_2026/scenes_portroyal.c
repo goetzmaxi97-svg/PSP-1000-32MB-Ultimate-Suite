@@ -40,7 +40,7 @@ static void pr_draw_sphere(float cx, float cy, float cz, float r, unsigned int c
 }
 
 static void pr_render_relic(float t, float y_scale, unsigned int mask) {
-    assets_bind_armor_ice();
+    assets_bind_armor_ice(); assets_enable_envmap();
     float cy = -1.45f + (1.75f + sinf(t * 2.0f) * 0.14f) * y_scale;
     pr_draw_sphere(0.0f, cy, -4.8f, 0.36f, 0xFF443366u & mask, 0xFFFFCCFFu & mask, 0xFFFFFFFFu & mask);
     pr_draw_poly(0.0f, cy, -4.8f, 0.45f, t * 1.4f, 0.35f, 0.85f, 0.85f, 0.88f, 0.88f, 0.03f, 0xFFFFEE88u & mask, 0xFFFFFFFFu & mask);
@@ -118,3 +118,4 @@ void pr_gt1_update(float dt) { g_pr_time += dt; }
 void pr_gt1_render(void) { pr_draw_cathedral(g_pr_time * 1.25f, 1); }
 void pr_gt2_update(float dt) { g_pr_time += dt; }
 void pr_gt2_render(void) { pr_draw_cathedral(g_pr_time * 1.5f, 1); gu_core_apply_bloom(); }
+void pr_inspect_relic(float t) { pr_render_relic(t, 1.0f, 0xFFFFFFFFu); assets_disable_envmap(); }

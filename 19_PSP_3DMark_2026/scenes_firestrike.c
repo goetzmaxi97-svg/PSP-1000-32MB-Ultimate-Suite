@@ -195,7 +195,7 @@ static void draw_fire_colossus(float swing, float stride, float crouch) {
 
 static void draw_ice_assassin_1to1(float t, float swing, float stride, float crouch, float tuck) {
     unsigned int suit = 0xFF2A2420u, arm = 0xFFCCC0B8u, hi = 0xFFFFFFFFu, wht = 0xFFFFFFFFu, ice = 0xFFFFEE55u;
-    assets_bind_armor_ice();
+    assets_bind_armor_ice(); assets_enable_envmap();
 
     float hip_y = 1.02f - crouch * 0.32f;
     sceGumPushMatrix();
@@ -553,3 +553,5 @@ void fs_phys_update(float dt) { g_time += dt; step_fx(dt); }
 void fs_phys_render(void) { draw_environment(3); draw_statues_wave(-4.5f); render_embers(); }
 void fs_comb_update(float dt) { g_time += dt; step_fx(dt); }
 void fs_comb_render(void) { draw_environment(4); draw_statues_wave(-10.5f); render_duel_1to1(); render_embers(); gu_core_apply_bloom(); }
+void fs_inspect_fire(float t) { draw_fire_colossus(sinf(t * 2.0f) * 0.45f, 0.0f, 0.0f); }
+void fs_inspect_ice(float t)  { draw_ice_assassin_1to1(t, sinf(t * 2.0f) * 0.45f, 0.0f, 0.0f, 0.0f); assets_disable_envmap(); }

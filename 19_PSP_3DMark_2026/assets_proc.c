@@ -138,3 +138,13 @@ void assets_bind_lava_veins(void)    { bind_hd(g_tex_lava); }
 void assets_bind_scifi_tile(void)    { bind_hd(g_tex_tile); }
 void assets_bind_armor_ice(void)     { bind_hd(g_tex_ice); }
 void assets_bind_stained_glass(void) { bind_hd(g_tex_glass); }
+
+void assets_enable_envmap(void) {
+    sceGuTexMapMode(GU_ENVIRONMENT_MAP, 0, 1);
+    sceGuTexProjMapMode(GU_NORMAL);
+}
+
+void assets_disable_envmap(void) {
+    sceGuTexMapMode(GU_TEXTURE_COORDS, 0, 0);
+    sceGuTexProjMapMode(GU_UV);
+}

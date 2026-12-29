@@ -38,7 +38,7 @@ static void ts_draw_poly(float tx, float ty, float tz, float rx, float ry, float
 }
 
 static void ts_render_exhibits(float t, int mode, float y_scale, unsigned int mask) {
-    assets_bind_armor_ice();
+    assets_bind_armor_ice(); assets_enable_envmap();
     float fy = -1.55f;
     if (mode == 0) {
         /* SEKTOR 1 (Demo & GT1): Hologramm-Raumkreuzer + 3 Beobachtungsdrohnen */
@@ -147,3 +147,5 @@ void ts_gt2_update(float dt) { g_ts_time += dt; }
 void ts_gt2_render(void) { ts_draw_museum(g_ts_time * 1.25f, 1); gu_core_apply_bloom(); }
 void ts_cpu_update(float dt) { g_ts_time += dt; }
 void ts_cpu_render(void) { ts_draw_museum(g_ts_time * 1.35f, 2); }
+void ts_inspect_cruiser(float t) { ts_render_exhibits(t, 0, 1.0f, 0xFFFFFFFFu); assets_disable_envmap(); }
+void ts_inspect_mech(float t)    { ts_render_exhibits(t, 1, 1.0f, 0xFFFFFFFFu); assets_disable_envmap(); }
