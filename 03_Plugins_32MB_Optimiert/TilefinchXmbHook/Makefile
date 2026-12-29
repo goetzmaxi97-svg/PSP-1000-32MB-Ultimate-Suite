@@ -6,6 +6,6 @@ BUILD_PRX = 1
 USE_KERNEL_LIBC = 1
 USE_KERNEL_LIBS = 1
 LDFLAGS = -nostartfiles
-LIBS = -lpspsystemctrl_kernel -lpspiofilemgr_driver
+LIBS = -lpspsystemctrl_kernel -lpspusb_driver
 PSPSDK = $(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build.mak
