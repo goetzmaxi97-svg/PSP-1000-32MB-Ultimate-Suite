@@ -388,9 +388,14 @@ static void render_duel_1to1(void) {
     float dist  = (cyc < 5.0f) ? 1.45f : (0.90f + cosf(phase) * 0.46f);
     float swing = (cyc < 5.0f) ? 0.15f : sinf(phase * 2.0f);
     float salto = (cyc >= 5.0f && sinf(phase) > 0.55f) ? (sinf(phase) - 0.55f) * 2.22f : 0.0f;
+    /* Boss-Finisher Zyklus (alle 18s: Sek. 12-15 Feuersaeulen-Bodenschlag, Sek. 15-18 Wall-Jump der Eis-Assassine) */
+    float slam_t = (cyc >= 12.0f && cyc < 15.0f) ? ((cyc - 12.0f) / 3.0f) : 0.0f;
+    float wj_t   = (cyc >= 15.0f) ? ((cyc - 15.0f) / 3.0f) : 0.0f;
 
     float fx = -cosf(orbit) * dist, fz = cz - sinf(orbit) * dist;
-    float ix =  cosf(orbit) * dist, iz = cz + sinf(orbit) * dist;
+    float ix =  cosf(orbit) * dist + sinf(wj_t * 3.14159f) * 1.45f, iz = cz + sinf(orbit) * dist;
+    if (slam_t > 0.0f) { crouch = 0.85f * sinf(slam_t * 3.14159f); swing = 1.35f; }
+    if (wj_t > 0.0f)   { salto = sinf(wj_t * 3.14159f) * 1.35f; }
 
     float tuck = (salto > 0.05f) ? sinf(salto * 3.14159f) : 0.0f;
 
@@ -445,6 +450,26 @@ static void render_duel_1to1(void) {
         draw_ribbon(cx_m, 1.38f, cz_m, 0, 0, 0.10f, 1.35f, 0.0f, 6.2831853f, 0xFFFFFFFFu, 0xFF44AAFFu);
         /* Expandierende 3D-Boden-Schockwelle auf den Basalt-Steinplatten (Y = 0,04 m) */
         draw_ribbon(cx_m, 0.04f, cz_m, 0, 1.570796f, sw_r * 0.72f, sw_r, 0.0f, 6.2831853f, 0xFFFFFFFFu, 0xFF2288FFu);
+    }
+
+    /* Boss-Finisher 1: 6 aufsteigende 3D-Feuersaeulen beim Bodenschlag des Feuer-Kolosses */
+    if (slam_t > 0.15f) {
+        audio_synth_trigger_clash();
+        for (int fp = 0; fp != 6; ++fp) {
+            float rad = 0.85f + slam_t * 3.2f + (float)(fp & 1) * 0.45f;
+            float ang = (float)fp * 1.047197f + g_time * 0.8f;
+            float px = fx + cosf(ang) * rad, pz = fz + sinf(ang) * rad;
+            float ph = sinf(slam_t * 3.14159f) * 1.85f;
+            draw_part(px, ph * 0.5f, pz, 0, g_time * 4.0f, 0, 0.24f, 0.24f, 0.04f, 0.04f, ph * 0.5f, 0xFF1866FFu, 0xFFFFFFFFu);
+        }
+        draw_ribbon(fx, 0.05f, fz, 0, 1.570796f, slam_t * 2.2f, slam_t * 3.6f, 0.0f, 6.2831853f, 0xFF1866FFu, 0xFFFFEE88u);
+    }
+
+    /* Boss-Finisher 2: Eis-Kristall-Abstoss-Plattform & blauer Luft-Schockring beim Wall-Jump */
+    if (wj_t > 0.05f) {
+        float wx = ix + 0.55f, wy = salto * 0.68f + 0.45f;
+        draw_part(wx, wy, iz, 0, 0.785f, 0.35f, 0.32f, 0.32f, 0.04f, 0.04f, 0.45f, 0xFFFFEE55u, 0xFFFFFFFFu);
+        draw_ribbon(wx, wy, iz, 0.4f, 0.8f, 0.18f, 0.95f * sinf(wj_t * 3.14159f) + 0.2f, 0.0f, 6.2831853f, 0xFFFFEE55u, 0xFFFFFFFFu);
     }
 }
 
