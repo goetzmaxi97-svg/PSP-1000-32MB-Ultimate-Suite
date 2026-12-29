@@ -40,7 +40,7 @@ int main(void) {
     /* Sauberer 32-Bit Framebuffer-Reset (verhindert weisse Pixel-Artefakte oben!) */
     sceDisplaySetMode(0, 480, 272);
     sceDisplaySetFrameBuf((void *)0x04000000u, 512, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
-    pspDebugScreenInitEx((void *)0x04000000u, PSP_DISPLAY_PIXEL_FORMAT_8888, 0);
+    pspDebugScreenInitEx((void *)0x44000000u, PSP_DISPLAY_PIXEL_FORMAT_8888, 0);
     pspDebugScreenClear();
 
     pspDebugScreenPrintf("===================================================\n");
