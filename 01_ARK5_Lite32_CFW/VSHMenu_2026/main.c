@@ -293,7 +293,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
             snprintf(v3, sizeof(v3), "%s", vsh_plugs_on ? "AKTIV" : "AUS");
             snprintf(v4, sizeof(v4), "%s", game_plugs_on ? "AKTIV" : "AUS");
             snprintf(v5, sizeof(v5), "%s", g_hide_mac ? "VERBORGEN" : "SICHTBAR");
-            snprintf(v6, sizeof(v6), "STUFE %d/4", bright);
+            const char *reg_n[4] = { "REGION-FREE", "EUROPA", "JAPAN", "USA" }; snprintf(v6, sizeof(v6), "%s", reg_n[g_fake_reg & 3]);
             snprintf(v7, sizeof(v7), "%s", g_usb_on ? "VERBUNDEN" : "GETRENNT");
             snprintf(v8, sizeof(v8), "%s", pwr_n[pwr_act]);
             snprintf(bat_s, sizeof(bat_s), "%d%%", bat);
@@ -314,7 +314,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
                 "VSH-Plugins (XMB)",
                 "Game-Plugins",
                 "MAC-Adresse",
-                "Display-Helligkeit",
+                "UMD-Region",
                 "USB-Verbindung",
                 "System-Aktion"
             };
