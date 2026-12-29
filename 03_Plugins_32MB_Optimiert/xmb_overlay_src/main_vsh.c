@@ -14,7 +14,7 @@ PSP_MAIN_THREAD_ATTR(0);
 
 extern int sceDisplaySetBrightness(int level, int unk);
 extern int sceCtrlSetButtonMasks(int mask, int type);
-__asm__(".set push\n.set noreorder\n.section .rodata.sceResident,\"a\"\n.section .lib.stub,\"wa\",@progbits\n.set pop\n");
+__asm__(".set push\n.set noreorder\n.section .rodata.sceResident,\"a\"\n.section .lib.hook,\"wa\",@progbits\n.set pop\n");
 
 #define KI_DIR "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE"
 
@@ -45,16 +45,22 @@ static const char *quick_prompts[4] = {
     "Gib mir einen kurzen Spieletipp fuer unterwegs."
 };
 
-static const char *app_names[3] = {
+static const char *app_names[6] = {
     "PSP-KI-Assistent DE (90M LLM)",
+    "WaveOS v4.5 (3D Spatial Audio)",
+    "Cx File Explorer 2026 (FTP/DLNA)",
+    "SuiteManager v2.1 (Hardware-Labor)",
     "Tilefinch 2026 Browser (32MB)",
     "PSPFlipper (IrDA & Wi-Fi)"
 };
 
-static const char *app_paths[3] = {
+static const char *app_paths[6] = {
     "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/EBOOT.PBP",
+    "ms0:/PSP/GAME/08_WaveOS_Audio_2026/EBOOT.PBP",
+    "ms0:/PSP/GAME/09_Cx_File_Explorer_2026/EBOOT.PBP",
+    "ms0:/PSP/GAME/06_SuiteManager_32MB/EBOOT.PBP",
     "ms0:/PSP/GAME/04_Tilefinch_2026_Browser_32MB/EBOOT.PBP",
-    "ms0:/PSP/GAME/CAT_06_Tools & CFW/PSPFlipper/EBOOT.PBP"
+    "ms0:/PSP/GAME/05_PSPFlipper_32MB/EBOOT.PBP"
 };
 
 static const char *menu_items[8] = {
@@ -64,7 +70,7 @@ static const char *menu_items[8] = {
     "4. CPU/Bus OC-Takt     (333/166 MAX OC Hard-Lock)",
     "5. Nacht-Dimmer        (8% .. 100% Helligkeit)",
     "6. TTS-Stimme          (Katja / Conrad wechseln)",
-    "7. Notiz / Clean / VSH [Dreieck=Notiz | X=VSH-Reset]",
+    "7. Code-Generator      [< / > Sprache | X=Nach ms0:/CODE/]",
     "8. App-Launcher        [< / > App | X=Starten]"
 };
 
@@ -311,6 +317,48 @@ static void send_copilot_handoff(int p_idx) {
     launch_selected_app(0);
 }
 
+static int vsh_code_idx = 0;
+typedef struct { const char *name; const char *path; const char *body; } VshCodeTpl;
+static const VshCodeTpl VSH_CODES[25] = {
+    { "Python (script.py)", "ms0:/CODE/script.py", "#!/usr/bin/env python3\nprint('Hallo PSP-1001!')\n" },
+    { "SDR-Python (sdr_scan.py)", "ms0:/CODE/sdr_scan.py", "#!/usr/bin/env python3\nfor f in [98.0, 145.0, 433.92, 1090.0]:\n    print(f, 'MHz ->', round(299.792/f, 3), 'm')\n" },
+    { "PSP-C App (main.c)", "ms0:/CODE/main.c", "#include <pspkernel.h>\n#include <pspdebug.h>\nPSP_MODULE_INFO(\"PSPApp\", 0, 1, 0);\nint main(void){ pspDebugScreenInit(); pspDebugScreenPrintf(\"Hallo PSP!\\n\"); sceKernelDelayThread(2000000); sceKernelExitGame(); return 0; }\n" },
+    { "PSP-VFPU (vfpu_vec.c)", "ms0:/CODE/vfpu_vec.c", "#include <pspkernel.h>\nvoid vfpu_dot4(float *o, const float *a, const float *b){ __asm__ volatile(\"lv.q C000,%1\\n lv.q C010,%2\\n vdot.q S020,C000,C010\\n sv.s S020,%0\\n\":\"=m\"(*o):\"m\"(*a),\"m\"(*b)); }\n" },
+    { "PSP-Kernel PRX (kernel_mod.c)", "ms0:/CODE/kernel_mod.c", "#include <pspkernel.h>\nPSP_MODULE_INFO(\"SysKdrv\", 0x1006, 1, 0);\nint module_start(SceSize a, void *p){ return 0; }\nint module_stop(SceSize a, void *p){ return 0; }\n" },
+    { "C++ (app.cpp)", "ms0:/CODE/app.cpp", "#include <iostream>\n#include <vector>\nint main(){ std::vector<int> v={333,222}; for(int x:v) std::cout<<x<<\" \"; }\n" },
+    { "Rust (main.rs)", "ms0:/CODE/main.rs", "fn main() { println!(\"PSP-1001 Rust OK\"); }\n" },
+    { "Go (main.go)", "ms0:/CODE/main.go", "package main\nimport \"fmt\"\nfunc main(){ fmt.Println(\"PSP-1001 Go OK\") }\n" },
+    { "MIPS-Assembler (psp_asm.S)", "ms0:/CODE/psp_asm.S", ".set noreorder\n.global add_fast\nadd_fast:\n addu $v0, $a0, $a1\n jr $ra\n nop\n" },
+    { "Arduino/ESP32 (esp32_blink.ino)", "ms0:/CODE/esp32_blink.ino", "void setup(){ pinMode(2,OUTPUT); }\nvoid loop(){ digitalWrite(2,HIGH); delay(250); digitalWrite(2,LOW); delay(250); }\n" },
+    { "MicroPython (pico_pwm.py)", "ms0:/CODE/pico_pwm.py", "from machine import Pin, PWM\np=PWM(Pin(15)); p.freq(1000); p.duty_u16(32768)\n" },
+    { "Linux Bash (auto.sh)", "ms0:/CODE/auto.sh", "#!/usr/bin/env bash\ntar -czf backup.tar.gz \"$1\"\n" },
+    { "PowerShell (psp_sync.ps1)", "ms0:/CODE/psp_sync.ps1", "Copy-Item 'F:\\PSP\\GAME' \"$HOME\\Desktop\\PSP_Backup\" -Recurse -Force\n" },
+    { "Fastboot/ADB (flash_rom.bat)", "ms0:/CODE/flash_rom.bat", "@echo off\nfastboot flash boot boot.img\nfastboot reboot\n" },
+    { "JavaScript (app.js)", "ms0:/CODE/app.js", "async function run(){ const r=await fetch('/api'); console.log(await r.json()); }\n" },
+    { "TypeScript (types.ts)", "ms0:/CODE/types.ts", "interface Psp { model: string; ramMb: number; }\nconst p: Psp = { model: 'PSP-1001', ramMb: 32 };\n" },
+    { "HTML5 (index.html)", "ms0:/CODE/index.html", "<!doctype html><html><body style='background:#111;color:#0f0'><h2>PSP-1001</h2></body></html>\n" },
+    { "CSS3 (style.css)", "ms0:/CODE/style.css", "body { background: #0b0f17; color: #38bdf8; font-family: monospace; }\n" },
+    { "SQLite (schema.sql)", "ms0:/CODE/schema.sql", "CREATE TABLE messwerte(id INTEGER PRIMARY KEY, mv INTEGER, temp REAL);\n" },
+    { "JSON (config.json)", "ms0:/CODE/config.json", "{\"device\":\"PSP-1001\",\"cpu_mhz\":333,\"audio_hz\":44100}\n" },
+    { "YAML (build.yml)", "ms0:/CODE/build.yml", "name: Build\non: [push]\njobs:\n  build:\n    runs-on: ubuntu-latest\n" },
+    { "TOML (settings.toml)", "ms0:/CODE/settings.toml", "[psp]\nmodel = \"PSP-1001\"\ncpu_mhz = 333\n" },
+    { "CMake (CMakeLists.txt)", "ms0:/CODE/CMakeLists.txt", "cmake_minimum_required(VERSION 3.16)\nproject(psp_app C)\nadd_executable(psp_app main.c)\n" },
+    { "Dockerfile (Dockerfile)", "ms0:/CODE/Dockerfile", "FROM ubuntu:24.04\nRUN apt-get update && apt-get install -y build-essential git\n" },
+    { "PSP Makefile (Makefile)", "ms0:/CODE/Makefile", "TARGET = app\nOBJS = main.o\nPSPSDK = $(shell psp-config --pspsdk-path)\ninclude $(PSPSDK)/lib/build.mak\n" }
+};
+static void vsh_write_code(int idx) {
+    sceIoMkdir("ms0:/CODE", 0777);
+    SceUID fd = sceIoOpen(VSH_CODES[idx].path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (fd >= 0) {
+        const char *b = VSH_CODES[idx].body;
+        int l = 0; while (b[l]) l++;
+        sceIoWrite(fd, b, l);
+        sceIoClose(fd);
+    }
+    snprintf(info_line1, sizeof(info_line1), "CODE GESPEICHERT: %s", VSH_CODES[idx].path);
+    snprintf(info_line2, sizeof(info_line2), "Vorlage: %s", VSH_CODES[idx].name);
+}
+
 static void set_overlay_state(int active) {
     overlay_active = active;
     sceCtrlSetButtonMasks(0xFFFF, active ? 1 : 0);
@@ -345,9 +393,14 @@ static int xmb_overlay_thread(SceSize args, void *argp) {
                 if (pressed & PSP_CTRL_LEFT)   load_wdb_entry(-1);
                 if (pressed & PSP_CTRL_RIGHT)  load_wdb_entry(1);
                 if (pressed & PSP_CTRL_SQUARE) load_wdb_entry(10);
+            } else if (sel_idx == 6) {
+                if (pressed & PSP_CTRL_LEFT)  vsh_code_idx = (vsh_code_idx + 24) % 25;
+                if (pressed & PSP_CTRL_RIGHT) vsh_code_idx = (vsh_code_idx + 1) % 25;
+                snprintf(info_line1, sizeof(info_line1), "CODE [%d/25]: %s", vsh_code_idx + 1, VSH_CODES[vsh_code_idx].name);
+                snprintf(info_line2, sizeof(info_line2), "[< / >] Sprache | [X] Datei nach ms0:/CODE/ schreiben");
             } else if (sel_idx == 7) {
-                if (pressed & PSP_CTRL_LEFT)  app_sel = (app_sel + 2) % 3;
-                if (pressed & PSP_CTRL_RIGHT) app_sel = (app_sel + 1) % 3;
+                if (pressed & PSP_CTRL_LEFT)  app_sel = (app_sel + 5) % 6;
+                if (pressed & PSP_CTRL_RIGHT) app_sel = (app_sel + 1) % 6;
                 snprintf(info_line1, sizeof(info_line1), "APP-LAUNCHER: %s", app_names[app_sel]);
                 snprintf(info_line2, sizeof(info_line2), "[< / >] App waehlen | [X] Starten");
             }
@@ -380,11 +433,7 @@ static int xmb_overlay_thread(SceSize args, void *argp) {
                     voice_male = !voice_male;
                     snprintf(info_line1, sizeof(info_line1), "TTS-Stimme: %s", voice_male ? "CONRAD" : "KATJA");
                 } else if (sel_idx == 6) {
-                    sceIoRemove(KI_DIR "/last_reply.txt");
-                    sceIoRemove(KI_DIR "/copilot_ctx.txt");
-                    sceIoSync("ms0:", 0);
-                    sceCtrlSetButtonMasks(0xFFFF, 0);
-                    sceKernelExitVSHVSH(NULL);
+                    vsh_write_code(vsh_code_idx);
                 } else if (sel_idx == 7) {
                     launch_selected_app(app_sel);
                 }
@@ -431,7 +480,7 @@ int module_start(SceSize args, void *argp) {
     if ((bpad.Buttons & PSP_CTRL_LTRIGGER) && (bpad.Buttons & PSP_CTRL_RTRIGGER) && (bpad.Buttons & PSP_CTRL_START)) {
         return 0;
     }
-    SceUID thid = sceKernelCreateThread("psp_ki_copilot", xmb_overlay_thread, 0x18, 0xC00, 0, NULL);
+    SceUID thid = sceKernelCreateThread("psp_ki_copilot", xmb_overlay_thread, 0x18, 0x1800, 0, NULL);
     if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
     return 0;
 }
