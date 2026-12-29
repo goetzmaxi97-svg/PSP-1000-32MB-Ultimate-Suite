@@ -257,13 +257,13 @@ static void vsh_menu_pause_xmb(int pause) {
                 SceKernelThreadInfo info; memset(&info, 0, sizeof(info)); info.size = sizeof(info);
                 if (sceKernelReferThreadStatus(ids[i], &info) >= 0) {
                     if (strstr(info.name, "vsh") || strstr(info.name, "Vsh") || strstr(info.name, "Paf") || strstr(info.name, "paf")) {
-                        if (kuKernelSuspendThread(ids[i]) >= 0) g_vsh_paused[g_vsh_paused_cnt++] = ids[i];
+                        if (sceKernelSuspendThread(ids[i]) >= 0) g_vsh_paused[g_vsh_paused_cnt++] = ids[i];
                     }
                 }
             }
         }
     } else if (!pause && g_vsh_paused_cnt > 0) {
-        for (int i = 0; i < g_vsh_paused_cnt; ++i) kuKernelResumeThread(g_vsh_paused[i]);
+        for (int i = 0; i < g_vsh_paused_cnt; ++i) sceKernelResumeThread(g_vsh_paused[i]);
         g_vsh_paused_cnt = 0;
     }
 }
