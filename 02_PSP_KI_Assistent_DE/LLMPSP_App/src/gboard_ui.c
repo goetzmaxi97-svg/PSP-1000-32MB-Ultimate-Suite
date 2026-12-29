@@ -291,7 +291,7 @@ int gboard_press_current(char *prompt, size_t max_len) {
         if (plus_idx == 0) { explorer_open(1, "ms0:/PICTURE"); return 0; }
         if (plus_idx == 1) { explorer_open(0, "ms0:/"); return 0; }
         if (plus_idx == 2) { snprintf(prompt, max_len, "bild erstellen "); gb_shift = 1; gboard_update_suggestions(prompt); return 0; }
-        if (plus_idx == 3) { snprintf(prompt, max_len, "canvas "); gb_shift = 1; gboard_update_suggestions(prompt); return 0; }
+        if (plus_idx == 3) { psp_imggen_open_canvas(5, NULL, 0); gb_dirty = 1; return 5; }
         if (plus_idx == 4) { active_engine_mode = 0; return 6; }
         if (plus_idx == 5) { active_engine_mode = 1; return 7; }
     }

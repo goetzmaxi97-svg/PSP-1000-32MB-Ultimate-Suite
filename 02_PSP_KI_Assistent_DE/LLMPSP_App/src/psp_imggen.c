@@ -125,7 +125,7 @@ static void render_scene_to_buf(unsigned int *fb, int theme) {
 }
 
 static void blit_canvas_studio(const unsigned int *fb, int cx, int cy, unsigned int brush_col, int brush_sz) {
-    int ox = 60, oy = 32; /* 360x204 grosse 1.5x-Skalierung (240x136 -> 360x204) via GE! */
+    int ox = 60, oy = 32;
     psp_ge_fill_rect(54, 12, 372, 248, 0xFF38BDF8u);
     psp_ge_fill_rect(55, 13, 370, 246, 0xFF131C31u);
     psp_ge_fill_rect(55, 13, 370, 16,  0xFF0B1324u);
@@ -240,7 +240,7 @@ int psp_imggen_try_generate(const char *prompt, char *reply_out, size_t max_len)
 
     int is_img_req = (strncmp(low, "bild ", 5) == 0 || strncmp(low, "male ", 5) == 0 ||
                       strncmp(low, "zeichne ", 8) == 0 || strstr(low, "generiere bild") != NULL ||
-                      strstr(low, "bild generieren") != NULL || strstr(low, "erstelle ein bild") != NULL);
+                      strstr(low, "bild generieren") != NULL || strstr(low, "erstelle ein bild") != NULL || strstr(low, "bild erstellen") != NULL);
     if (!is_img_req) return 0;
 
     int theme = 0;
