@@ -25,7 +25,7 @@ typedef struct {
 
 static volatile int g_running = 1;
 static volatile int g_reapply_gamma = 1;
-static ColorCfg g_cfg = { {'C','L','2','6'}, 1, 1, 0, 3, 8, 13, 4, 1 };
+static ColorCfg g_cfg = { {'C','L','2','6'}, 1, 1, 0, 3, 8, 13, 4, 0 };
 static int g_scene_shadow_boost = 0;
 static int g_osd_timer = 0;
 static char g_osd_label[28] = "";
@@ -91,7 +91,7 @@ static void analyze_scene_luma(void) {
 static void apply_color_boost(void) {
     int bat = scePowerGetBatteryLifePercent();
     if (g_cfg.max_bright && fn_set_bright) {
-        fn_set_bright((bat > 0 && bat < 12) ? 78 : 100, 0);
+        fn_set_bright((bat > 0 && bat < 12) ? 68 : 76, 0);
     }
     if (!fn_set_gamma) return;
     static u32 r_tbl[32], g_tbl[32], b_tbl[32];
@@ -172,7 +172,7 @@ static int worker_thread(SceSize args, void *argp) {
         if (g_cfg.max_bright && !dimmed && (tick % 20) == 0 && fn_set_bright && fn_get_bright) {
             int cur_b = 0, unk = 0; fn_get_bright(&cur_b, &unk);
             int bat = scePowerGetBatteryLifePercent();
-            int want = (bat > 0 && bat < 12) ? 78 : 100;
+            int want = (bat > 0 && bat < 12) ? 68 : 76;
             if (cur_b < want - 4) fn_set_bright(want, 0);
         }
 
@@ -181,7 +181,7 @@ static int worker_thread(SceSize args, void *argp) {
 
         if (pad.Buttons != 0) {
             idle_ticks = 0;
-            if (dimmed && fn_set_bright) { fn_set_bright(g_cfg.max_bright ? 100 : saved_br, 0); dimmed = 0; }
+            if (dimmed && fn_set_bright) { fn_set_bright(g_cfg.max_bright ? 76 : saved_br, 0); dimmed = 0; }
         } else if (is_vsh && !g_cfg.max_bright) {
             if (++idle_ticks == 450 && !dimmed && fn_set_bright && fn_get_bright) {
                 int unk = 0; fn_get_bright(&saved_br, &unk);
