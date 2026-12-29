@@ -130,7 +130,6 @@ static void ts_draw_museum(float t, int mode) {
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 12, 0, v);
     }
     sceGuDisable(GU_TEXTURE_2D);
-    }
 
     /* 2. Museums-Saeulen links & rechts + echte Boden-Spiegelung (Mirror-Reflektion) */
     for (int p = 0; p != 3; ++p) {
