@@ -14,7 +14,7 @@ typedef struct {
 
 void gu_core_init(void) {
     sceGuInit();
-    sceGuStart(GU_DIRECT, g_gu_list);
+    sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
     sceGuDrawBuffer(GU_PSM_8888, (void *)DRAW_BUF, FB_WIDTH);
     sceGuDispBuffer(SCR_WIDTH, SCR_HEIGHT, (void *)DISP_BUF, FB_WIDTH);
     sceGuDepthBuffer((void *)Z_BUF, FB_WIDTH);
@@ -35,7 +35,7 @@ void gu_core_init(void) {
     sceGuFinish();
     sceGuSync(0, 0);
     sceDisplayWaitVblankStart();
-    sceGuDisplay(GU_TRUE);
+    sceKernelDcacheWritebackInvalidateAll(); sceDisplaySetMode(0, 480, 272); sceGuDisplay(GU_TRUE);
     g_current_fb_offset = sceGuSwapBuffers();
 }
 

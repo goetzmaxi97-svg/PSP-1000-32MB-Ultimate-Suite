@@ -19,7 +19,7 @@
 
 PSP_MODULE_INFO("3DMark_PSP", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
-PSP_HEAP_SIZE_KB(14336);
+PSP_HEAP_SIZE_KB(12288);
 
 #define MAX_LOG_FRAMES 4096
 #define SCORES_DB_PATH "ms0:/3DMARK_SCORES.BIN"
@@ -205,7 +205,7 @@ int main(void) {
         }
 
         unsigned short acc = (suite == 0) ? COL565_FIRESTRK : COL565_TIMESPY;
-        sceGuStart(GU_DIRECT, g_gu_list);
+        sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
         gu_core_draw_carbon_bg();
 
         gu_core_draw_panel(10, 8, 460, 26, COL565_PANEL, acc);
@@ -330,7 +330,7 @@ int main(void) {
                         if (gu_core_save_bmp_screenshot("ms0:/PICTURE/3DMARK_001.BMP") == 0) { snprintf(msg, sizeof(msg), "Saved to ms0:/PICTURE/3DMARK_001.BMP!"); flash = 3; }
                     }
 
-                    sceGuStart(GU_DIRECT, g_gu_list);
+                    sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
                     if (flash > 0) { sceGuClearColor(0xFFFFFFFFu); sceGuClear(GU_COLOR_BUFFER_BIT); flash--; }
                     else {
                         gu_core_draw_carbon_bg();
