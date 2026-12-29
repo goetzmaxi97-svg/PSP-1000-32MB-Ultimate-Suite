@@ -4,7 +4,6 @@
 #include <pspusb.h>
 #include <pspiofilemgr.h>
 #include <psppower.h>
-#include <kubridge.h>
 #include <string.h>
 
 PSP_MODULE_INFO("PSP_USB_DX_Receiver", 0, 1, 0);
@@ -15,10 +14,7 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 #define FRAME_BYTES (FRAME_W * FRAME_H * 2)
 
 typedef struct __attribute__((packed)) {
-    unsigned int magic;
-    unsigned int frame_id;
-    unsigned int payload_sz;
-    unsigned int flags;
+    unsigned int magic, frame_id, payload_sz, flags;
 } StreamFrameHdr;
 
 static unsigned short __attribute__((aligned(64))) rx_frame[FRAME_W * FRAME_H];
@@ -36,23 +32,14 @@ int main(void) {
     pspDebugScreenPrintf("===================================================\n");
     pspDebugScreenPrintf("  PSP-1001 USB DIRECTX DISPLAY BRIDGE (60 FPS)\n");
     pspDebugScreenPrintf("===================================================\n\n");
-    pspDebugScreenPrintf("Lade usbhostfs.prx & aktiviere USB-Kabelverbindung...\n");
-
-    SceUID mod = kuKernelLoadModule("ms0:/PSP/GAME/PSP_USB_DirectX_Stream/kloader.prx", 0, NULL);
-    pspDebugScreenPrintf("usbhostfs.prx Load-Status: 0x%08X\n", (unsigned int)mod);
-    if (mod >= 0) {
-        int status = 0;
-        int st_res = sceKernelStartModule(mod, 0, NULL, &status, NULL);
-        pspDebugScreenPrintf("usbhostfs.prx Start-Status: 0x%08X\n", (unsigned int)st_res);
-    }
+    pspDebugScreenPrintf("Aktiviere USBHostFSDriver (PID 0x1C9)...\n");
 
     sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0);
     sceUsbStart("USBHostFSDriver", 0, 0);
     sceUsbActivate(0x1C9);
 
-    pspDebugScreenPrintf("USB aktiv! Verbinde PSP per Mini-USB mit dem PC\n");
-    pspDebugScreenPrintf("und starte Start_USB_Streamer.bat auf Windows.\n");
-    pspDebugScreenPrintf("[START] Beenden\n");
+    pspDebugScreenPrintf("USB aktiv! Warte auf host0:/psp_frame.bin vom PC...\n");
+    pspDebugScreenPrintf("[HOME] oder [START] Beenden\n");
 
     unsigned int last_id = 0;
     int streaming = 0;
