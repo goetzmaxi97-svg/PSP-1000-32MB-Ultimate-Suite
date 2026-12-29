@@ -460,45 +460,73 @@ static void render_particles(int count) {
 
 void fs_demo_update(float dt) { g_time += dt; step_particles(dt); }
 void fs_demo_render(void) {
-    float cam_z = -0.3f - 0.8f * (0.5f - 0.5f * cosf(g_time * 0.08f));
-    setup_3d_camera(sinf(g_time * 0.52f) * 2.45f, 0.32f + sinf(g_time * 0.36f) * 0.65f, -1.1f + cosf(g_time * 0.52f) * 1.65f, -4.3f);
+    /* 1. Demo-Regie: Epischer Anflug durch die Schlucht + Orbit */
+    float fly = cosf(g_time * 0.14f);
+    setup_3d_camera(sinf(g_time * 0.35f) * 1.95f, 0.45f + fly * 0.45f, -0.4f - fly * 1.35f, -4.3f);
     setup_4_hardware_lights(g_time);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    draw_cave_hall(0); render_showdown(1.35f, sinf(g_time * 0.5f) * 0.4f); render_particles(1000);
+    draw_cave_hall(0);
+    /* Elementar-Boden-Auren unter beiden Kaempfern */
+    sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D);
+    sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0x555555u, 0x888888u);
+    draw_disc(-1.10f, -1.58f, -4.3f, 0.75f, 0xFF1866FFu, 0x001844AAu);
+    draw_disc( 1.10f, -1.58f, -4.3f, 0.75f, 0xFFFFEE99u, 0x00886622u);
+    sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING);
+    render_showdown(1.30f, sinf(g_time * 0.4f) * 0.3f);
+    render_particles(850);
     sceGuDisable(GU_LIGHTING);
 }
 
 void fs_gt1_update(float dt) { g_time += dt; step_particles(dt); }
 void fs_gt1_render(void) {
-    setup_3d_camera(cosf(g_time * 0.62f) * 2.25f, -0.10f + sinf(g_time * 0.44f) * 0.55f, -1.3f + sinf(g_time * 0.62f) * 1.50f, -4.3f);
+    /* 2. GT1-Regie: Tiefe, dynamische Bruecken-Perspektive ueber dem Lava-Strom */
+    setup_3d_camera(cosf(g_time * 0.65f) * 2.15f, -0.35f + sinf(g_time * 0.45f) * 0.35f, -1.1f + sinf(g_time * 0.65f) * 1.15f, -4.3f);
     setup_4_hardware_lights(g_time * 1.4f);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    draw_cave_hall(1); render_showdown(1.25f, g_time * 0.45f); render_particles(750);
+    draw_cave_hall(1); render_showdown(1.20f, g_time * 0.45f); render_particles(800);
     sceGuDisable(GU_LIGHTING);
 }
 
 void fs_gt2_update(float dt) { g_time += dt; step_particles(dt); }
 void fs_gt2_render(void) {
-    setup_3d_camera(cosf(g_time * 0.8f) * 0.95f, 0.35f, -0.6f, -4.3f);
+    /* 3. GT2-Regie: Dramatische Nahaufnahme (Close-Up) direkt am Klingen-Duell + Rauch-Bloom */
+    setup_3d_camera(sinf(g_time * 0.85f) * 1.35f, 0.25f + cosf(g_time * 0.55f) * 0.25f, -2.05f + sinf(g_time * 0.4f) * 0.45f, -4.3f);
     setup_4_hardware_lights(g_time * 1.8f);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    draw_cave_hall(0); render_showdown(1.20f, -g_time * 0.6f); render_particles(800);
+    draw_cave_hall(0); render_showdown(1.05f, -g_time * 0.55f); render_particles(950);
     gu_core_apply_bloom();
 }
 
 void fs_phys_update(float dt) { g_time += dt; step_bodies(64, dt); }
 void fs_phys_render(void) {
-    setup_3d_camera(0.0f, 0.2f, -0.4f, -3.8f);
+    /* 4. Physics-Regie: 6 Tempel-Statuen auf Sockeln, die nacheinander unter Blitzen zerbersten */
+    setup_3d_camera(sinf(g_time * 0.32f) * 1.45f, 0.35f, -0.35f, -4.6f);
     setup_4_hardware_lights(g_time);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    draw_cave_hall(0); sceGuDisable(GU_TEXTURE_2D);
-    if (g_bodies) {
-        for (int i = 0; i != 64; ++i) {
-            if (!g_bodies[i].active) continue;
-            sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-            ScePspFVector3 pos = { g_bodies[i].pos[0], g_bodies[i].pos[1], g_bodies[i].pos[2] };
-            sceGumTranslate(&pos); sceGumRotateXYZ((ScePspFVector3 *)&g_bodies[i].rot[0]);
-            draw_spike(0, 0, 0, 0,0,0, 0.08f, 0.14f, (i & 1) ? 0xFF2266FFu : 0xFFFFBB22u, 0xFFFFFFFFu);
+    draw_cave_hall(0);
+    sceGuDisable(GU_TEXTURE_2D);
+    float phase = fmodf(g_time * 0.35f, 7.0f);
+    for (int st = 0; st != 6; ++st) {
+        float sx = -2.25f + (float)st * 0.90f;
+        float sz = -4.6f - (float)(st & 1) * 0.85f;
+        /* Steinsockel bleibt immer stehen */
+        draw_poly(sx, -1.35f, sz, 0,0,0, 0.26f, 0.26f, 0.22f, 0.22f, 0.30f, 0xFF282834u, 0xFF48485Au);
+        if ((int)phase == st || (int)phase - st == 1 || (int)phase - st == 2 || (int)phase - st == 3 || (int)phase - st == 4 || (int)phase - st == 5 || (int)phase - st == 6) {
+            /* Statue ist bereits zerborsten -> gold-blaue Trueemmer-Wolke */
+            if (g_bodies) {
+                for (int k = 0; k != 10; ++k) {
+                    int bi = st * 10 + k;
+                    float fall = fmodf(g_time * 1.8f + (float)k * 0.21f, 1.4f);
+                    sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+                    ScePspFVector3 bp = { sx + g_bodies[bi].vel[0] * fall * 0.45f, 0.4f - fall * 1.35f, sz + g_bodies[bi].vel[2] * fall * 0.45f };
+                    sceGumTranslate(&bp); sceGumRotateXYZ((ScePspFVector3 *)&g_bodies[bi].rot[0]);
+                    draw_spike(0, 0, 0, 0,0,0, 0.06f, 0.13f, (k & 1) ? 0xFF2266FFu : 0xFFFFCC55u, 0xFFFFFFFFu);
+                }
+            }
+        } else {
+            /* Intakte Monolith-Statue auf dem Sockel */
+            draw_poly(sx, -0.55f, sz, 0, g_time * 0.2f + (float)st, 0, 0.18f, 0.14f, 0.22f, 0.16f, 0.50f, 0xFF556075u, 0xFF99AACC u);
+            draw_spike(sx, 0.15f, sz, 0, 0, 0, 0.16f, 0.38f, 0xFF8899BBu, 0xFFFFFFFFu);
         }
     }
     sceGuEnable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING);
@@ -506,19 +534,21 @@ void fs_phys_render(void) {
 
 void fs_comb_update(float dt) { g_time += dt; step_particles(dt); step_bodies(48, dt); }
 void fs_comb_render(void) {
-    float clash = 0.85f + 0.25f * sinf(g_time * 1.6f);
-    setup_3d_camera(sinf(g_time * 0.65f) * 0.85f, 0.28f, -0.5f, -4.3f);
+    /* 5. Combined-Regie: Weite Finale-Arena-Totale auf der Bogenbruecke + Statuen-Trueemmer + Bloom */
+    setup_3d_camera(sinf(g_time * 0.48f) * 2.35f, 0.42f + sinf(g_time * 0.3f) * 0.35f, -0.65f + cosf(g_time * 0.48f) * 1.15f, -4.3f);
     setup_4_hardware_lights(g_time * 1.5f);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    draw_cave_hall(1); render_showdown(clash, g_time * 0.5f); sceGuDisable(GU_TEXTURE_2D);
+    draw_cave_hall(1);
+    render_showdown(1.10f, g_time * 0.5f);
+    sceGuDisable(GU_TEXTURE_2D);
     if (g_bodies) {
-        for (int i = 0; i != 48; ++i) {
+        for (int i = 0; i != 36; ++i) {
             sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
             ScePspFVector3 pos = { g_bodies[i].pos[0], g_bodies[i].pos[1], g_bodies[i].pos[2] };
             sceGumTranslate(&pos);
-            draw_spike(0, 0, 0, 0,0,0, 0.07f, 0.12f, (i & 1) ? 0xFF2266FFu : 0xFFFFDD66u, 0xFFFFFFFFu);
+            draw_spike(0, 0, 0, 0,0,0, 0.06f, 0.11f, (i & 1) ? 0xFF2266FFu : 0xFFFFDD66u, 0xFFFFFFFFu);
         }
     }
-    sceGuEnable(GU_TEXTURE_2D); render_particles(750);
+    sceGuEnable(GU_TEXTURE_2D); render_particles(850);
     gu_core_apply_bloom();
 }
