@@ -29,7 +29,7 @@ PSP_HEAP_SIZE_KB(12288);
 typedef struct __attribute__((packed)) {
     int suite, total_score, gfx_score, cpu_score, comb_score, cpu_mhz, valid;
     char console[20];
-    char timestamp[16];
+    char timestamp[24];
 } ScoreEntry;
 
 static float g_frametimes[MAX_LOG_FRAMES];
@@ -62,7 +62,8 @@ static void draw_live_overlay(float cur_fps, int pct, unsigned short accent) {
     int start = (g_ft_count > 160) ? (g_ft_count - 160) : 0;
     for (int i = start; i < g_ft_count; ++i) {
         int h = (int)(g_frametimes[i] * 0.75f);
-        if (h < 1) h = 1; if (h > 32) h = 32;
+        if (h < 1) h = 1;
+        if (h > 32) h = 32;
         gu_core_draw_rect(14 + (i - start), 56 - h, 1, h, (g_frametimes[i] > 33.3f) ? COL565_YELLOW : accent);
     }
 }
@@ -203,7 +204,8 @@ static int export_result_csv(const ScoreEntry *sc, float avg_fps, float l1, floa
 static void draw_bar_row(int y, const char *label, int score, int max_ref, unsigned short col) {
     gu_core_draw_text(22, y + 2, COL565_WHITE, 1, label);
     int w = (max_ref > 0) ? ((score * 210) / max_ref) : 10;
-    if (w < 4) w = 4; if (w > 210) w = 210;
+    if (w < 4) w = 4;
+    if (w > 210) w = 210;
     gu_core_draw_rect(192, y + 1, w, 9, col);
     char sbuf[16]; snprintf(sbuf, sizeof(sbuf), "%d", score);
     gu_core_draw_text(408, y + 2, col, 1, sbuf);
@@ -287,7 +289,9 @@ int main(void) {
                     float fmin = 999.0f, fmax = 0.0f, fsum = 0.0f;
                     for (int lp = 0; lp < 20 && !g_aborted; ++lp) {
                         float lf = (show_stage_title_card("3DMARK FIRE STRIKE", "GRAPHICS TEST 1", "Spiked Arch Bridge | Flowing Magma | Geometry", acc), run_benchmark_pass(fs_gt1_update, fs_gt1_render, 15.0f, acc, 1));
-                        if (lf < fmin) fmin = lf; if (lf > fmax) fmax = lf; fsum += lf;
+                        if (lf < fmin) fmin = lf;
+                        if (lf > fmax) fmax = lf;
+                        fsum += lf;
                     }
                     float favg = fsum / 20.0f;
                     stability_pct = (favg > 0.1f) ? ((1.0f - ((fmax - fmin) / favg)) * 100.0f) : 0.0f;
@@ -316,7 +320,9 @@ int main(void) {
                     float fmin = 999.0f, fmax = 0.0f, fsum = 0.0f;
                     for (int lp = 0; lp < 20 && !g_aborted; ++lp) {
                         float lf = (show_stage_title_card("3DMARK TIME SPY", "GRAPHICS TEST 1", "Starship Holoprojector | Mirror Floor | Mech", acc), run_benchmark_pass(ts_gt1_update, ts_gt1_render, 15.0f, acc, 1));
-                        if (lf < fmin) fmin = lf; if (lf > fmax) fmax = lf; fsum += lf;
+                        if (lf < fmin) fmin = lf;
+                        if (lf > fmax) fmax = lf;
+                        fsum += lf;
                     }
                     float favg = fsum / 20.0f;
                     stability_pct = (favg > 0.1f) ? ((1.0f - ((fmax - fmin) / favg)) * 100.0f) : 0.0f;
@@ -423,7 +429,8 @@ int main(void) {
                                 for (int k = 0; k < pts; ++k) {
                                     int idx = (k * g_ft_count) / pts;
                                     int py = 238 - (int)(g_frametimes[idx] * 0.7f);
-                                    if (py < 190) py = 190; if (py > 238) py = 238;
+                                    if (py < 190) py = 190;
+                                    if (py > 238) py = 238;
                                     pv[k] = (PlotVtx){ 0, 0, acc, (short)(18 + k * 2), (short)py, 0 };
                                 }
                                 sceGuDrawArray(GU_LINE_STRIP, GU_TEXTURE_16BIT | GU_COLOR_5650 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, pts, 0, pv);

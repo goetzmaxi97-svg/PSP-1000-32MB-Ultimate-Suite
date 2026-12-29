@@ -29,6 +29,7 @@ typedef struct {
 static VfpuParticle *g_particles = NULL;
 static RigidBody *g_bodies = NULL;
 static float g_time = 0.0f;
+static float g_cam_x = 0.0f, g_cam_y = 1.25f, g_cam_z = 0.0f;
 static unsigned int g_seed = 1337u;
 
 static inline float fs_randf(void) {
@@ -203,8 +204,8 @@ static void draw_ice_assassin(float t, float guard) {
     draw_limb16( 0.20f, 1.47f, 0.26f, -1.15f,-0.32f,  0.32f, 0.035f, 0.035f, 0.042f, 0.042f, 0.160f, suit_blk, chr_mid);
 
     sceGuDisable(GU_TEXTURE_2D);
-    draw_katana(-0.34f, 1.57f + pulse, 0.31f,  0.04f, -0.12f, -1.42f - guard * 0.4f, 1.28f, 0.015f, blade_bl, 0xFFFFFFFFu, 0xFFFFFFFFu);
-    draw_katana( 0.34f, 1.49f - pulse, 0.28f, -0.04f,  0.12f,  1.45f + guard * 0.4f, 1.28f, -0.015f, blade_bl, 0xFFFFFFFFu, 0xFFFFFFFFu);
+    draw_katana(-0.28f, 1.48f + pulse, 0.30f, -0.22f, -0.15f, -0.58f - guard * 0.3f, 1.28f, 0.015f, blade_bl, 0xFFFFFFFFu, 0xFFFFFFFFu);
+    draw_katana( 0.28f, 1.42f - pulse, 0.28f, -0.18f,  0.15f,  0.62f + guard * 0.3f, 1.28f, -0.015f, blade_bl, 0xFFFFFFFFu, 0xFFFFFFFFu);
 }
 
 void fs_scenes_init(void) {
@@ -362,6 +363,7 @@ static void setup_3d_camera(float cam_x, float cam_y, float cam_z, float look_x,
     sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
     FsKeyframe shk; sample_fight_kf(g_time * 0.42f, &shk);
     float imp = (shk.clash > 0.70f) ? (sinf(g_time * 90.0f) * 0.06f * shk.clash) : 0.0f;
+    g_cam_x = cam_x; g_cam_y = cam_y; g_cam_z = cam_z;
     ScePspFVector3 eye = { cam_x + imp, cam_y + imp * 0.6f, cam_z }, center = { look_x, look_y, look_z }, up = { 0.0f, 1.0f, 0.0f };
     sceGumLookAt(&eye, &center, &up);
 }
@@ -554,9 +556,11 @@ static void render_particles(int count) {
         if (sp) {
             int n = 0;
             for (int i = 0; i != count; ++i) {
-                float z = -g_particles[i].z;
-                int sx = 240 + (int)((g_particles[i].x * 230.0f) / z);
-                int sy = 136 - (int)((g_particles[i].y * 230.0f) / z);
+                float pz = g_particles[i].z - fmodf(g_cam_z, 40.0f);
+                float z = g_cam_z - pz;
+                if (z < 0.8f || z > 45.0f) continue;
+                int sx = 240 + (int)(((g_particles[i].x - g_cam_x) * 240.0f) / z);
+                int sy = 136 - (int)(((g_particles[i].y - g_cam_y) * 240.0f) / z);
                 if ((sx & ~511) != 0 || (sy & ~255) != 0) continue;
                 sp[n++] = (FsSprite2D){ 0, 0, g_particles[i].color, (short)sx, (short)sy, 0 };
                 sp[n++] = (FsSprite2D){ 0, 0, g_particles[i].color, (short)(sx + 2), (short)(sy + 2), 0 };

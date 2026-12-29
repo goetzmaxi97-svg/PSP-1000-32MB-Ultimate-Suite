@@ -22,6 +22,7 @@ static int audio_thread(SceSize args, void *argp) {
     int buf_idx = 0;
     const unsigned int bass_fs[8] = { 110, 110, 131, 147, 110, 110, 165, 147 };
     const unsigned int bass_ts[8] = { 98,  110, 131, 147, 165, 147, 131, 110 };
+    const unsigned int bass_pr[8] = { 82,  98,  123, 147, 165, 147, 123, 98  };
 
     while (g_running) {
         short (*out)[2] = g_buf[buf_idx];
@@ -31,7 +32,7 @@ static int audio_thread(SceSize args, void *argp) {
                 continue;
             }
             unsigned int step = (phase / 5512u) & 7u;
-            unsigned int bfreq = (g_suite == 0) ? bass_fs[step] : bass_ts[step];
+            unsigned int bfreq = (g_suite == 0) ? bass_fs[step] : ((g_suite == 1) ? bass_ts[step] : bass_pr[step]);
             int bass = (int)(((phase * bfreq) / 44100u) & 1u) ? 2600 : -2600;
             unsigned int afreq = bfreq * ((step & 1u) ? 3u : 4u);
             int arp = (int)(((phase * afreq) / 44100u) & 1u) ? 1400 : -1400;
