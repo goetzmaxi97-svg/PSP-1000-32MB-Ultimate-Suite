@@ -1,9 +1,9 @@
 #include <pspkernel.h>
 #include <pspdisplay.h>
 #include <pspctrl.h>
-#include <pspusb.h>
 #include <pspiofilemgr.h>
 #include <psppower.h>
+#include <kubridge.h>
 #include <string.h>
 
 PSP_MODULE_INFO("PSP_USB_DX_Receiver", 0, 1, 0);
@@ -30,13 +30,18 @@ int main(void) {
 
     pspDebugScreenInit();
     pspDebugScreenPrintf("===================================================\n");
-    pspDebugScreenPrintf("  PSP-1001 USB DIRECTX DISPLAY BRIDGE (v10 Live)\n");
+    pspDebugScreenPrintf("  PSP-1001 USB DIRECTX DISPLAY BRIDGE (v12 Auto)\n");
     pspDebugScreenPrintf("===================================================\n\n");
 
-    sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0);
-    sceUsbActivate(0x1C9);
+    SceUID kmod = kuKernelLoadModule("ms0:/PSP/GAME/PSP_USB_DirectX_Stream/usb_kload.prx", 0, NULL);
+    pspDebugScreenPrintf("Kernel-USB-Bridge Status: 0x%08X\n", (unsigned int)kmod);
+    if (kmod >= 0) {
+        int st = 0;
+        sceKernelStartModule(kmod, 0, NULL, &st, NULL);
+    }
+    sceKernelDelayThread(500000);
 
-    pspDebugScreenPrintf("USB aktiv (PID 0x1C9)! Starte Start_USB_Streamer.bat...\n");
+    pspDebugScreenPrintf("Starte jetzt Start_USB_Streamer.bat auf Windows!\n");
     pspDebugScreenPrintf("[START] Beenden\n");
 
     unsigned int last_id = 0, rx_cnt = 0;
@@ -98,14 +103,12 @@ int main(void) {
         } else {
             if (!streaming) {
                 pspDebugScreenSetXY(0, 8);
-                pspDebugScreenPrintf("Warte auf USB-Frames (Empfangen: %u)...   ", rx_cnt);
+                pspDebugScreenPrintf("Status: sceIoOpen=0x%08X | Empfangen: %u Frames   ", (unsigned int)fd, rx_cnt);
                 sceKernelDelayThread(100000);
             }
         }
     }
 
-    sceUsbDeactivate(0x1C9);
-    sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0);
     sceKernelExitGame();
     return 0;
 }
