@@ -97,81 +97,138 @@ static void draw_ribbon(float cx, float cy, float cz, float ry, float rx, float 
     sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING);
 }
 
+/* Hierarchischer Gliedmassen-Helfer: Dreht exakt um das Gelenk (0,0,0) und verschiebt den Pivot ans Ende! */
+static void bone_seg(float rx, float ry, float rz, float r_top, float r_bot, float len,
+                     unsigned int c_top, unsigned int c_bot) {
+    if (rz != 0.0f) sceGumRotateZ(rz);
+    if (ry != 0.0f) sceGumRotateY(ry);
+    if (rx != 0.0f) sceGumRotateX(rx);
+    draw_part(0.0f, -len * 0.5f, 0.0f, 0,0,0, r_bot, r_bot, r_top, r_top, len * 0.5f, c_bot, c_top);
+    ScePspFVector3 end_p = { 0.0f, -len, 0.0f };
+    sceGumTranslate(&end_p);
+}
+
 static void draw_fire_colossus(float swing, float stride, float crouch) {
     unsigned int obs = 0xFF14101Au, rock = 0xFF3E283Au, lava = 0xFF1866FFu, gold = 0xFF88F6FFu;
     assets_bind_lava_veins();
 
-    float hip_y = 1.00f - crouch * 0.25f;
-    draw_part(0.0f, hip_y, 0.0f, 0,0,0, 0.23f, 0.17f, 0.21f, 0.16f, 0.12f, obs, rock);
-    draw_part(-0.19f, hip_y - 0.24f,  0.12f + stride * 0.22f, -0.30f - crouch * 0.5f - stride * 0.35f, 0, 0.08f, 0.095f, 0.105f, 0.135f, 0.145f, 0.25f, rock, obs);
-    draw_part(-0.22f, 0.28f,  0.12f + stride * 0.18f,  0.24f + crouch * 0.4f, 0, 0.04f, 0.075f, 0.085f, 0.105f, 0.115f, 0.26f, obs, rock);
-    draw_part(-0.22f, 0.04f,  0.16f + stride * 0.18f,  0,0,0, 0.095f, 0.16f, 0.075f, 0.13f, 0.04f, obs, lava);
+    float hip_y = 0.98f - crouch * 0.24f;
+    sceGumPushMatrix();
+    ScePspFVector3 hip = { 0.0f, hip_y, 0.0f };
+    sceGumTranslate(&hip);
+    sceGumRotateY(swing * 0.38f); /* Echte Hueft- & Oberkoerper-Rotation beim Schlag! */
 
-    draw_part( 0.19f, hip_y - 0.24f, -0.12f - stride * 0.22f,  0.25f - crouch * 0.5f + stride * 0.35f, 0,-0.08f, 0.095f, 0.105f, 0.135f, 0.145f, 0.25f, rock, obs);
-    draw_part( 0.23f, 0.28f, -0.18f - stride * 0.18f, -0.22f + crouch * 0.4f, 0,-0.04f, 0.075f, 0.085f, 0.105f, 0.115f, 0.26f, obs, rock);
-    draw_part( 0.24f, 0.04f, -0.14f - stride * 0.18f,  0,0,0, 0.095f, 0.16f, 0.075f, 0.13f, 0.04f, obs, lava);
-
-    float tor_y = hip_y + 0.22f;
-    draw_part(0.0f, tor_y, 0.02f, 0.10f + crouch * 0.2f, 0, 0, 0.19f, 0.14f, 0.18f, 0.13f, 0.17f, obs, rock);
-    draw_part(0.0f, tor_y + 0.30f, 0.04f, 0.14f + crouch * 0.2f, 0, 0, 0.18f, 0.13f, 0.27f, 0.20f, 0.22f, rock, obs);
+    /* Becken & V-Torso */
+    draw_part(0.0f, 0.0f, 0.0f, 0,0,0, 0.21f, 0.16f, 0.19f, 0.15f, 0.10f, obs, rock);
+    sceGumPushMatrix();
+    sceGumRotateX(0.16f + crouch * 0.22f); /* Athletisch nach vorn gebeugter Oberkoerper */
+    draw_part(0.0f, 0.22f, 0.0f, 0,0,0, 0.18f, 0.13f, 0.17f, 0.12f, 0.15f, obs, rock);
+    draw_part(0.0f, 0.50f, 0.0f, 0,0,0, 0.17f, 0.12f, 0.27f, 0.19f, 0.20f, rock, obs);
     sceGuDisable(GU_TEXTURE_2D);
-    draw_part(-0.08f, tor_y + 0.30f, 0.22f, 0.14f, 0,  0.18f, 0.022f, 0.022f, 0.032f, 0.022f, 0.20f, lava, gold);
-    draw_part( 0.08f, tor_y + 0.30f, 0.22f, 0.14f, 0, -0.18f, 0.022f, 0.022f, 0.032f, 0.022f, 0.20f, lava, gold);
-    draw_part( 0.00f, tor_y + 0.28f,-0.17f,-0.14f, 0,  0.00f, 0.028f, 0.022f, 0.042f, 0.022f, 0.21f, lava, gold);
+    draw_part(-0.08f, 0.50f, 0.18f, 0, 0,  0.18f, 0.022f, 0.022f, 0.032f, 0.022f, 0.18f, lava, gold);
+    draw_part( 0.08f, 0.50f, 0.18f, 0, 0, -0.18f, 0.022f, 0.022f, 0.032f, 0.022f, 0.18f, lava, gold);
+    draw_part(-0.34f, 0.66f, 0.00f, 0, 0,  0.52f, 0.14f, 0.17f, 0.03f, 0.05f, 0.14f, obs, gold);
+    draw_part( 0.34f, 0.66f, 0.00f, 0, 0, -0.52f, 0.14f, 0.17f, 0.03f, 0.05f, 0.14f, obs, gold);
+    /* Kopf & Obsidian-Hoerner */
+    draw_part( 0.00f, 0.80f, 0.04f, -0.10f, -swing * 0.25f, 0, 0.10f, 0.11f, 0.09f, 0.10f, 0.11f, lava, gold);
+    draw_part(-0.09f, 0.92f, 0.03f, -0.15f, 0,  0.34f, 0.036f, 0.036f, 0.004f, 0.004f, 0.11f, obs, lava);
+    draw_part( 0.09f, 0.92f, 0.03f, -0.15f, 0, -0.34f, 0.036f, 0.036f, 0.004f, 0.004f, 0.11f, obs, lava);
 
-    /* Stachel-Schulterpanzer & Vulkan-Helm mit 2 Obsidian-Hoernern */
-    draw_part(-0.35f, tor_y + 0.46f, 0.02f, 0, 0,  0.52f, 0.14f, 0.17f, 0.03f, 0.05f, 0.15f, obs, gold);
-    draw_part( 0.35f, tor_y + 0.46f, 0.02f, 0, 0, -0.52f, 0.14f, 0.17f, 0.03f, 0.05f, 0.15f, obs, gold);
-    draw_part( 0.00f, tor_y + 0.60f, 0.06f, 0.08f, 0, 0, 0.105f, 0.115f, 0.095f, 0.105f, 0.11f, lava, gold);
-    draw_part(-0.09f, tor_y + 0.72f, 0.05f, -0.15f, 0,  0.34f, 0.038f, 0.038f, 0.004f, 0.004f, 0.12f, obs, lava);
-    draw_part( 0.09f, tor_y + 0.72f, 0.05f, -0.15f, 0, -0.34f, 0.038f, 0.038f, 0.004f, 0.004f, 0.12f, obs, lava);
+    /* Linker Arm -> Ellbogen -> Flammenklinge (100 % verbunden!) */
+    sceGumPushMatrix();
+    ScePspFVector3 sh_l = { -0.30f, 0.58f, 0.0f };
+    sceGumTranslate(&sh_l);
+    bone_seg(-0.65f + swing * 1.15f, 0.25f, 0.28f, 0.085f, 0.068f, 0.32f, obs, rock);
+    bone_seg(-0.75f + swing * 0.65f, 0.0f, -0.15f, 0.070f, 0.058f, 0.30f, rock, gold);
+    draw_blade_3d(0.0f, 0.0f, 0.0f, 1.35f, 0.0f, 0.0f, 0.98f, 0.078f, obs, lava, gold);
+    sceGumPopMatrix();
 
-    /* Brennende Faeuste & Zwillings-Flammenklingen */
-    draw_part(-0.35f, tor_y + 0.28f, 0.07f, -0.40f + swing * 0.75f, 0, 0.34f, 0.065f, 0.065f, 0.085f, 0.085f, 0.17f, rock, obs);
-    draw_part(-0.43f, tor_y + 0.08f, 0.20f, -0.90f + swing * 0.95f, 0, 0.18f, 0.060f, 0.060f, 0.072f, 0.072f, 0.16f, rock, gold);
-    draw_blade_3d(-0.47f, tor_y + 0.02f, 0.32f, 0.32f + swing * 1.15f, -0.22f, 0.48f, 0.98f, 0.078f, obs, lava, gold);
+    /* Rechter Arm -> Ellbogen -> Flammenklinge (100 % verbunden!) */
+    sceGumPushMatrix();
+    ScePspFVector3 sh_r = { 0.30f, 0.58f, 0.0f };
+    sceGumTranslate(&sh_r);
+    bone_seg(-0.65f - swing * 1.15f, -0.25f, -0.28f, 0.085f, 0.068f, 0.32f, obs, rock);
+    bone_seg(-0.75f - swing * 0.65f, 0.0f,  0.15f, 0.070f, 0.058f, 0.30f, rock, gold);
+    draw_blade_3d(0.0f, 0.0f, 0.0f, 1.35f, 0.0f, 0.0f, 0.98f, 0.078f, obs, lava, gold);
+    sceGumPopMatrix();
+    sceGumPopMatrix();
 
-    draw_part( 0.35f, tor_y + 0.28f, 0.07f, -0.50f - swing * 0.75f, 0,-0.34f, 0.065f, 0.065f, 0.085f, 0.085f, 0.17f, rock, obs);
-    draw_part( 0.43f, tor_y + 0.08f, 0.22f, -1.00f - swing * 0.95f, 0,-0.18f, 0.060f, 0.060f, 0.072f, 0.072f, 0.16f, rock, gold);
-    draw_blade_3d( 0.47f, tor_y + 0.03f, 0.34f, 0.22f - swing * 1.15f,  0.22f,-0.48f, 0.98f, 0.078f, obs, lava, gold);
+    /* Linkes & rechtes Bein -> Knie -> Stiefel (100 % verbunden!) */
+    sceGumPushMatrix();
+    ScePspFVector3 hl = { -0.17f, 0.0f, 0.0f }; sceGumTranslate(&hl);
+    bone_seg(-0.35f - crouch * 0.6f - stride * 0.45f, 0, 0.08f, 0.13f, 0.095f, 0.48f, obs, rock);
+    bone_seg( 0.55f + crouch * 0.9f + stride * 0.35f, 0,-0.06f, 0.10f, 0.075f, 0.46f, rock, obs);
+    draw_part(0.0f, -0.03f, 0.06f, 0,0,0, 0.09f, 0.15f, 0.07f, 0.12f, 0.04f, obs, lava);
+    sceGumPopMatrix();
+
+    sceGumPushMatrix();
+    ScePspFVector3 hr = { 0.17f, 0.0f, 0.0f }; sceGumTranslate(&hr);
+    bone_seg(-0.15f - crouch * 0.6f + stride * 0.45f, 0,-0.08f, 0.13f, 0.095f, 0.48f, obs, rock);
+    bone_seg( 0.45f + crouch * 0.9f - stride * 0.35f, 0, 0.06f, 0.10f, 0.075f, 0.46f, rock, obs);
+    draw_part(0.0f, -0.03f, 0.06f, 0,0,0, 0.09f, 0.15f, 0.07f, 0.12f, 0.04f, obs, lava);
+    sceGumPopMatrix();
+
+    sceGumPopMatrix();
 }
 
-static void draw_ice_assassin_1to1(float t, float swing, float stride, float crouch) {
+static void draw_ice_assassin_1to1(float t, float swing, float stride, float crouch, float tuck) {
     unsigned int suit = 0xFF1E1814u, arm = 0xFF9C9088u, hi = 0xFFF6ECE4u, wht = 0xFFFFFFFFu, ice = 0xFFFFEE55u;
     sceGuDisable(GU_TEXTURE_2D);
 
-    float hip_y = 1.04f - crouch * 0.32f;
-    draw_part(0.0f, hip_y, 0.0f, 0,0,0, 0.15f, 0.11f, 0.14f, 0.10f, 0.10f, suit, arm);
-    draw_part(-0.16f, hip_y - 0.25f,  0.12f - stride * 0.22f, -0.28f - crouch * 0.65f + stride * 0.38f, 0,  0.16f, 0.064f, 0.068f, 0.084f, 0.088f, 0.26f, arm, hi);
-    draw_part(-0.22f, 0.27f,  0.08f - stride * 0.16f,  0.22f + crouch * 0.55f, 0,  0.05f, 0.046f, 0.050f, 0.062f, 0.066f, 0.26f, suit, arm);
-    draw_part(-0.23f, 0.03f,  0.11f - stride * 0.16f,  0,0,0, 0.058f, 0.115f, 0.052f, 0.095f, 0.03f, suit, ice);
+    float hip_y = 1.02f - crouch * 0.32f;
+    sceGumPushMatrix();
+    ScePspFVector3 hip = { 0.0f, hip_y, 0.0f };
+    sceGumTranslate(&hip);
+    sceGumRotateY(-swing * 0.42f);
 
-    draw_part( 0.16f, hip_y - 0.25f, -0.12f + stride * 0.22f,  0.24f - crouch * 0.65f - stride * 0.38f, 0, -0.16f, 0.064f, 0.068f, 0.084f, 0.088f, 0.26f, arm, hi);
-    draw_part( 0.22f, 0.27f, -0.06f + stride * 0.16f, -0.20f + crouch * 0.55f, 0, -0.05f, 0.046f, 0.050f, 0.062f, 0.066f, 0.26f, suit, arm);
-    draw_part( 0.23f, 0.03f, -0.03f + stride * 0.16f,  0,0,0, 0.058f, 0.115f, 0.052f, 0.095f, 0.03f, suit, ice);
+    draw_part(0.0f, 0.0f, 0.0f, 0,0,0, 0.15f, 0.11f, 0.14f, 0.10f, 0.09f, suit, arm);
+    sceGumPushMatrix();
+    sceGumRotateX(0.18f + crouch * 0.28f + tuck * 0.45f);
+    draw_part(0.0f, 0.19f, 0.0f, 0,0,0, 0.145f, 0.09f, 0.14f, 0.085f, 0.14f, suit, arm);
+    draw_part(0.0f, 0.45f, 0.0f, 0,0,0, 0.14f, 0.085f, 0.205f, 0.13f, 0.18f, arm, hi);
+    draw_part(-0.06f, 0.45f, 0.13f, 0, 0,  0.20f, 0.018f, 0.014f, 0.026f, 0.014f, 0.17f, wht, wht);
+    draw_part( 0.06f, 0.45f, 0.13f, 0, 0, -0.20f, 0.018f, 0.014f, 0.026f, 0.014f, 0.17f, wht, wht);
+    draw_part(-0.24f, 0.66f, 0.00f, 0, 0,  0.68f, 0.050f, 0.050f, 0.004f, 0.004f, 0.15f, ice, wht);
+    draw_part( 0.24f, 0.68f, 0.00f, 0, 0, -0.62f, 0.050f, 0.050f, 0.004f, 0.004f, 0.17f, ice, wht);
+    draw_part( 0.00f, 0.76f, 0.03f, -0.10f, swing * 0.30f, 0, 0.095f, 0.105f, 0.080f, 0.090f, 0.11f, arm, hi);
+    draw_part( 0.00f, 0.79f, 0.13f, -0.10f, swing * 0.30f, 0, 0.088f, 0.020f, 0.092f, 0.020f, 0.028f, ice, wht);
+    /* 2-teiliger flatternder Ninja-Schal */
+    draw_part(-0.05f, 0.54f, -0.26f, 1.25f + sinf(t * 6.0f) * 0.25f, sinf(t * 4.0f) * 0.35f, 0.15f, 0.048f, 0.012f, 0.072f, 0.012f, 0.42f, hi, wht);
+    draw_part( 0.04f, 0.52f, -0.30f, 1.32f + cosf(t * 5.5f) * 0.28f,-sinf(t * 3.6f) * 0.32f,-0.12f, 0.040f, 0.010f, 0.062f, 0.010f, 0.46f, ice, wht);
 
-    float tor_y = hip_y + 0.17f;
-    draw_part(0.0f, tor_y, 0.01f, 0.08f + crouch * 0.25f, 0, 0, 0.15f, 0.095f, 0.145f, 0.09f, 0.16f, suit, arm);
-    draw_part(0.0f, tor_y + 0.27f, 0.02f, 0.10f + crouch * 0.25f, 0, 0, 0.145f, 0.09f, 0.205f, 0.13f, 0.19f, arm, hi);
-    draw_part(-0.06f, tor_y + 0.27f, 0.15f, 0.10f, 0,  0.20f, 0.018f, 0.014f, 0.026f, 0.014f, 0.18f, wht, wht);
-    draw_part( 0.06f, tor_y + 0.27f, 0.15f, 0.10f, 0, -0.20f, 0.018f, 0.014f, 0.026f, 0.014f, 0.18f, wht, wht);
+    /* Linker Arm -> Ellbogen -> Eiskatana */
+    sceGumPushMatrix();
+    ScePspFVector3 sh_l = { -0.23f, 0.56f, 0.0f }; sceGumTranslate(&sh_l);
+    bone_seg(-0.70f - swing * 1.15f, 0.20f, 0.26f, 0.056f, 0.044f, 0.31f, hi, arm);
+    bone_seg(-0.80f - swing * 0.65f, 0.0f, -0.15f, 0.046f, 0.038f, 0.29f, arm, suit);
+    draw_blade_3d(0.0f, 0.0f, 0.0f, 1.38f, 0.0f, 0.0f, 1.06f, 0.050f, suit, ice, wht);
+    sceGumPopMatrix();
 
-    /* Kristall-Schultern + Kapuzenhelm mit Cyan-Visier + 2-teiliger flatternder Schal */
-    draw_part(-0.24f, tor_y + 0.50f, 0.01f, 0, 0,  0.68f, 0.050f, 0.050f, 0.004f, 0.004f, 0.16f, ice, wht);
-    draw_part( 0.24f, tor_y + 0.52f, 0.01f, 0, 0, -0.62f, 0.050f, 0.050f, 0.004f, 0.004f, 0.18f, ice, wht);
-    draw_part( 0.00f, tor_y + 0.60f, 0.04f, 0.04f, 0, 0, 0.095f, 0.105f, 0.080f, 0.090f, 0.11f, arm, hi);
-    draw_part( 0.00f, tor_y + 0.63f, 0.14f, 0.04f, 0, 0, 0.088f, 0.020f, 0.092f, 0.020f, 0.030f, ice, wht);
-    draw_part(-0.05f, tor_y + 0.35f, -0.28f, 1.22f + sinf(t * 5.2f) * 0.22f, sinf(t * 3.5f) * 0.30f, 0.15f, 0.050f, 0.012f, 0.075f, 0.012f, 0.42f, hi, wht);
-    draw_part( 0.04f, tor_y + 0.33f, -0.32f, 1.30f + cosf(t * 4.8f) * 0.25f,-sinf(t * 3.1f) * 0.28f,-0.12f, 0.040f, 0.010f, 0.065f, 0.010f, 0.46f, ice, wht);
+    /* Rechter Arm -> Ellbogen -> Eiskatana */
+    sceGumPushMatrix();
+    ScePspFVector3 sh_r = { 0.23f, 0.56f, 0.0f }; sceGumTranslate(&sh_r);
+    bone_seg(-0.70f + swing * 1.15f, -0.20f, -0.26f, 0.056f, 0.044f, 0.31f, hi, arm);
+    bone_seg(-0.80f + swing * 0.65f, 0.0f,  0.15f, 0.046f, 0.038f, 0.29f, arm, suit);
+    draw_blade_3d(0.0f, 0.0f, 0.0f, 1.38f, 0.0f, 0.0f, 1.06f, 0.050f, suit, ice, wht);
+    sceGumPopMatrix();
+    sceGumPopMatrix();
 
-    /* Arme + Zwillings-Eiskatanas */
-    draw_part(-0.26f, tor_y + 0.29f, 0.08f, -0.45f - swing * 0.75f, 0,  0.34f, 0.044f, 0.044f, 0.056f, 0.056f, 0.165f, arm, hi);
-    draw_part(-0.29f, tor_y + 0.13f, 0.22f, -0.95f - swing * 0.95f, 0, -0.18f, 0.038f, 0.038f, 0.046f, 0.046f, 0.160f, suit, arm);
-    draw_blade_3d(-0.30f, tor_y + 0.07f, 0.32f, 0.30f - swing * 1.15f,  0.18f, -0.40f, 1.06f, 0.050f, suit, ice, wht);
+    /* Linkes & rechtes Bein (beim Salto kompakt angezogen!) */
+    sceGumPushMatrix();
+    ScePspFVector3 hl = { -0.15f, 0.0f, 0.0f }; sceGumTranslate(&hl);
+    bone_seg(-0.38f - crouch * 0.7f - tuck * 1.25f - stride * 0.45f, 0, 0.06f, 0.084f, 0.064f, 0.49f, hi, arm);
+    bone_seg( 0.62f + crouch * 1.1f + tuck * 1.65f + stride * 0.35f, 0,-0.04f, 0.066f, 0.048f, 0.48f, arm, suit);
+    draw_part(0.0f, -0.02f, 0.05f, 0,0,0, 0.058f, 0.115f, 0.052f, 0.095f, 0.03f, suit, ice);
+    sceGumPopMatrix();
 
-    draw_part( 0.26f, tor_y + 0.29f, 0.08f, -0.45f + swing * 0.75f, 0, -0.34f, 0.044f, 0.044f, 0.056f, 0.056f, 0.165f, arm, hi);
-    draw_part( 0.29f, tor_y + 0.13f, 0.22f, -0.95f + swing * 0.95f, 0,  0.18f, 0.038f, 0.038f, 0.046f, 0.046f, 0.160f, suit, arm);
-    draw_blade_3d( 0.30f, tor_y + 0.07f, 0.32f, 0.30f + swing * 1.15f, -0.18f,  0.40f, 1.06f, 0.050f, suit, ice, wht);
+    sceGumPushMatrix();
+    ScePspFVector3 hr = { 0.15f, 0.0f, 0.0f }; sceGumTranslate(&hr);
+    bone_seg(-0.18f - crouch * 0.7f - tuck * 1.10f + stride * 0.45f, 0,-0.06f, 0.084f, 0.064f, 0.49f, hi, arm);
+    bone_seg( 0.52f + crouch * 1.1f + tuck * 1.50f - stride * 0.35f, 0, 0.04f, 0.066f, 0.048f, 0.48f, arm, suit);
+    draw_part(0.0f, -0.02f, 0.05f, 0,0,0, 0.058f, 0.115f, 0.052f, 0.095f, 0.03f, suit, ice);
+    sceGumPopMatrix();
+
+    sceGumPopMatrix();
 }
 
 void fs_scenes_init(void) {
@@ -310,7 +367,8 @@ static void render_duel_1to1(void) {
     ScePspFVector3 pi = { ix, salto * 1.20f, iz };
     sceGumTranslate(&pi); sceGumRotateY(-1.57f - orbit);
     if (salto > 0.01f) sceGumRotateX(salto * 6.2831853f);
-    draw_ice_assassin_1to1(g_time, -swing, -cosf(phase), crouch);
+    float tuck = (salto > 0.05f) ? sinf(salto * 3.14159f) : 0.0f;
+    draw_ice_assassin_1to1(g_time, -swing, -cosf(phase), crouch, tuck);
 
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     draw_ribbon(fx, 0.03f, fz, 0, 1.57f, 0.0f, 0.95f, 0.0f, 6.2831853f, 0x441866FFu, 0x00000000u);

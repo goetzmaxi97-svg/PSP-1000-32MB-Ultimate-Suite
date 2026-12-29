@@ -445,7 +445,7 @@ int main(void) {
                                 sceGuDisable(GU_TEXTURE_2D);
                                 for (int k = 0; k < pts; ++k) {
                                     int idx = (k * g_ft_count) / pts;
-                                    int py = 238 - (int)(g_frametimes[idx] * 0.7f);
+                                    int py = 236 - (int)(g_frametimes[idx] * 4.2f);
                                     if (py < 190) py = 190;
                                     if (py > 238) py = 238;
                                     pv[k] = (PlotVtx){ 0, 0, acc, (short)(18 + k * 2), (short)py, 0 };
