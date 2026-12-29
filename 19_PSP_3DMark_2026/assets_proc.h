@@ -10,4 +10,6 @@ void assets_bind_scifi(void);
 void assets_bind_lightmap(void);
 void *assets_get_env_vram(void);
 
+void assets_bind_chrome(void);
+void assets_bind_lava_veins(void);
 #endif

@@ -150,3 +150,55 @@ void assets_bind_lightmap(void) {
 void *assets_get_env_vram(void) {
     return (void *)(0x04000000u + VRAM_TEX_ENV);
 }
+
+static unsigned short *g_tex_chrome = NULL;
+static unsigned short *g_tex_veins  = NULL;
+
+void assets_bind_chrome(void) {
+    if (!g_tex_chrome) {
+        g_tex_chrome = (unsigned short *)memalign(16, 64 * 64 * 2);
+        for (int y = 0; y != 64; ++y) {
+            for (int x = 0; x != 64; ++x) {
+                float nx = ((float)x - 31.5f) / 31.5f;
+                float ny = ((float)y - 31.5f) / 31.5f;
+                float r2 = nx * nx + ny * ny;
+                int spec = (r2 < 0.12f) ? 255 : (int)(180.0f * expf(-r2 * 2.2f) + 55.0f);
+                int b = spec + 25; if (b > 255) b = 255;
+                g_tex_chrome[y * 64 + x] = pack_bgr565(spec, spec + 10 > 255 ? 255 : spec + 10, b);
+            }
+        }
+        sceKernelDcacheWritebackRange(g_tex_chrome, 64 * 64 * 2);
+    }
+    sceGuEnable(GU_TEXTURE_2D);
+    sceGuTexMode(GU_PSM_5650, 0, 0, 0);
+    sceGuTexImage(0, 64, 64, 64, g_tex_chrome);
+    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
+    sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+    sceGuTexMapMode(GU_ENVIRONMENT_MAP, 0, 1);
+}
+
+void assets_bind_lava_veins(void) {
+    if (!g_tex_veins) {
+        g_tex_veins = (unsigned short *)memalign(16, 64 * 64 * 2);
+        for (int y = 0; y != 64; ++y) {
+            for (int x = 0; x != 64; ++x) {
+                float v = sinf((float)x * 0.28f + sinf((float)y * 0.22f) * 2.2f);
+                float crack = fabsf(v);
+                if (crack < 0.18f) {
+                    g_tex_veins[y * 64 + x] = pack_bgr565(255, 190, 40);
+                } else if (crack < 0.32f) {
+                    g_tex_veins[y * 64 + x] = pack_bgr565(220, 65, 10);
+                } else {
+                    g_tex_veins[y * 64 + x] = pack_bgr565(34, 28, 38);
+                }
+            }
+        }
+        sceKernelDcacheWritebackRange(g_tex_veins, 64 * 64 * 2);
+    }
+    sceGuEnable(GU_TEXTURE_2D);
+    sceGuTexMapMode(GU_TEXTURE_COORDS, 0, 0);
+    sceGuTexMode(GU_PSM_5650, 0, 0, 0);
+    sceGuTexImage(0, 64, 64, 64, g_tex_veins);
+    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
+    sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+}
