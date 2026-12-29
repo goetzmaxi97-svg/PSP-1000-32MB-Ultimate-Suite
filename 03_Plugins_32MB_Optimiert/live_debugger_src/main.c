@@ -7,6 +7,7 @@
 #include <psppower.h>
 #include <psprtc.h>
 #include <pspusb.h>
+#include <pspusbstor.h>
 #include <systemctrl.h>
 #include <string.h>
 #include <stdio.h>
@@ -282,6 +283,13 @@ static int debugger_thread(SceSize args, void *argp) {
             draw_windows_usb_dialog(usb_pct, cur_kbps, total_moved_kb, eta,
                                     (active_cnt > 0) ? "MS0:/PSP/GAME/EBOOT.PBP" : "MS0: MEMORY STICK",
                                     active_cnt > 0);
+            if (pressed & PSP_CTRL_CIRCLE) {
+                usb_pause_vsh(0);
+                sceUsbDeactivate(0x1c8);
+                sceUsbStop(PSP_USBSTOR_DRIVERNAME, 0, 0);
+                sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0);
+                sceKernelDelayThread(150000);
+            }
         } else {
             usb_pause_vsh(0);
         }
