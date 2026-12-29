@@ -15,7 +15,7 @@ typedef struct {
 void gu_core_init(void) {
     sceGuInit();
     sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
-    sceGuDrawBuffer(GU_PSM_8888, (void *)DRAW_BUF, FB_WIDTH);
+    sceGuDrawBuffer(GU_PSM_5650, (void *)DRAW_BUF, FB_WIDTH);
     sceGuDispBuffer(SCR_WIDTH, SCR_HEIGHT, (void *)DISP_BUF, FB_WIDTH);
     sceGuDepthBuffer((void *)Z_BUF, FB_WIDTH);
 
@@ -57,7 +57,7 @@ void gu_core_apply_bloom(void) {
     sceGuDrawBufferList(GU_PSM_5650, (void *)BLOOM_BUF, 128);
     sceGuViewport(2048, 2048, 128, 68);
     sceGuScissor(0, 0, 128, 68);
-    sceGuTexMode(GU_PSM_8888, 0, 0, GU_FALSE);
+    sceGuTexMode(GU_PSM_5650, 0, 0, GU_FALSE);
     sceGuTexImage(0, 512, 512, 512, (void *)(0x04000000u + (unsigned int)g_current_fb_offset));
     sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGB);
     sceGuTexFilter(GU_LINEAR, GU_LINEAR);
@@ -70,7 +70,7 @@ void gu_core_apply_bloom(void) {
     }
 
     /* Pass 2: Exakt auf g_current_fb_offset zurueckschalten & Bloom additiv blenden */
-    sceGuDrawBufferList(GU_PSM_8888, g_current_fb_offset, FB_WIDTH);
+    sceGuDrawBufferList(GU_PSM_5650, g_current_fb_offset, FB_WIDTH);
     sceGuViewport(2048, 2048, SCR_WIDTH, SCR_HEIGHT);
     sceGuScissor(0, 0, SCR_WIDTH, SCR_HEIGHT);
     sceGuEnable(GU_BLEND);
