@@ -4,10 +4,11 @@
 #include <pspusb.h>
 #include <pspiofilemgr.h>
 #include <psppower.h>
+#include <kubridge.h>
 #include <string.h>
 
-PSP_MODULE_INFO("PSP_USB_DX_Receiver", 0x1000, 1, 0);
-PSP_MAIN_THREAD_ATTR(0);
+PSP_MODULE_INFO("PSP_USB_DX_Receiver", 0, 1, 0);
+PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #define FRAME_W 480
 #define FRAME_H 272
@@ -37,7 +38,7 @@ int main(void) {
     pspDebugScreenPrintf("===================================================\n\n");
     pspDebugScreenPrintf("Lade usbhostfs.prx & aktiviere USB-Kabelverbindung...\n");
 
-    SceUID mod = sceKernelLoadModule("ms0:/PSP/GAME/PSP_USB_DirectX_Stream/usbhostfs.prx", 0, NULL);
+    SceUID mod = kuKernelLoadModule("ms0:/PSP/GAME/PSP_USB_DirectX_Stream/kloader.prx", 0, NULL);
     pspDebugScreenPrintf("usbhostfs.prx Load-Status: 0x%08X\n", (unsigned int)mod);
     if (mod >= 0) {
         int status = 0;
