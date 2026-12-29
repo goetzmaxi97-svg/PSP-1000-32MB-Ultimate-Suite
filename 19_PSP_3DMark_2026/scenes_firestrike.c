@@ -13,13 +13,12 @@ typedef struct { short u, v; unsigned short color; short x, y, z; } FsSprite2D;
 typedef struct { float x, y, z, vx, vy, vz; unsigned short color; } FsParticle;
 typedef struct { float vx, vy, vz, rx, ry; } FsDebris;
 
-#define FS_MAX_PARTICLES 500
+#define FS_MAX_PARTICLES 512
 #define FS_MAX_DEBRIS    96
 
 static FsParticle s_part[FS_MAX_PARTICLES];
 static FsDebris   s_debris[FS_MAX_DEBRIS];
-static float g_time = 0.0f;
-static float g_cam_x = 0.0f, g_cam_y = 1.35f, g_cam_z = 4.5f;
+static float g_time = 0.0f, g_cam_x = 0.0f, g_cam_y = 1.25f, g_cam_z = 4.5f;
 static float g_fs_ox = 0.0f, g_fs_oy = 0.0f;
 static unsigned int g_rng = 0x1337C0DEu;
 
@@ -102,7 +101,6 @@ static void draw_fire_colossus(float swing, float stride) {
     unsigned int obs = 0xFF16121Cu, rock = 0xFF3E2A3Cu, lava = 0xFF1866FFu, gold = 0xFF88F6FFu;
     assets_bind_lava_veins();
 
-    /* Massiver Unterkoerper & gepanzerte Beine (1,02 m) */
     draw_part(0.0f, 1.00f, 0.0f, 0,0,0, 0.22f, 0.16f, 0.20f, 0.15f, 0.12f, obs, rock);
     draw_part(-0.18f, 0.76f,  0.10f + stride * 0.22f, -0.28f - stride * 0.35f, 0, 0.08f, 0.09f, 0.10f, 0.13f, 0.14f, 0.25f, rock, obs);
     draw_part(-0.21f, 0.28f,  0.10f + stride * 0.18f,  0.22f, 0, 0.04f, 0.07f, 0.08f, 0.10f, 0.11f, 0.26f, obs, rock);
@@ -112,7 +110,6 @@ static void draw_fire_colossus(float swing, float stride) {
     draw_part( 0.22f, 0.28f, -0.16f - stride * 0.18f, -0.20f, 0,-0.04f, 0.07f, 0.08f, 0.10f, 0.11f, 0.26f, obs, rock);
     draw_part( 0.23f, 0.04f, -0.12f - stride * 0.18f,  0,0,0, 0.09f, 0.15f, 0.07f, 0.12f, 0.04f, obs, lava);
 
-    /* Breiter V-Torso (0,46 m Brustbreite) + glühende Magma-Kernfugen */
     draw_part(0.0f, 1.22f, 0.02f, 0.10f, 0, 0, 0.19f, 0.14f, 0.18f, 0.13f, 0.17f, obs, rock);
     draw_part(0.0f, 1.52f, 0.04f, 0.14f, 0, 0, 0.18f, 0.13f, 0.26f, 0.19f, 0.22f, rock, obs);
     sceGuDisable(GU_TEXTURE_2D);
@@ -120,14 +117,12 @@ static void draw_fire_colossus(float swing, float stride) {
     draw_part( 0.08f, 1.52f, 0.21f, 0.14f, 0, -0.18f, 0.020f, 0.020f, 0.030f, 0.020f, 0.20f, lava, gold);
     draw_part( 0.00f, 1.50f, -0.16f,-0.14f, 0,  0.00f, 0.025f, 0.020f, 0.040f, 0.020f, 0.21f, lava, gold);
 
-    /* Stachel-Schulterpanzer (0,72 m Spannweite) + Vulkan-Helm mit 2 Obsidian-Hoernern (1,95 m) */
     draw_part(-0.34f, 1.68f, 0.02f, 0, 0,  0.52f, 0.13f, 0.16f, 0.03f, 0.05f, 0.14f, obs, gold);
     draw_part( 0.34f, 1.68f, 0.02f, 0, 0, -0.52f, 0.13f, 0.16f, 0.03f, 0.05f, 0.14f, obs, gold);
     draw_part( 0.00f, 1.82f, 0.06f, 0.08f, 0, 0, 0.10f, 0.11f, 0.09f, 0.10f, 0.11f, lava, gold);
     draw_part(-0.08f, 1.94f, 0.05f, -0.15f, 0,  0.32f, 0.035f, 0.035f, 0.005f, 0.005f, 0.11f, obs, lava);
     draw_part( 0.08f, 1.94f, 0.05f, -0.15f, 0, -0.32f, 0.035f, 0.035f, 0.005f, 0.005f, 0.11f, obs, lava);
 
-    /* Muskulöse Arme + Zwillings-Flammenklingen (1,18 m) */
     draw_part(-0.34f, 1.50f, 0.07f, -0.40f + swing * 0.75f, 0, 0.34f, 0.065f, 0.065f, 0.085f, 0.085f, 0.17f, rock, obs);
     draw_part(-0.42f, 1.30f, 0.20f, -0.90f + swing * 0.95f, 0, 0.18f, 0.058f, 0.058f, 0.070f, 0.070f, 0.16f, rock, lava);
     draw_blade_3d(-0.46f, 1.24f, 0.32f, 0.32f + swing * 1.15f, -0.22f, 0.48f, 0.96f, 0.075f, obs, lava, gold);
@@ -141,7 +136,6 @@ static void draw_ice_assassin_1to1(float t, float swing, float stride) {
     unsigned int suit = 0xFF201A16u, arm = 0xFF968A82u, hi = 0xFFF2E8E0u, wht = 0xFFFFFFFFu, ice = 0xFFFFEE55u;
     sceGuDisable(GU_TEXTURE_2D);
 
-    /* Schlanke, schnelle Ninja-Beine (1,04 m) */
     draw_part(0.0f, 1.04f, 0.0f, 0,0,0, 0.15f, 0.11f, 0.14f, 0.10f, 0.10f, suit, arm);
     draw_part(-0.15f, 0.79f,  0.10f - stride * 0.22f, -0.25f + stride * 0.38f, 0,  0.16f, 0.064f, 0.068f, 0.084f, 0.088f, 0.26f, arm, hi);
     draw_part(-0.21f, 0.27f,  0.07f - stride * 0.16f,  0.20f, 0,  0.05f, 0.046f, 0.050f, 0.062f, 0.066f, 0.26f, suit, arm);
@@ -151,20 +145,17 @@ static void draw_ice_assassin_1to1(float t, float swing, float stride) {
     draw_part( 0.21f, 0.27f, -0.05f + stride * 0.16f, -0.18f, 0, -0.05f, 0.046f, 0.050f, 0.062f, 0.066f, 0.26f, suit, arm);
     draw_part( 0.22f, 0.03f, -0.02f + stride * 0.16f,  0,0,0, 0.058f, 0.115f, 0.052f, 0.095f, 0.03f, suit, ice);
 
-    /* Silberne Panzerbrust + gekreuzte weisse Baender */
     draw_part(0.0f, 1.21f, 0.01f, 0.06f, 0, 0, 0.15f, 0.095f, 0.145f, 0.09f, 0.16f, suit, arm);
     draw_part(0.0f, 1.48f, 0.02f, 0.09f, 0, 0, 0.145f, 0.09f, 0.205f, 0.13f, 0.19f, arm, hi);
     draw_part(-0.06f, 1.48f, 0.15f, 0.09f, 0,  0.20f, 0.018f, 0.014f, 0.026f, 0.014f, 0.18f, wht, wht);
     draw_part( 0.06f, 1.48f, 0.15f, 0.09f, 0, -0.20f, 0.018f, 0.014f, 0.026f, 0.014f, 0.18f, wht, wht);
 
-    /* Asymmetrische Eiskristall-Schultern + Kapuzenhelm mit leuchtendem Cyan-Visier + flatternder Schal (1,92 m) */
     draw_part(-0.24f, 1.71f, 0.01f, 0, 0,  0.68f, 0.050f, 0.050f, 0.004f, 0.004f, 0.16f, ice, wht);
     draw_part( 0.24f, 1.73f, 0.01f, 0, 0, -0.62f, 0.050f, 0.050f, 0.004f, 0.004f, 0.18f, ice, wht);
     draw_part( 0.00f, 1.81f, 0.04f, 0.04f, 0, 0, 0.095f, 0.105f, 0.080f, 0.090f, 0.11f, arm, hi);
     draw_part( 0.00f, 1.84f, 0.14f, 0.04f, 0, 0, 0.085f, 0.020f, 0.090f, 0.020f, 0.028f, ice, wht);
     draw_part(-0.05f, 1.56f, -0.28f, 1.22f + sinf(t * 5.2f) * 0.22f, sinf(t * 3.5f) * 0.30f, 0.15f, 0.050f, 0.012f, 0.075f, 0.012f, 0.42f, hi, wht);
 
-    /* Arme + Zwillings-Eiskatanas (1,28 m) */
     draw_part(-0.26f, 1.50f, 0.08f, -0.45f - swing * 0.75f, 0,  0.34f, 0.044f, 0.044f, 0.056f, 0.056f, 0.165f, arm, hi);
     draw_part(-0.29f, 1.34f, 0.22f, -0.95f - swing * 0.95f, 0, -0.18f, 0.038f, 0.038f, 0.046f, 0.046f, 0.160f, suit, arm);
     draw_blade_3d(-0.30f, 1.28f, 0.32f, 0.30f - swing * 1.15f,  0.18f, -0.40f, 1.04f, 0.050f, suit, ice, wht);
@@ -203,35 +194,28 @@ static void step_fx(float dt) {
 }
 
 static void draw_environment(int sector) {
-    sceGuClearColor(0xFF1E101Au);
+    sceGuClearColor(0xFF141848u); /* Warmer Magma-Gluthimmel im Hintergrund wie im Original! */
     sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
     sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_CULL_FACE);
-    sceGuEnable(GU_FOG); sceGuFog(10.0f, 48.0f, 0xFF1E101Au);
+    sceGuEnable(GU_FOG); sceGuFog(12.0f, 52.0f, 0xFF141848u);
     sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
     sceGumPerspective(60.0f, 16.0f / 9.0f, 0.50f, 120.00f);
     sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
 
-    /* Echte Original-Kamera-Einstellungen pro Sektor */
     int shot = ((int)(g_time / 4.2f)) & 3;
     float sub = fmodf(g_time, 4.2f) / 4.2f;
     float cx = 0.0f, cy = 1.25f, cz = -0.2f, ly = 1.15f;
     if (sector == 3) {
-        /* Physics: Kamerafahrt entlang der 8 Monumental-Statuen */
         cx = sinf(g_time * 0.24f) * 2.2f; cy = 2.35f; cz = 3.2f - sinf(g_time * 0.18f) * 1.2f; ly = 1.65f;
     } else if (sector == 4) {
-        /* Combined: Epischer Weitwinkel-Schwenk ueber die Finale Arena + einstuerzende Statuen */
         cx = sinf(g_time * 0.25f) * 4.2f; cy = 2.65f; cz = 2.4f + cosf(g_time * 0.25f) * 1.4f; ly = 1.20f;
     } else if (shot == 0) {
-        /* Hero Low-Angle Close-Up auf beide Kaempfer */
         cx = -2.20f + sub * 0.7f; cy = 0.80f; cz = -1.65f; ly = 1.20f;
     } else if (shot == 1) {
-        /* 3/4 Side-Action-Tracking fuer Akrobatik-Salto */
         cx = 3.15f; cy = 1.30f; cz = -2.80f - sub * 1.4f; ly = 1.15f;
     } else if (shot == 2) {
-        /* Slow-Motion Klingen-Clash Nahaufnahme */
         cx = 1.35f - sub * 2.7f; cy = 1.35f; cz = -1.95f; ly = 1.30f;
     } else {
-        /* Dramatische Bruecken-Totale mit Lava-Fluss darunter */
         cx = -2.90f; cy = 1.85f; cz = 0.60f; ly = 0.85f;
     }
     g_cam_x = cx + g_fs_ox; g_cam_y = cy + g_fs_oy; g_cam_z = cz;
@@ -247,7 +231,6 @@ static void draw_environment(int sector) {
     sceGuLight(1, GU_POINTLIGHT, GU_DIFFUSE_AND_SPECULAR, &p1);
     sceGuLightColor(1, GU_DIFFUSE, 0xFF88CCFFu); sceGuLightColor(1, GU_SPECULAR, 0xFFFFFFFFu); sceGuLightAtt(1, 0.20f, 0.04f, 0.005f);
 
-    /* Brodelnder Lava-See unter der Bruecke/Arena (Y = -4,2 m) */
     assets_bind_lava_veins();
     float fl = g_time * 0.16f;
     FsLitVtx *lv = (FsLitVtx *)sceGuGetMemory(6 * sizeof(FsLitVtx));
@@ -257,7 +240,6 @@ static void draw_environment(int sector) {
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, lv);
     }
 
-    /* Helle Steinplatten-Arena / 3,80 m Bruecke bei Y = 0,00 m */
     assets_bind_scifi_tile();
     float w = (sector == 1) ? 1.90f : 8.50f;
     FsLitVtx *fv = (FsLitVtx *)sceGuGetMemory(6 * sizeof(FsLitVtx));
@@ -268,14 +250,12 @@ static void draw_environment(int sector) {
     }
     sceGuDisable(GU_TEXTURE_2D);
 
-    /* Zerklueftete Basalt-Felsnadeln & Runen-Torboegen in der Schlucht */
     for (int k = 0; k != 4; ++k) {
         float az = 3.0f - (float)k * 9.5f;
-        draw_part(-7.5f, 1.5f, az, 0, 0.3f * (float)k, 0.08f, 2.2f, 2.2f, 0.25f, 0.25f, 6.5f, 0xFF2C2234u, 0xFF564664u);
-        draw_part( 7.5f, 1.5f, az, 0,-0.3f * (float)k,-0.08f, 2.2f, 2.2f, 0.25f, 0.25f, 6.5f, 0xFF242E42u, 0xFF4C5E80u);
+        draw_part(-7.5f, 1.5f, az, 0, 0.3f * (float)k, 0.08f, 2.2f, 2.2f, 0.25f, 0.25f, 6.5f, 0xFF1A141Eu, 0xFF3E304Cu);
+        draw_part( 7.5f, 1.5f, az, 0,-0.3f * (float)k,-0.08f, 2.2f, 2.2f, 0.25f, 0.25f, 6.5f, 0xFF182030u, 0xFF3A4A68u);
     }
     if (sector == 1) {
-        /* Brueckenbogen-Unterzug & Hauptpfeiler + zerbrochene Bruestungsbloecke */
         draw_part(0.0f, -0.78f, -4.5f, 1.57f, 0, 0, 1.90f, 0.70f, 1.90f, 0.70f, 13.25f, 0xFF2E2838u, 0xFF564664u);
         draw_part(0.0f, -2.50f, -4.5f, 0, 0.785f, 0, 1.65f, 1.65f, 1.65f, 1.65f, 2.20f, 0xFF241E2Cu, 0xFF4C4060u);
         for (int b = -2; b != 3; ++b) {
@@ -283,7 +263,6 @@ static void draw_environment(int sector) {
             draw_part( 1.95f, 0.35f, -4.5f + (float)b * 4.5f, 0,-0.2f * (float)b, 0, 0.16f, 0.45f, 0.14f, 0.40f, 0.35f, 0xFF3A3044u, 0xFF66587Cu);
         }
     } else if (sector == 2) {
-        /* Gotische Saeulenhalle + brennende Feuerschalen */
         for (int c = -1; c != 2; ++c) {
             float sz = -4.5f + (float)c * 6.5f;
             draw_part(-5.2f, 5.5f, sz, 0,0,0, 0.80f, 0.80f, 0.80f, 0.80f, 5.5f, 0xFF342A3Cu, 0xFF66587Cu);
@@ -343,7 +322,6 @@ static void draw_statues_wave(float z_center) {
                           fall * 4.5f, fall * 3.5f, 0, 0.24f, 0.18f, 0.04f, 0.04f, 0.24f, 0xFF2266FFu, 0xFFFFEE88u);
             }
         } else {
-            /* Monumentale 4,50 m Waechter-Statue mit Brustpanzer, Schild & Schwert */
             draw_part(sx, 1.60f, sz, 0,0,0, 0.32f, 0.26f, 0.36f, 0.28f, 0.70f, 0xFF465066u, 0xFF8899BBu);
             draw_part(sx, 2.85f, sz, 0, 0.15f * (float)st, 0, 0.42f, 0.34f, 0.72f, 0.42f, 0.65f, 0xFF556075u, 0xFFBBCCE8u);
             draw_part(sx, 3.85f, sz, 0,0,0, 0.26f, 0.26f, 0.22f, 0.22f, 0.35f, 0xFF7788AAu, 0xFFFFFFFFu);
