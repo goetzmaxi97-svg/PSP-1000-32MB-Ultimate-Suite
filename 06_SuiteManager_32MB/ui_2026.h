@@ -3,11 +3,13 @@
 
 #include <pspkernel.h>
 #include <pspdisplay.h>
+#include <pspgu.h>
 #include <stdint.h>
 #include <string.h>
 
-static uint32_t *g_bufs[2] = { (uint32_t *)0x44088000u, (uint32_t *)0x44110000u };
-static int g_cur_buf = 0;
+static unsigned int __attribute__((aligned(16))) g_gu_list[1024];
+static uint32_t *g_draw_ptr = (uint32_t *)0x44000000u;
+static int g_buf_idx = 0;
 
 static const uint8_t g_f5x7[96][5] = {
     {0,0,0,0,0},{0,0,95,0,0},{0,7,0,7,0},{20,127,20,127,20},{36,42,127,42,18},
@@ -32,19 +34,29 @@ static const uint8_t g_f5x7[96][5] = {
 };
 
 static void ui_init_2026(void) {
-    sceDisplaySetMode(0, 480, 272);
-    memset((void *)0x44088000u, 0, 0x110000);
-    sceDisplaySetFrameBuf((void *)0x04088000u, 512, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
-    g_cur_buf = 0;
+    sceGuInit();
+    sceGuStart(GU_DIRECT, g_gu_list);
+    sceGuDrawBuffer(GU_PSM_8888, (void *)0, 512);
+    sceGuDispBuffer(480, 272, (void *)0x88000, 512);
+    sceGuOffset(2048 - 240, 2048 - 136);
+    sceGuViewport(2048, 2048, 480, 272);
+    sceGuScissor(0, 0, 480, 272);
+    sceGuEnable(GU_SCISSOR_TEST);
+    sceGuFinish();
+    sceGuSync(0, 0);
+    sceDisplayWaitVblankStart();
+    sceGuDisplay(GU_TRUE);
+    g_buf_idx = 0;
+    g_draw_ptr = (uint32_t *)0x44000000u;
 }
 
-static inline uint32_t *ui_backbuf(void) { return g_bufs[g_cur_buf]; }
+static inline uint32_t *ui_backbuf(void) { return g_draw_ptr; }
 
 static void ui_present_2026(void) {
-    void *disp_addr = (g_cur_buf == 0) ? (void *)0x04088000u : (void *)0x04110000u;
     sceDisplayWaitVblankStart();
-    sceDisplaySetFrameBuf(disp_addr, 512, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_NEXTFRAME);
-    g_cur_buf ^= 1;
+    void *fb_now = sceGuSwapBuffers();
+    g_buf_idx ^= 1;
+    g_draw_ptr = (uint32_t *)(0x44000000u + (uint32_t)(uintptr_t)fb_now);
 }
 
 static void ui_fill(int x0, int y0, int w, int h, uint32_t col) {
