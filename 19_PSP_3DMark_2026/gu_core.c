@@ -30,12 +30,13 @@ void gu_core_init(void) {
     sceGuShadeModel(GU_SMOOTH);
     sceGuEnable(GU_CULL_FACE);
     sceGuEnable(GU_TEXTURE_2D);
-
+    sceGuClearColor(0xFF191614u);
+    sceGuClear(GU_COLOR_BUFFER_BIT);
     sceGuFinish();
     sceGuSync(0, 0);
     sceDisplayWaitVblankStart();
     sceGuDisplay(GU_TRUE);
-    g_current_fb_offset = (void *)DRAW_BUF;
+    g_current_fb_offset = sceGuSwapBuffers();
 }
 
 void gu_core_term(void) {
