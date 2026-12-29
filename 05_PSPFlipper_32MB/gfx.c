@@ -1,3 +1,4 @@
+#include <pspkernel.h>
 #include <pspdisplay.h>
 #include <pspge.h>
 #include <string.h>
@@ -171,6 +172,7 @@ void gfx_swap_buffers(void) {
         }
     }
 
+    sceKernelDcacheWritebackInvalidateAll();
     sceDisplayWaitVblankStart();
     sceDisplaySetFrameBuf((void*)((unsigned int)get_draw_buffer() & ~0x40000000u), BUF_WIDTH, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
     current_buf ^= 1;
