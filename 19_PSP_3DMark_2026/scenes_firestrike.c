@@ -152,44 +152,49 @@ static void draw_magma_drone(float t, float phase) {
 }
 
 static void draw_ice_assassin(float t, float guard) {
-    unsigned int suit_blk = 0xFF282018u, chr_mid = 0xFF8C7E70u, chr_hi = 0xFFFFFFFFu, band_wht = 0xFFFFF8DCu, blade_bl = 0xFFFFEE66u;
-    draw_joint_ball(0.0f, -0.36f, 0.01f, 0.15f, 0.11f, 0.11f, suit_blk, chr_mid);
-    draw_joint_ball(-0.13f, -0.40f, 0.03f, 0.08f, 0.08f, 0.08f, chr_mid, chr_hi);
-    draw_limb16(-0.22f, -0.58f,  0.07f, -0.16f, 0,  0.42f, 0.068f, 0.072f, 0.088f, 0.092f, 0.23f, chr_mid, chr_hi);
-    draw_limb16(-0.24f, -0.58f,  0.14f, -0.16f, 0,  0.42f, 0.016f, 0.01f, 0.022f, 0.01f, 0.22f, band_wht, chr_hi);
-    draw_joint_ball(-0.31f, -0.78f, 0.10f, 0.068f, 0.068f, 0.068f, chr_mid, chr_hi);
-    draw_limb16(-0.35f, -1.02f,  0.06f,  0.14f, 0,  0.14f, 0.048f, 0.052f, 0.066f, 0.070f, 0.25f, suit_blk, chr_mid);
+    unsigned int suit_blk = 0xFF221C16u, chr_mid = 0xFF5E544Cu, chr_hi = 0xFFD0C4B8u, band_wht = 0xFFFFF8DCu, blade_bl = 0xFFFFEE55u;
+    /* Geschlossenes Hueftbecken + anatomische Beine ohne Knick-Luecke */
+    draw_joint_ball(0.0f, -0.35f, 0.01f, 0.145f, 0.105f, 0.105f, suit_blk, chr_mid);
 
-    draw_joint_ball( 0.13f, -0.40f,-0.02f, 0.08f, 0.08f, 0.08f, chr_mid, chr_hi);
-    draw_limb16( 0.22f, -0.58f, -0.05f,  0.16f, 0, -0.42f, 0.068f, 0.072f, 0.088f, 0.092f, 0.23f, chr_mid, chr_hi);
-    draw_limb16( 0.24f, -0.58f,  0.02f,  0.16f, 0, -0.42f, 0.016f, 0.01f, 0.022f, 0.01f, 0.22f, band_wht, chr_hi);
-    draw_joint_ball( 0.31f, -0.78f,-0.08f, 0.068f, 0.068f, 0.068f, chr_mid, chr_hi);
-    draw_limb16( 0.35f, -1.02f, -0.04f, -0.14f, 0, -0.14f, 0.048f, 0.052f, 0.066f, 0.070f, 0.25f, suit_blk, chr_mid);
+    draw_joint_ball(-0.11f, -0.39f, 0.02f, 0.082f, 0.082f, 0.082f, chr_mid, chr_hi);
+    draw_limb16(-0.17f, -0.58f,  0.05f, -0.14f, 0,  0.26f, 0.068f, 0.072f, 0.086f, 0.090f, 0.23f, chr_mid, chr_hi);
+    draw_limb16(-0.19f, -0.58f,  0.12f, -0.14f, 0,  0.26f, 0.015f, 0.01f, 0.020f, 0.01f, 0.22f, band_wht, 0xFFFFFFFFu);
+    draw_joint_ball(-0.23f, -0.78f, 0.08f, 0.068f, 0.068f, 0.068f, chr_mid, chr_hi);
+    draw_limb16(-0.26f, -1.03f,  0.04f,  0.14f, 0,  0.10f, 0.048f, 0.052f, 0.066f, 0.070f, 0.26f, suit_blk, chr_mid);
 
-    draw_limb16(0.0f, -0.18f, 0.01f, 0.06f, -0.20f, 0, 0.13f, 0.095f, 0.11f, 0.085f, 0.17f, suit_blk, chr_mid);
-    draw_limb16(0.0f,  0.10f, 0.02f, 0.10f, -0.20f, 0, 0.11f, 0.085f, 0.19f, 0.13f, 0.21f, chr_mid, chr_hi);
-    draw_limb16(-0.06f, 0.10f, 0.14f, 0.10f, -0.20f,  0.18f, 0.020f, 0.01f, 0.032f, 0.01f, 0.20f, band_wht, chr_hi);
-    draw_limb16( 0.06f, 0.10f, 0.14f, 0.10f, -0.20f, -0.18f, 0.020f, 0.01f, 0.032f, 0.01f, 0.20f, band_wht, chr_hi);
+    draw_joint_ball( 0.11f, -0.39f,-0.02f, 0.082f, 0.082f, 0.082f, chr_mid, chr_hi);
+    draw_limb16( 0.17f, -0.58f, -0.04f,  0.14f, 0, -0.26f, 0.068f, 0.072f, 0.086f, 0.090f, 0.23f, chr_mid, chr_hi);
+    draw_limb16( 0.19f, -0.58f,  0.03f,  0.14f, 0, -0.26f, 0.015f, 0.01f, 0.020f, 0.01f, 0.22f, band_wht, 0xFFFFFFFFu);
+    draw_joint_ball( 0.23f, -0.78f,-0.06f, 0.068f, 0.068f, 0.068f, chr_mid, chr_hi);
+    draw_limb16( 0.26f, -1.03f, -0.03f, -0.14f, 0, -0.10f, 0.048f, 0.052f, 0.066f, 0.070f, 0.26f, suit_blk, chr_mid);
 
-    draw_joint_ball(-0.20f, 0.26f, 0.03f, 0.075f, 0.075f, 0.075f, chr_mid, chr_hi);
-    draw_joint_ball( 0.20f, 0.26f, 0.03f, 0.075f, 0.075f, 0.075f, chr_mid, chr_hi);
-    draw_limb16(0.0f, 0.35f, 0.04f, 0, -0.20f, 0, 0.06f, 0.06f, 0.055f, 0.055f, 0.08f, suit_blk, chr_mid);
-    draw_joint_ball(0.0f, 0.50f, 0.05f, 0.095f, 0.125f, 0.105f, chr_mid, chr_hi);
-    draw_limb16(0.0f, 0.54f, 0.14f, 0.04f, -0.20f, 0, 0.085f, 0.02f, 0.092f, 0.02f, 0.028f, band_wht, chr_hi);
-    draw_limb16(-0.09f, 0.36f, -0.11f, 0.35f + sinf(t * 3.0f) * 0.08f, 0, 0.22f, 0.015f, 0.015f, 0.032f, 0.032f, 0.24f, suit_blk, band_wht);
+    /* Schlanke Taille, Chrom-Torso & V-Energiebaender */
+    draw_limb16(0.0f, -0.18f, 0.01f, 0.06f, -0.20f, 0, 0.125f, 0.09f, 0.105f, 0.08f, 0.17f, suit_blk, chr_mid);
+    draw_limb16(0.0f,  0.10f, 0.02f, 0.10f, -0.20f, 0, 0.105f, 0.08f, 0.185f, 0.125f, 0.21f, chr_mid, chr_hi);
+    draw_limb16(-0.055f, 0.10f, 0.135f, 0.10f, -0.20f,  0.18f, 0.018f, 0.01f, 0.028f, 0.01f, 0.20f, band_wht, 0xFFFFFFFFu);
+    draw_limb16( 0.055f, 0.10f, 0.135f, 0.10f, -0.20f, -0.18f, 0.018f, 0.01f, 0.028f, 0.01f, 0.20f, band_wht, 0xFFFFFFFFu);
 
+    /* Schultern, Hals, Chrom-Kopf mit Stirnband & Zopf */
+    draw_joint_ball(-0.19f, 0.26f, 0.03f, 0.072f, 0.072f, 0.072f, chr_mid, chr_hi);
+    draw_joint_ball( 0.19f, 0.26f, 0.03f, 0.072f, 0.072f, 0.072f, chr_mid, chr_hi);
+    draw_limb16(0.0f, 0.35f, 0.04f, 0, -0.20f, 0, 0.058f, 0.058f, 0.052f, 0.052f, 0.08f, suit_blk, chr_mid);
+    draw_joint_ball(0.0f, 0.50f, 0.05f, 0.092f, 0.122f, 0.102f, chr_mid, chr_hi);
+    draw_limb16(0.0f, 0.54f, 0.14f, 0.04f, -0.20f, 0, 0.082f, 0.02f, 0.088f, 0.02f, 0.026f, band_wht, 0xFFFFFFFFu);
+    draw_limb16(-0.08f, 0.36f, -0.10f, 0.35f + sinf(t * 3.0f) * 0.08f, 0, 0.22f, 0.014f, 0.014f, 0.030f, 0.030f, 0.24f, suit_blk, band_wht);
+
+    /* Arme & gekreuzte eisblaue Licht-Tonfas */
     float pulse = 0.02f * sinf(t * 5.0f);
-    draw_limb16(-0.24f, 0.16f, 0.08f, -0.45f, 0.20f,  0.42f, 0.045f, 0.045f, 0.06f, 0.06f, 0.14f, chr_mid, chr_hi);
-    draw_joint_ball(-0.28f, 0.06f, 0.15f, 0.048f, 0.048f, 0.048f, suit_blk, chr_hi);
-    draw_limb16(-0.18f, 0.14f, 0.24f, -1.15f, 0.35f, -0.35f, 0.038f, 0.038f, 0.045f, 0.045f, 0.14f, suit_blk, chr_mid);
+    draw_limb16(-0.23f, 0.16f, 0.08f, -0.45f, 0.20f,  0.42f, 0.044f, 0.044f, 0.058f, 0.058f, 0.14f, chr_mid, chr_hi);
+    draw_joint_ball(-0.27f, 0.06f, 0.15f, 0.046f, 0.046f, 0.046f, suit_blk, chr_hi);
+    draw_limb16(-0.18f, 0.14f, 0.24f, -1.15f, 0.35f, -0.35f, 0.036f, 0.036f, 0.044f, 0.044f, 0.14f, suit_blk, chr_mid);
 
-    draw_limb16( 0.24f, 0.16f, 0.09f, -0.45f,-0.20f, -0.42f, 0.045f, 0.045f, 0.06f, 0.06f, 0.14f, chr_mid, chr_hi);
-    draw_joint_ball( 0.28f, 0.06f, 0.16f, 0.048f, 0.048f, 0.048f, suit_blk, chr_hi);
-    draw_limb16( 0.18f, 0.14f, 0.25f, -1.15f,-0.35f,  0.35f, 0.038f, 0.038f, 0.045f, 0.045f, 0.14f, suit_blk, chr_mid);
+    draw_limb16( 0.23f, 0.16f, 0.09f, -0.45f,-0.20f, -0.42f, 0.044f, 0.044f, 0.058f, 0.058f, 0.14f, chr_mid, chr_hi);
+    draw_joint_ball( 0.27f, 0.06f, 0.16f, 0.046f, 0.046f, 0.046f, suit_blk, chr_hi);
+    draw_limb16( 0.18f, 0.14f, 0.25f, -1.15f,-0.35f,  0.35f, 0.036f, 0.036f, 0.044f, 0.044f, 0.14f, suit_blk, chr_mid);
 
     sceGuDisable(GU_TEXTURE_2D);
-    draw_katana(-0.34f, 0.22f + pulse, 0.30f,  0.04f, -0.12f, -1.42f - guard * 0.4f, 0.78f, 0.02f, blade_bl, chr_hi, chr_hi);
-    draw_katana( 0.34f, 0.14f - pulse, 0.27f, -0.04f,  0.12f,  1.45f + guard * 0.4f, 0.74f, -0.02f, blade_bl, chr_hi, chr_hi);
+    draw_katana(-0.34f, 0.22f + pulse, 0.30f,  0.04f, -0.12f, -1.42f - guard * 0.4f, 0.78f, 0.02f, blade_bl, 0xFFFFFFFFu, 0xFFFFFFFFu);
+    draw_katana( 0.34f, 0.14f - pulse, 0.27f, -0.04f,  0.12f,  1.45f + guard * 0.4f, 0.74f, -0.02f, blade_bl, 0xFFFFFFFFu, 0xFFFFFFFFu);
 }
 
 void fs_scenes_init(void) {
@@ -294,7 +299,7 @@ static void draw_cave_hall(int bridge_mode) {
     /* 2. Gluehender Magma-Fluss unter der Bruecke + dunkle Basalt-Felsufer */
     FsLitVtx *v = (FsLitVtx *)sceGuGetMemory(18 * sizeof(FsLitVtx));
     if (v) {
-        unsigned int lava_c = bridge_mode ? 0xFF1866FFu : 0xFF1448CCu;
+        unsigned int lava_c = bridge_mode ? 0xFF2288FFu : 0xFF1866EEu;
         v[0]=(FsLitVtx){0,0,0xFF141218u,0,1,0,-12.0f,-1.65f,-15.0f}; v[1]=(FsLitVtx){0,0,0xFF141218u,0,1,0,-12.0f,-1.65f,2.0f}; v[2]=(FsLitVtx){0,0,lava_c,0,1,0,-2.0f,-1.72f,2.0f};
         v[3]=(FsLitVtx){0,0,0xFF141218u,0,1,0,-12.0f,-1.65f,-15.0f}; v[4]=(FsLitVtx){0,0,lava_c,0,1,0,-2.0f,-1.72f,2.0f}; v[5]=(FsLitVtx){0,0,lava_c,0,1,0,-2.0f,-1.72f,-15.0f};
         v[6]=(FsLitVtx){0,0,lava_c,0,1,0,-2.0f,-1.72f,-15.0f}; v[7]=(FsLitVtx){0,0,lava_c,0,1,0,-2.0f,-1.72f,2.0f}; v[8]=(FsLitVtx){0,0,lava_c,0,1,0, 2.0f,-1.72f,2.0f};
@@ -306,10 +311,10 @@ static void draw_cave_hall(int bridge_mode) {
 
     /* 3. Vollmond + zerklueftete Basalt-Klippen weit aussen links & rechts */
     draw_disc(3.2f, 2.1f, -13.5f, 0.72f, 0xFFFFFFFFu, 0xFFFFEECCu);
-    draw_spike(-5.8f, -1.2f, -8.5f, 0,0, -0.15f, 1.35f, 2.6f, 0xFF121016u, 0xFF28202Cu);
-    draw_spike(-6.8f, -1.2f, -5.5f, 0,0, -0.25f, 1.45f, 3.1f, 0xFF121016u, 0xFF221C26u);
-    draw_spike( 5.8f, -1.2f, -8.8f, 0,0,  0.15f, 1.35f, 2.8f, 0xFF141822u, 0xFF2C3648u);
-    draw_spike( 6.8f, -1.2f, -5.8f, 0,0,  0.25f, 1.45f, 3.2f, 0xFF141822u, 0xFF263040u);
+    draw_spike(-7.2f, -1.2f, -9.5f, 0.1f,0, -0.25f, 1.15f, 2.2f, 0xFF100E14u, 0xFF221A26u);
+    draw_spike(-8.2f, -1.2f, -6.5f, -0.1f,0, -0.35f, 1.25f, 2.6f, 0xFF100E14u, 0xFF1E1822u);
+    draw_spike( 7.2f, -1.2f, -9.8f, 0.1f,0,  0.25f, 1.15f, 2.3f, 0xFF121620u, 0xFF242E3Eu);
+    draw_spike( 8.2f, -1.2f, -6.8f, -0.1f,0,  0.35f, 1.25f, 2.7f, 0xFF121620u, 0xFF202A38u);
 
     if (bridge_mode) {
         FsLitVtx *bv1 = (FsLitVtx *)sceGuGetMemory(24 * sizeof(FsLitVtx));
