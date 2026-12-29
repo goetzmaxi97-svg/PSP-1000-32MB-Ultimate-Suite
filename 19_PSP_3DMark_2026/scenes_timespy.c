@@ -37,6 +37,57 @@ static void ts_draw_poly(float tx, float ty, float tz, float rx, float ry, float
     sceGumPopMatrix();
 }
 
+static void ts_draw_sphere(float cx, float cy, float cz, float r, unsigned int c1, unsigned int c2) {
+    sceGumPushMatrix();
+    ScePspFVector3 tr = { cx, cy, cz };
+    sceGumTranslate(&tr);
+    const int stacks = 8, slices = 18;
+    for (int st = 0; st != stacks; ++st) {
+        float p0 = -1.570796f + 3.141592f * ((float)st / (float)stacks);
+        float p1 = -1.570796f + 3.141592f * ((float)(st + 1) / (float)stacks);
+        float y0 = sinf(p0), r0 = cosf(p0), y1 = sinf(p1), r1 = cosf(p1);
+        TsLitVtx *v = (TsLitVtx *)sceGuGetMemory((slices + 1) * 2 * sizeof(TsLitVtx));
+        if (v) {
+            for (int sl = 0; sl <= slices; ++sl) {
+                float th = (float)sl * (6.2831853f / (float)slices);
+                float ct = cosf(th), st_h = sinf(th);
+                v[sl * 2 + 0] = (TsLitVtx){ 0, 0, c2, ct * r1, y1, st_h * r1, ct * r1 * r, y1 * r, st_h * r1 * r };
+                v[sl * 2 + 1] = (TsLitVtx){ 0, 1, c1, ct * r0, y0, st_h * r0, ct * r0 * r, y0 * r, st_h * r0 * r };
+            }
+            sceGumDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, (slices + 1) * 2, 0, v);
+        }
+    }
+    sceGumPopMatrix();
+}
+
+static void ts_draw_torus(float cx, float cy, float cz, float rx, float ry, float rz,
+                          float R, float tube, unsigned int c1, unsigned int c2) {
+    sceGumPushMatrix();
+    ScePspFVector3 tr = { cx, cy, cz };
+    sceGumTranslate(&tr);
+    if (rz != 0.0f) sceGumRotateZ(rz);
+    if (ry != 0.0f) sceGumRotateY(ry);
+    if (rx != 0.0f) sceGumRotateX(rx);
+    const int segs = 32, sides = 10;
+    for (int j = 0; j != sides; ++j) {
+        float v0 = (float)j * (6.2831853f / (float)sides);
+        float v1 = (float)(j + 1) * (6.2831853f / (float)sides);
+        float cv0 = cosf(v0), sv0 = sinf(v0), cv1 = cosf(v1), sv1 = sinf(v1);
+        TsLitVtx *v = (TsLitVtx *)sceGuGetMemory((segs + 1) * 2 * sizeof(TsLitVtx));
+        if (v) {
+            for (int i = 0; i <= segs; ++i) {
+                float u = (float)i * (6.2831853f / (float)segs);
+                float cu = cosf(u), su = sinf(u);
+                float d0 = R + tube * cv0, d1 = R + tube * cv1;
+                v[i * 2 + 0] = (TsLitVtx){ 0, 0, c2, cu * cv1, sv1, su * cv1, cu * d1, tube * sv1, su * d1 };
+                v[i * 2 + 1] = (TsLitVtx){ 0, 1, c1, cu * cv0, sv0, su * cv0, cu * d0, tube * sv0, su * d0 };
+            }
+            sceGumDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, (segs + 1) * 2, 0, v);
+        }
+    }
+    sceGumPopMatrix();
+}
+
 static void ts_render_exhibits(float t, int mode, float y_scale, unsigned int mask) {
     assets_bind_armor_ice(); assets_enable_envmap();
     float fy = -1.55f;
@@ -68,14 +119,14 @@ static void ts_render_exhibits(float t, int mode, float y_scale, unsigned int ma
 
         for (int h = 0; h != 8; ++h) {
             float hy = fy + (0.50f + (float)h * 0.26f) * y_scale, ha = t * 2.4f + (float)h * 0.78f;
-            ts_draw_poly(1.45f + cosf(ha) * 0.36f, hy, -5.2f + sinf(ha) * 0.36f, 0,0,0, 0.08f, 0.08f, 0.08f, 0.08f, 0.09f * y_scale, 0xFFFFEE66u & mask, 0xFFFFFFFFu & mask);
-            ts_draw_poly(1.45f - cosf(ha) * 0.36f, hy, -5.2f - sinf(ha) * 0.36f, 0,0,0, 0.08f, 0.08f, 0.08f, 0.08f, 0.09f * y_scale, 0xFFBB77FFu & mask, 0xFFFFFFFFu & mask);
+            ts_draw_sphere(1.45f + cosf(ha) * 0.36f, hy, -5.2f + sinf(ha) * 0.36f, 0.11f, 0xFFFFEE66u & mask, 0xFFFFFFFFu & mask);
+            ts_draw_sphere(1.45f - cosf(ha) * 0.36f, hy, -5.2f - sinf(ha) * 0.36f, 0.11f, 0xFFBB77FFu & mask, 0xFFFFFFFFu & mask);
         }
     } else {
         /* SEKTOR 3 (CPU Test): 4D-Zeittunnel + magnetische Kristall-Welle */
         for (int r = 0; r != 5; ++r) {
             float rz = -4.2f - (float)r * 1.15f, rad = 1.65f - (float)r * 0.15f;
-            ts_draw_poly(0.0f, fy + 1.80f * y_scale, rz, 1.57f, 0, t * (1.1f + (float)r * 0.25f), rad, rad, rad + 0.05f, rad + 0.05f, 0.04f * y_scale, 0xFFFFEE66u & mask, 0xFFBB77FFu & mask);
+            ts_draw_torus(0.0f, fy + 1.80f * y_scale, rz, 1.57f, t * 0.4f, t * (1.1f + (float)r * 0.25f), rad, 0.055f, 0xFFFFEE66u & mask, 0xFFBB77FFu & mask);
         }
         float pulse_r = 1.45f + sinf(t * 2.6f) * 0.75f;
         for (int c = 0; c != 16; ++c) {
