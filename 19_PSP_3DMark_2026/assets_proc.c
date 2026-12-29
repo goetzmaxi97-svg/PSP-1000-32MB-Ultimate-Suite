@@ -11,6 +11,35 @@ static unsigned int *g_tex_lava  = 0;
 static unsigned int *g_tex_tile  = 0;
 static unsigned int *g_tex_ice   = 0;
 static unsigned int *g_tex_glass = 0;
+static unsigned int *g_mip128 = 0;
+static unsigned int *g_mip64 = 0;
+
+static void build_mip_levels(unsigned int *dst128, unsigned int *dst64, const unsigned int *src256) {
+    unsigned int *t128 = (unsigned int *)memalign(16, 128 * 128 * 4);
+    unsigned int *t64  = (unsigned int *)memalign(16, 64 * 64 * 4);
+    if (!t128 || !t64) { if (t128) free(t128); if (t64) free(t64); return; }
+    for (int y = 0; y < 128; ++y) {
+        for (int x = 0; x < 128; ++x) {
+            unsigned int c0 = src256[(y * 2) * 256 + (x * 2)];
+            unsigned int c1 = src256[(y * 2) * 256 + (x * 2 + 1)];
+            unsigned int c2 = src256[(y * 2 + 1) * 256 + (x * 2)];
+            unsigned int c3 = src256[(y * 2 + 1) * 256 + (x * 2 + 1)];
+            unsigned int r = (((c0 & 0xFF) + (c1 & 0xFF) + (c2 & 0xFF) + (c3 & 0xFF)) >> 2);
+            unsigned int g = ((((c0 >> 8) & 0xFF) + ((c1 >> 8) & 0xFF) + ((c2 >> 8) & 0xFF) + ((c3 >> 8) & 0xFF)) >> 2);
+            unsigned int b = ((((c0 >> 16) & 0xFF) + ((c1 >> 16) & 0xFF) + ((c2 >> 16) & 0xFF) + ((c3 >> 16) & 0xFF)) >> 2);
+            t128[y * 128 + x] = 0xFF000000u | (b << 16) | (g << 8) | r;
+        }
+    }
+    for (int y = 0; y < 64; ++y) {
+        for (int x = 0; x < 64; ++x) {
+            t64[y * 64 + x] = t128[(y * 2) * 128 + (x * 2)];
+        }
+    }
+    swizzle_fast_rgba(dst128, t128, 128 * 4, 128);
+    swizzle_fast_rgba(dst64,  t64,   64 * 4,  64);
+    free(t128); free(t64);
+}
+
 
 static void swizzle_fast_rgba(unsigned int *dst, const unsigned int *src, int width_bytes, int height) {
     int rowblocks = width_bytes / 16;
@@ -42,6 +71,8 @@ void assets_proc_init(void) {
     g_tex_tile  = (unsigned int *)memalign(16, sz);
     g_tex_ice   = (unsigned int *)memalign(16, sz);
     g_tex_glass = (unsigned int *)memalign(16, sz);
+    g_mip128 = (unsigned int *)memalign(16, 128 * 128 * 4);
+    g_mip64 = (unsigned int *)memalign(16, 64 * 64 * 4);
     if (!tmp || !g_tex_lava || !g_tex_tile || !g_tex_ice || !g_tex_glass) return;
 
     /* 1. 256x256 HD Magma & Basalt-Risse */
@@ -112,6 +143,7 @@ void assets_proc_init(void) {
         }
     }
     swizzle_fast_rgba(g_tex_glass, tmp, HD_TEX_W * 4, HD_TEX_H);
+    if (g_mip128 && g_mip64) build_mip_levels(g_mip128, g_mip64, tmp);
 
     free(tmp);
     sceKernelDcacheWritebackAll();
@@ -127,10 +159,19 @@ void assets_proc_free(void) {
 static void bind_hd(const unsigned int *tex) {
     if (!tex) return;
     sceGuEnable(GU_TEXTURE_2D);
-    sceGuTexMode(GU_PSM_8888, 0, 0, 1);
-    sceGuTexImage(0, HD_TEX_W, HD_TEX_H, HD_TEX_W, tex);
+    if (g_mip128 && g_mip64) {
+        sceGuTexMode(GU_PSM_8888, 2, 0, 1);
+        sceGuTexImage(0, 256, 256, 256, tex);
+        sceGuTexImage(1, 128, 128, 128, g_mip128);
+        sceGuTexImage(2,  64,  64,  64, g_mip64);
+        sceGuTexFilter(GU_LINEAR_MIPMAP_LINEAR, GU_LINEAR);
+        sceGuTexSlope(1.0f);
+    } else {
+        sceGuTexMode(GU_PSM_8888, 0, 0, 1);
+        sceGuTexImage(0, 256, 256, 256, tex);
+        sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+    }
     sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
-    sceGuTexFilter(GU_LINEAR, GU_LINEAR);
     sceGuTexWrap(GU_REPEAT, GU_REPEAT);
 }
 
