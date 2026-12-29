@@ -364,7 +364,7 @@ static void render_duel_1to1(void) {
 
     /* Eis-Assassine + weiche Boden-Spiegelung + Salto */
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    ScePspFVector3 pi = { ix, salto * 1.20f, iz };
+    ScePspFVector3 pi = { ix, salto * 0.68f, iz };
     sceGumTranslate(&pi); sceGumRotateY(-1.57f - orbit);
     if (salto > 0.01f) sceGumRotateX(salto * 6.2831853f);
     float tuck = (salto > 0.05f) ? sinf(salto * 3.14159f) : 0.0f;
@@ -374,8 +374,8 @@ static void render_duel_1to1(void) {
     draw_ribbon(fx, 0.03f, fz, 0, 1.57f, 0.0f, 0.95f, 0.0f, 6.2831853f, 0x441866FFu, 0x00000000u);
     draw_ribbon(ix, 0.03f, iz, 0, 1.57f, 0.0f, 0.95f, 0.0f, 6.2831853f, 0x44FFEE55u, 0x00000000u);
     if (fabsf(swing) > 0.28f) {
-        draw_ribbon(fx + cosf(orbit) * 0.45f, 1.38f, fz + sinf(orbit) * 0.45f, -orbit, 0.35f, 0.48f, 1.45f, -0.8f, 1.95f, 0xFF1866FFu, 0xFFFFEE88u);
-        draw_ribbon(ix - cosf(orbit) * 0.45f, 1.38f + salto, iz - sinf(orbit) * 0.45f, -orbit, -0.35f, 0.48f, 1.45f, 1.2f, 1.95f, 0xFFFFEE55u, 0xFFFFFFFFu);
+        draw_ribbon(fx + cosf(orbit) * 0.45f, 1.28f, fz + sinf(orbit) * 0.45f, 1.57f - orbit, 0.45f, 0.45f, 1.15f, -0.6f + swing * 0.8f, 1.45f, 0xFF1866FFu, 0xFFFFEE88u);
+        draw_ribbon(ix - cosf(orbit) * 0.45f, 1.28f + salto * 0.68f, iz - sinf(orbit) * 0.45f, -1.57f - orbit, -0.45f, 0.45f, 1.15f, -0.6f - swing * 0.8f, 1.45f, 0xFFFFEE55u, 0xFFFFFFFFu);
     }
     if (dist < 0.70f) {
         audio_synth_trigger_clash();
