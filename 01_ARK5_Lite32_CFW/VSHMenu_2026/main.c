@@ -223,6 +223,27 @@ static void save_ark_all_settings(void) {
     }
 }
 
+static void draw_round_box(void *vram, int bw, int pfmt, int x, int y, int w, int h, u32 col) {
+    if (w < 4 || h < 4) { draw_rect(vram, bw, pfmt, x, y, w, h, col); return; }
+    draw_rect(vram, bw, pfmt, x + 2, y, w - 4, 1, col);
+    draw_rect(vram, bw, pfmt, x + 1, y + 1, w - 2, 1, col);
+    draw_rect(vram, bw, pfmt, x, y + 2, w, h - 4, col);
+    draw_rect(vram, bw, pfmt, x + 1, y + h - 2, w - 2, 1, col);
+    draw_rect(vram, bw, pfmt, x + 2, y + h - 1, w - 4, 1, col);
+}
+
+static void draw_round_card(void *vram, int bw, int pfmt, int x, int y, int w, int h, u32 fill, u32 border) {
+    draw_round_box(vram, bw, pfmt, x, y, w, h, border);
+    draw_round_box(vram, bw, pfmt, x + 1, y + 1, w - 2, h - 2, fill);
+}
+
+static void draw_pill(void *vram, int bw, int pfmt, int x, int y, int w, int h, u32 fill, u32 border, const char *txt, u32 tcol) {
+    draw_round_card(vram, bw, pfmt, x, y, w, h, fill, border);
+    int tx = x + (w - (int)strlen(txt) * 6) / 2;
+    if (tx < x + 4) tx = x + 4;
+    draw_str(vram, bw, pfmt, tx, y + (h - 7) / 2, txt, tcol);
+}
+
 static int vshmenu_thread(SceSize args, void *argp) {
     (void)args; (void)argp; (void)g_launch_idx;
     sctrlSEGetConfig(&g_se); load_ark_clocks(); load_ark_extra_settings();
@@ -251,56 +272,90 @@ static int vshmenu_thread(SceSize args, void *argp) {
             void *topaddr = fb_list[b_i];
             if (!topaddr || bw <= 0 || (b_i == 1 && topaddr == fb_list[0])) continue;
             void *vram = (void *)((u32)topaddr | 0x40000000u);
-            int px = 78, py = 32, pw = 324, ph = 212;
-            draw_rect(vram, bw, pfmt, px - 2, py - 2, pw + 4, ph + 4, 0xFF090D16);
-            draw_rect(vram, bw, pfmt, px, py, pw, ph, 0xFF141B29);
-            draw_rect(vram, bw, pfmt, px, py, pw, 2, 0xFFF8B48A);
-            draw_rect(vram, bw, pfmt, px, py + ph - 1, pw, 1, 0xFF334155);
-            draw_rect(vram, bw, pfmt, px, py, 1, ph, 0xFF334155);
-            draw_rect(vram, bw, pfmt, px + pw - 1, py, 1, ph, 0xFF334155);
-            draw_rect(vram, bw, pfmt, px + 1, py + 2, pw - 2, 31, 0xFF1E293B);
-            draw_rect(vram, bw, pfmt, px + 1, py + 33, pw - 2, 1, 0xFF334155);
-            char tele[60], l0[48], l1[48], l2[48], l3[48], l4[48], l5[48], l6[48], l7[48], l8[48];
-            const char *iso_n[4] = { "Inferno", "M33 Driver", "Sony NP9660", "Normal UMD" };
-            const char *pwr_n[4] = { "Restart VSH", "Recovery-Menue", "Standby", "Ausschalten" };
-            snprintf(tele, sizeof(tele), "%d MHz | Akku %d%% (%dC) | %ld MB frei", real_mhz, bat, tmp, free_mb);
-            snprintf(l0, sizeof(l0), "XMB Takt        : < %d MHz >", g_clk_vsh);
-            snprintf(l1, sizeof(l1), "Game PLL-Takt   : < %d MHz >", g_clk_game);
-            snprintf(l2, sizeof(l2), "UMD ISO-Treiber : < %s >", iso_n[g_iso_mode & 3]);
-            snprintf(l3, sizeof(l3), "VSH-Plugins     : < %s >", vsh_plugs_on ? "AN" : "AUS");
-            snprintf(l4, sizeof(l4), "Game-Plugins    : < %s >", game_plugs_on ? "AN" : "AUS");
-            snprintf(l5, sizeof(l5), "MAC verbergen   : < %s >", g_hide_mac ? "AN" : "AUS");
-            const char *reg_n[4] = { "Region-Free", "Europa (PAL)", "Japan (NTSC-J)", "USA (NTSC-U)" };
-            snprintf(l6, sizeof(l6), "UMD-Region      : < %s >", reg_n[g_fake_reg & 3]);
-            snprintf(l7, sizeof(l7), "USB-Verbindung  : < %s >", g_usb_on ? "AN (Aktiv)" : "AUS");
-            snprintf(l8, sizeof(l8), "System-Aktion   : < %s >", pwr_n[pwr_act]);
-            draw_str(vram, bw, pfmt, px + 12, py + 7,  "ARK-5 SYSTEM VSH-MENU (ZERO-FLICKER)", 0xFFF8B48A);
-            draw_str(vram, bw, pfmt, px + 12, py + 20, tele, 0xFFCBD5E1);
-            int bx = px + pw - 46, by = py + 8, bw_bar = 34, bh_bar = 8;
-            u32 bcol = (bat > 40) ? 0xFF4ADE80 : (bat > 15) ? 0xFFFACC15 : 0xFFF87171;
-            draw_rect(vram, bw, pfmt, bx, by, bw_bar, bh_bar, 0xFF0F172A);
-            draw_rect(vram, bw, pfmt, bx + 1, by + 1, ((bw_bar - 2) * bat) / 100, bh_bar - 2, bcol);
-            const char *items[9] = { l0, l1, l2, l3, l4, l5, l6, l7, l8 };
-            for (int i = 0; i < 9; ++i) {
-                int iy = py + 40 + i * 16;
-                if (i == g_sel) { draw_rect(vram, bw, pfmt, px + 8, iy - 3, pw - 16, 14, 0xFF283854); draw_rect(vram, bw, pfmt, px + 8, iy - 3, 3, 14, 0xFFF8B48A); }
-                draw_str(vram, bw, pfmt, px + 16, iy, items[i], (i == g_sel) ? 0xFFFFFFFF : 0xFFCBD5E1);
-            }
-            draw_rect(vram, bw, pfmt, px + 1, py + ph - 16, pw - 2, 1, 0xFF2B3952);
-            draw_str(vram, bw, pfmt, px + 14, py + ph - 11, "[X/< >] Aendern    [O/SELECT] Schliessen", 0xFF94A3B8);
 
-            /* Winziges Kontext-Erklaerungsfenster nach ~1.2s Verweilen (72 Frames) */
+            int px = 68, py = 28, pw = 344, ph = 220;
+            /* Tiefenschatten & Material-3 Obsidian-Glass Hauptkarte */
+            draw_round_box(vram, bw, pfmt, px + 4, py + 4, pw, ph, 0xFF06080Du);
+            draw_round_card(vram, bw, pfmt, px, py, pw, ph, 0xFF131824u, 0xFF3A4966u);
+
+            /* Abgesetzte Header-Kapsel mit warmer Akzentlinie */
+            draw_round_card(vram, bw, pfmt, px + 6, py + 6, pw - 12, 32, 0xFF1B2334u, 0xFF2F3D57u);
+            draw_rect(vram, bw, pfmt, px + 14, py + 6, 96, 2, 0xFFF8B48Au);
+
+            char tele[56], v0[24], v1[24], v2[24], v3[24], v4[24], v5[24], v6[24], v7[24], v8[24], bat_s[12];
+            const char *iso_n[4] = { "INFERNO", "M33 DRV", "NP9660", "UMD NORM" };
+            const char *pwr_n[4] = { "RESTART VSH", "RECOVERY", "STANDBY", "AUSSCHALTEN" };
+
+            snprintf(tele, sizeof(tele), "%d MHz  |  %d C  |  %ld MB frei", real_mhz, tmp, free_mb);
+            snprintf(v0, sizeof(v0), "%d MHz", g_clk_vsh);
+            snprintf(v1, sizeof(v1), "%d MHz", g_clk_game);
+            snprintf(v2, sizeof(v2), "%s", iso_n[g_iso_mode & 3]);
+            snprintf(v3, sizeof(v3), "%s", vsh_plugs_on ? "AKTIV" : "AUS");
+            snprintf(v4, sizeof(v4), "%s", game_plugs_on ? "AKTIV" : "AUS");
+            snprintf(v5, sizeof(v5), "%s", g_hide_mac ? "VERBORGEN" : "SICHTBAR");
+            snprintf(v6, sizeof(v6), "STUFE %d/4", bright);
+            snprintf(v7, sizeof(v7), "%s", g_usb_on ? "VERBUNDEN" : "GETRENNT");
+            snprintf(v8, sizeof(v8), "%s", pwr_n[pwr_act]);
+            snprintf(bat_s, sizeof(bat_s), "%d%%", bat);
+
+            draw_str(vram, bw, pfmt, px + 14, py + 12, "ARK-5 PRO // 2026", 0xFFF8B48Au);
+            draw_str(vram, bw, pfmt, px + 14, py + 24, tele, 0xFF94A3B8u);
+
+            /* Moderne Akku-Pille oben rechts */
+            u32 bcol = (bat > 40) ? 0xFF4ADE80u : (bat > 15) ? 0xFFFACC15u : 0xFFF87171u;
+            draw_round_card(vram, bw, pfmt, px + pw - 68, py + 11, 56, 22, 0xFF101622u, 0xFF334155u);
+            draw_rect(vram, bw, pfmt, px + pw - 64, py + 25, (48 * bat) / 100, 4, bcol);
+            draw_str(vram, bw, pfmt, px + pw - 52, py + 15, bat_s, 0xFFFFFFFFu);
+
+            const char *labels[9] = {
+                "XMB CPU-Takt",
+                "Game PLL-Takt",
+                "UMD ISO-Treiber",
+                "VSH-Plugins (XMB)",
+                "Game-Plugins",
+                "MAC-Adresse",
+                "Display-Helligkeit",
+                "USB-Verbindung",
+                "System-Aktion"
+            };
+            const char *vals[9] = { v0, v1, v2, v3, v4, v5, v6, v7, v8 };
+
+            for (int i = 0; i < 9; ++i) {
+                int iy = py + 43 + i * 17;
+                int is_sel = (i == g_sel);
+                if (is_sel) {
+                    draw_round_card(vram, bw, pfmt, px + 8, iy - 2, pw - 16, 15, 0xFF222E46u, 0xFFF8B48Au);
+                    draw_rect(vram, bw, pfmt, px + 10, iy + 1, 3, 9, 0xFFF8B48Au);
+                }
+                draw_str(vram, bw, pfmt, px + 18, iy + 2, labels[i], is_sel ? 0xFFFFFFFFu : 0xFFCBD5E1u);
+
+                /* Farbige Status-Pille rechts */
+                int is_on = (i == 3 && vsh_plugs_on) || (i == 4 && game_plugs_on) || (i == 5 && g_hide_mac) || (i == 7 && g_usb_on);
+                int is_off = (i == 3 && !vsh_plugs_on) || (i == 4 && !game_plugs_on) || (i == 7 && !g_usb_on);
+                u32 p_fill = is_on ? 0xFF133829u : (is_off ? 0xFF3A1C24u : (is_sel ? 0xFF332620u : 0xFF1A2233u));
+                u32 p_bord = is_on ? 0xFF4ADE80u : (is_off ? 0xFFF87171u : (is_sel ? 0xFFF8B48Au : 0xFF334155u));
+                u32 p_txt  = is_on ? 0xFF86EFACu : (is_off ? 0xFFFCA5A5u : (is_sel ? 0xFFF8B48Au : 0xFF93C5FDu));
+                draw_pill(vram, bw, pfmt, px + pw - 96, iy - 1, 82, 13, p_fill, p_bord, vals[i], p_txt);
+            }
+
+            /* Abgesetzte Footer-Leiste */
+            draw_round_card(vram, bw, pfmt, px + 6, py + ph - 20, pw - 12, 14, 0xFF182030u, 0xFF29354Cu);
+            draw_str(vram, bw, pfmt, px + 16, py + ph - 16, "[< / > / X] Aendern    [O / SELECT] Fertig", 0xFF94A3B8u);
+
+            /* 2026er Floating-Tooltip-Karte nach ~1.2s Verweilen */
             if (idle_frames >= 72) {
-                int sel_y = py + 40 + g_sel * 16;
-                int tw = 246, th = 27;
-                int tx = px + pw - tw - 12;
-                int ty = (g_sel >= 6) ? (sel_y - th - 5) : (sel_y + 13);
-                draw_rect(vram, bw, pfmt, tx - 1, ty - 1, tw + 2, th + 2, 0xFFF8B48A);
-                draw_rect(vram, bw, pfmt, tx, ty, tw, th, 0xFF0F172A);
-                draw_str(vram, bw, pfmt, tx + 7, ty + 4,  k_vsh_help[g_sel][0], 0xFFF8B48A);
-                draw_str(vram, bw, pfmt, tx + 7, ty + 15, k_vsh_help[g_sel][1], 0xFFE2E8F0);
+                int sel_y = py + 43 + g_sel * 17;
+                int tw = 264, th = 29;
+                int tx = px + (pw - tw) / 2;
+                int ty = (g_sel >= 6) ? (sel_y - th - 5) : (sel_y + 15);
+                draw_round_box(vram, bw, pfmt, tx + 2, ty + 2, tw, th, 0xFF05070Cu);
+                draw_round_card(vram, bw, pfmt, tx, ty, tw, th, 0xFF0F172Au, 0xFFF8B48Au);
+                draw_pill(vram, bw, pfmt, tx + 6, ty + 7, 14, 14, 0xFF3B2820u, 0xFFF8B48Au, "i", 0xFFF8B48Au);
+                draw_str(vram, bw, pfmt, tx + 25, ty + 5,  k_vsh_help[g_sel][0], 0xFFF8B48Au);
+                draw_str(vram, bw, pfmt, tx + 25, ty + 16, k_vsh_help[g_sel][1], 0xFFE2E8F0u);
             }
         }
+
         u32 pr = g_btn_on; g_btn_on = 0;
         if (pr != 0) {
             idle_frames = 0; /* Sobald geblaettert oder geaendert wird, Tooltip sofort ausblenden */
