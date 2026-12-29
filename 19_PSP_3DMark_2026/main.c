@@ -312,7 +312,7 @@ int main(void) {
                 cur.cpu_score = cpu_score; cur.comb_score = comb_score; cur.cpu_mhz = clock_333 ? 333 : 222;
                 cur.valid = (run_mode == 0 && clock_333 && !stress_mode) ? 1 : 0;
                 snprintf(cur.console, sizeof(cur.console), "%s@%d", is_64mb ? "PSP-2000" : "PSP-1001", cur.cpu_mhz);
-                pspTime tm; sceRtcGetCurrentClockLocalTime(&tm);
+                ScePspDateTime tm; sceRtcGetCurrentClockLocalTime(&tm);
                 snprintf(cur.timestamp, sizeof(cur.timestamp), "%04d-%02d-%02d", tm.year, tm.month, tm.day);
 
                 int pb_score = update_highscore_db(&cur);
