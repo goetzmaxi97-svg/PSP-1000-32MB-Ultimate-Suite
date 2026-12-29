@@ -4,7 +4,6 @@
 #include <pspusb.h>
 #include <pspiofilemgr.h>
 #include <psppower.h>
-#include <kubridge.h>
 #include <string.h>
 
 PSP_MODULE_INFO("PSP_USB_DX_Receiver", 0, 1, 0);
@@ -31,18 +30,14 @@ int main(void) {
 
     pspDebugScreenInit();
     pspDebugScreenPrintf("===================================================\n");
-    pspDebugScreenPrintf("  PSP-1001 USB DIRECTX DISPLAY BRIDGE (v18 Exact)\n");
+    pspDebugScreenPrintf("  PSP-1001 USB DIRECTX DISPLAY BRIDGE (PSPLink)\n");
     pspDebugScreenPrintf("===================================================\n\n");
-
-    SceUID kmod = kuKernelLoadModule("ms0:/PSP/GAME/PSP_USB_DirectX_Stream/usb_kload.prx", 0, NULL);
-    if (kmod >= 0) { int st = 0; sceKernelStartModule(kmod, 0, NULL, &st, NULL); }
-    sceKernelDelayThread(200000);
 
     sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0);
     sceUsbStart("USBHostFSDriver", 0, 0);
     sceUsbActivate(0x1C9);
 
-    pspDebugScreenPrintf("USB aktiv! Starte Start_USB_Streamer.bat auf Windows...\n");
+    pspDebugScreenPrintf("USB aktiv (PID 0x1C9)! Warte auf orig_usbhostfs_pc.exe...\n");
     pspDebugScreenPrintf("[START] Beenden\n");
 
     SceCtrlData pad;
