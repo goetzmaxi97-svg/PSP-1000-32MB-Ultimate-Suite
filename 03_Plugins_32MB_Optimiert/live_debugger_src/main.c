@@ -248,20 +248,26 @@ static int debugger_thread(SceSize args, void *argp) {
             draw_hud_bar(hud);
         }
         /* Windows-USB-Kopierfenster im PSP USB-Modus anzeigen */
+        static int usb_tick = 0, cur_kbps = 0;
+        static unsigned int total_moved_kb = 0, last_used_kb = 0;
         int usb_st = sceUsbGetState();
         if (usb_st & PSP_USB_ACTIVATED) {
             usb_pause_vsh(1);
-            if (++usb_tick >= 12) {
+            if (++usb_tick >= 15) {
                 usb_tick = 0;
-                int active_cnt = 0;
-                unsigned int now_kb = scan_ms_activity(&active_cnt);
-                if (now_kb > base_kb) {
-                    unsigned int diff = now_kb - base_kb;
-                    cur_kbps = (int)((diff * 1000) / 360);
-                    total_moved_kb += diff;
-                    base_kb = now_kb;
-                } else {
-                    cur_kbps = 0;
+                unsigned int bms[5] = {0}; void *pms = bms;
+                if (sceIoDevctl("ms0:", 0x02425818, &pms, sizeof(pms), NULL, 0) >= 0 && bms[3] > 0) {
+                    unsigned int tot_kb  = (unsigned int)(((uint64_t)bms[0] * bms[3] * bms[4]) / 1024ULL);
+                    unsigned int free_kb = (unsigned int)(((uint64_t)bms[1] * bms[3] * bms[4]) / 1024ULL);
+                    unsigned int used_kb = (tot_kb > free_kb) ? (tot_kb - free_kb) : 0;
+                    if (last_used_kb > 0 && used_kb != last_used_kb) {
+                        unsigned int diff = (used_kb > last_used_kb) ? (used_kb - last_used_kb) : (last_used_kb - used_kb);
+                        cur_kbps = (int)((diff * 1000) / 450);
+                        total_moved_kb += diff;
+                    } else {
+                        cur_kbps = 0;
+                    }
+                    last_used_kb = used_kb;
                 }
             }
             int usb_pct = (cur_kbps > 0) ? ((total_moved_kb % 4096) * 100) / 4096 : 100;
@@ -278,6 +284,8 @@ static int debugger_thread(SceSize args, void *argp) {
             }
         } else {
             usb_pause_vsh(0);
+            last_used_kb = 0;
+            cur_kbps = 0;
         }
 
         if (++tick_div >= 300) { tick_div = 0; append_debug_log("HEARTBEAT"); }
