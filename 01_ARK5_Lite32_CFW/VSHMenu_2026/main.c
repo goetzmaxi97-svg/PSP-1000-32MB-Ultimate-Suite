@@ -29,7 +29,7 @@ static int g_clk_vsh = 222;
 static int g_clk_game = 333;
 static u32 g_cur_btn = 0, g_btn_on = 0;
 
-static const int k_clocks[] = { 133, 222, 333, 383, 403, 423, 443 };
+static const int k_clocks[] = { 133, 222, 333, 383, 403, 423 };
 #define NUM_CLOCKS 7
 
 static int prev_clock(int cur) {
@@ -453,7 +453,8 @@ static int vshmenu_thread(SceSize args, void *argp) {
         if (pr & PSP_CTRL_DOWN) g_sel = (g_sel + 1) % 9;
         if (pr & (PSP_CTRL_SELECT | PSP_CTRL_CIRCLE)) g_running = 0;
         if (pr & PSP_CTRL_LEFT) {
-            if (g_sel == 0) { g_clk_vsh = prev_clock(g_clk_vsh); sctrlHENSetSpeed(g_clk_vsh, g_clk_vsh / 2); }
+            if (g_sel == 0) { g_clk_vsh = prev_clock(g_clk_vsh); if (g_clk_vsh > 333) g_clk_vsh = 333;
+                sctrlHENSetSpeed(g_clk_vsh, g_clk_vsh / 2); }
             else if (g_sel == 1) { g_clk_game = prev_clock(g_clk_game); }
             else if (g_sel == 2) { g_iso_mode = (g_iso_mode + 3) % 4; }
             else if (g_sel == 3) { vsh_plugs_on = !vsh_plugs_on; toggle_plugins_scope("vsh", vsh_plugs_on); }
@@ -463,7 +464,8 @@ static int vshmenu_thread(SceSize args, void *argp) {
             else if (g_sel == 8) { pwr_act = (pwr_act + 3) % 4; }
         }
         if (pr & (PSP_CTRL_CROSS | PSP_CTRL_RIGHT)) {
-            if (g_sel == 0) { g_clk_vsh = next_clock(g_clk_vsh); sctrlHENSetSpeed(g_clk_vsh, g_clk_vsh / 2); }
+            if (g_sel == 0) { g_clk_vsh = next_clock(g_clk_vsh); if (g_clk_vsh > 333) g_clk_vsh = 333;
+                sctrlHENSetSpeed(g_clk_vsh, g_clk_vsh / 2); }
             else if (g_sel == 1) { g_clk_game = next_clock(g_clk_game); }
             else if (g_sel == 2) { g_iso_mode = (g_iso_mode + 1) % 4; }
             else if (g_sel == 3) { vsh_plugs_on = !vsh_plugs_on; toggle_plugins_scope("vsh", vsh_plugs_on); }
