@@ -556,9 +556,10 @@ static void render_particles(int count) {
         if (sp) {
             int n = 0;
             for (int i = 0; i != count; ++i) {
-                float pz = g_particles[i].z - fmodf(g_cam_z, 40.0f);
-                float z = g_cam_z - pz;
-                if (z < 0.8f || z > 45.0f) continue;
+                float dz = fmodf(g_particles[i].z - g_cam_z, 36.0f);
+                if (dz > 0.0f) dz -= 36.0f;
+                float z = -dz;
+                if (z < 1.0f || z > 35.0f) continue;
                 int sx = 240 + (int)(((g_particles[i].x - g_cam_x) * 240.0f) / z);
                 int sy = 136 - (int)(((g_particles[i].y - g_cam_y) * 240.0f) / z);
                 if ((sx & ~511) != 0 || (sy & ~255) != 0) continue;

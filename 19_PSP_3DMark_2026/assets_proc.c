@@ -38,9 +38,12 @@ static void swizzle_texture(u8 *out, const u8 *in, unsigned int width_bytes, uns
 }
 
 static unsigned short pack_bgr565(int r, int g, int b) {
-    if (r < 0) r = 0; if (r > 255) r = 255;
-    if (g < 0) g = 0; if (g > 255) g = 255;
-    if (b < 0) b = 0; if (b > 255) b = 255;
+    if (r < 0) r = 0;
+    if (r > 255) r = 255;
+    if (g < 0) g = 0;
+    if (g > 255) g = 255;
+    if (b < 0) b = 0;
+    if (b > 255) b = 255;
     return (unsigned short)(((b >> 3) << 11) | ((g >> 2) << 5) | (r >> 3));
 }
 

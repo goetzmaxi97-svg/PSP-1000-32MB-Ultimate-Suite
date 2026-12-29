@@ -212,7 +212,7 @@ static void ts_draw_museum(float t, int mode) {
             if (n != 0) sceGuDrawArray(GU_SPRITES, GU_TEXTURE_16BIT | GU_COLOR_5650 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, n, 0, sp);
         }
     }
-    sceGuDisable(GU_BLEND); sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_DEPTH_TEST);
+    sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_LIGHT0); sceGuDisable(GU_LIGHT1); sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_DEPTH_TEST);
 }
 
 void ts_demo_update(float dt) { ts_step(dt); }

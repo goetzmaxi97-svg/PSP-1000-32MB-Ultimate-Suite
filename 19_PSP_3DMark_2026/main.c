@@ -39,14 +39,14 @@ static int exit_callback(int a1, int a2, void *c) { (void)a1; (void)a2; (void)c;
 static int callback_thread(SceSize a, void *p) { (void)a; (void)p; sceKernelRegisterExitCallback(sceKernelCreateCallback("Exit Callback", exit_callback, NULL)); sceKernelSleepThreadCB(); return 0; }
 static void setup_callbacks(void) { int th = sceKernelCreateThread("update_thread", callback_thread, 0x11, 0xFA0, 0, 0); if (th >= 0) sceKernelStartThread(th, 0, 0); }
 
-static size_t get_free_ram_bytes(void) {
+static size_t __attribute__((unused)) get_free_ram_bytes(void) {
     void *blocks[64]; int n = 0; size_t total = 0;
     while (n < 64) { void *p = malloc(256 * 1024); if (!p) break; blocks[n++] = p; total += 256 * 1024; }
     for (int i = 0; i < n; ++i) free(blocks[i]);
     return total;
 }
 
-static int detect_is_64mb(void) {
+static int __attribute__((unused)) detect_is_64mb(void) {
     void *p = malloc(26 * 1024 * 1024);
     if (p) { free(p); return 1; }
     return (sceKernelTotalFreeMemSize() > 34 * 1024 * 1024) ? 1 : 0;

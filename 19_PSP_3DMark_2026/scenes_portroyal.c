@@ -138,7 +138,7 @@ static void pr_draw_cathedral(float t, int heavy_rays) {
         }
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, ri, 0, rv);
     }
-    sceGuDisable(GU_BLEND); sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_DEPTH_TEST);
+    sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_LIGHT0); sceGuDisable(GU_LIGHT1); sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_DEPTH_TEST);
 }
 
 void pr_scenes_init(void) { g_pr_time = 0.0f; }
