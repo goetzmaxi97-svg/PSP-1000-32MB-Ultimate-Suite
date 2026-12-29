@@ -57,7 +57,7 @@ void assets_proc_init(void) {
         /* Time Spy Sci-Fi Base Palette */
         int sr = (int)(10.0f + 70.0f * t * t);
         int sg = (int)(24.0f + 165.0f * t);
-        int sb = (int)(52.0f + 203.0f * sqrtf(t));
+        int sb = (int)(52.0f + 203.0f * (t > 0.0001f ? sqrtf(t) : 0.0f));
         g_clut_scifi[i] = 0xFF000000u | ((unsigned int)sb << 16) | ((unsigned int)sg << 8) | (unsigned int)sr;
 
         /* Additive Neon Lightmap Palette */
@@ -110,7 +110,7 @@ void assets_proc_init(void) {
             float spec = (r < 1.0f) ? (1.0f - r) : 0.0f;
             int cr = (int)(35.0f + 195.0f * spec * spec);
             int cg = (int)(120.0f + 135.0f * spec);
-            int cb = (int)(195.0f + 60.0f * sqrtf(spec));
+            int cb = (int)(195.0f + 60.0f * (spec > 0.0001f ? sqrtf(spec) : 0.0f));
             env[y * 128 + x] = pack_bgr565(cr, cg, cb);
         }
     }
