@@ -119,14 +119,17 @@ static void ts_draw_museum(float t, int mode) {
     sceGuDisable(GU_TEXTURE_2D);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
 
-    /* 1. Spiegelnder Marmor-/Glas-Museumshallenboden & Rueckwand */
+    /* 1. Texturierter Marmor-/Sci-Fi-Kachelboden & Rueckwand */
+    assets_bind_scifi_tile();
     TsLitVtx *v = (TsLitVtx *)sceGuGetMemory(12 * sizeof(TsLitVtx));
     if (v) {
-        v[0]=(TsLitVtx){0,0,0xFF282018u,0,1,0,-8.5f,-1.55f,-12.0f}; v[1]=(TsLitVtx){0,0,0xFF181410u,0,1,0,-8.5f,-1.55f,-1.0f}; v[2]=(TsLitVtx){0,0,0xFF382C20u,0,1,0,8.5f,-1.55f,-1.0f};
-        v[3]=(TsLitVtx){0,0,0xFF282018u,0,1,0,-8.5f,-1.55f,-12.0f}; v[4]=(TsLitVtx){0,0,0xFF382C20u,0,1,0,8.5f,-1.55f,-1.0f}; v[5]=(TsLitVtx){0,0,0xFF483828u,0,1,0,8.5f,-1.55f,-12.0f};
+        v[0]=(TsLitVtx){0,0,0xFF776655u,0,1,0,-8.5f,-1.55f,-12.0f}; v[1]=(TsLitVtx){0,6,0xFF554438u,0,1,0,-8.5f,-1.55f,-1.0f}; v[2]=(TsLitVtx){8,6,0xFF887766u,0,1,0,8.5f,-1.55f,-1.0f};
+        v[3]=(TsLitVtx){0,0,0xFF776655u,0,1,0,-8.5f,-1.55f,-12.0f}; v[4]=(TsLitVtx){8,6,0xFF887766u,0,1,0,8.5f,-1.55f,-1.0f}; v[5]=(TsLitVtx){8,0,0xFF998877u,0,1,0,8.5f,-1.55f,-12.0f};
         v[6]=(TsLitVtx){0,0,0xFF2A2018u,0,0,1,-16.0f,5.0f,-12.0f}; v[7]=(TsLitVtx){0,0,0xFF443424u,0,0,1,-16.0f,-1.55f,-12.0f}; v[8]=(TsLitVtx){0,0,0xFF55402Cu,0,0,1,16.0f,-1.55f,-12.0f};
         v[9]=(TsLitVtx){0,0,0xFF2A2018u,0,0,1,-16.0f,5.0f,-12.0f}; v[10]=(TsLitVtx){0,0,0xFF55402Cu,0,0,1,16.0f,-1.55f,-12.0f}; v[11]=(TsLitVtx){0,0,0xFF33261Cu,0,0,1,16.0f,5.0f,-12.0f};
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 12, 0, v);
+    }
+    sceGuDisable(GU_TEXTURE_2D);
     }
 
     /* 2. Museums-Saeulen links & rechts + echte Boden-Spiegelung (Mirror-Reflektion) */

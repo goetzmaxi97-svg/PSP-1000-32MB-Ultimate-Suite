@@ -368,7 +368,8 @@ static void setup_3d_camera(float cam_x, float cam_y, float cam_z, float look_z)
     sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
     sceGumPerspective(56.0f, 480.0f / 272.0f, 0.5f, 40.0f);
     sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
-    ScePspFVector3 eye = { cam_x, cam_y, cam_z }, center = { 0.0f, -0.05f, look_z }, up = { 0.0f, 1.0f, 0.0f };
+    FsKeyframe shk; sample_fight_kf(g_time * 1.15f, &shk); float imp = (shk.clash > 0.65f) ? (sinf(g_time * 95.0f) * 0.07f * shk.clash) : 0.0f;
+    ScePspFVector3 eye = { cam_x + imp, cam_y + imp * 0.7f, cam_z }, center = { imp * 0.5f, -0.05f, look_z }, up = { 0.0f, 1.0f, 0.0f };
     sceGumLookAt(&eye, &center, &up);
 }
 typedef struct { float t, dx, dy, dry, dslash, ax, ay, ary, aguide, clash; } FsKeyframe;
@@ -448,6 +449,13 @@ static void render_showdown(float dist_scale, float rot_offset) {
         sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING);
     }
 
+    /* Dynamische Bodenschatten unter beiden Kaempfern */
+    sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D);
+    sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+    draw_disc(kf.dx * sc, -1.62f, -4.3f, 0.58f, 0xFF060508u, 0xFF141218u);
+    draw_disc(kf.ax * sc, -1.62f, -4.3f, 0.54f, 0xFF060508u, 0xFF141218u);
+    sceGuEnable(GU_LIGHTING);
+
     if ((int)(kf.clash * 10.0f) != 0) {
         if ((int)(kf.clash * 10.0f) == 9) audio_synth_trigger_clash();
         sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D);
@@ -456,6 +464,11 @@ static void render_showdown(float dist_scale, float rot_offset) {
         float cx = (kf.dx + kf.ax) * 0.5f * sc, cy = 0.18f + (kf.dy + kf.ay) * 0.5f;
         draw_katana(cx - 0.35f * kf.clash, cy - 0.35f * kf.clash, -4.02f, 0, 0, -0.78f, 0.98f * kf.clash, 0.0f, 0x001866FFu, 0xFFFFFFFFu, 0x001866FFu);
         draw_katana(cx + 0.35f * kf.clash, cy - 0.35f * kf.clash, -4.02f, 0, 0,  0.78f, 0.98f * kf.clash, 0.0f, 0x00FFDD66u, 0xFFFFFFFFu, 0x00FFDD66u);
+        for (int spk = 0; spk != 8; ++spk) {
+            float ang = -1.2f + (float)spk * 0.34f;
+            float dist = 0.25f + fmodf(g_time * 4.5f + (float)spk * 0.17f, 0.75f);
+            draw_spike(cx + sinf(ang) * dist, cy + cosf(ang) * dist * 0.8f, -4.0f, 0, 0, -ang, 0.015f, 0.09f, 0xFF1866FFu, 0xFFFFFFFFu);
+        }
         sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING);
     }
     sceGuTexMapMode(GU_TEXTURE_COORDS, 0, 0);

@@ -1,6 +1,7 @@
 #include "scenes_portroyal.h"
 #include "gu_core.h"
 #include "vfpu_math.h"
+#include "assets_proc.h"
 #include <pspgu.h>
 #include <pspgum.h>
 #include <math.h>
@@ -99,16 +100,17 @@ static void pr_draw_cathedral(float t, int heavy_rays) {
     sceGuDisable(GU_TEXTURE_2D);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
 
-    /* 1. Kathedralen-Rueckwand & Gotische Pfeiler */
+    /* 1. Kathedralen-Rueckwand & Texturierter Spiegel-Kachelboden */
+    assets_bind_scifi_tile();
     PrLitVtx *v = (PrLitVtx *)sceGuGetMemory(12 * sizeof(PrLitVtx));
     if (v) {
-        v[0]=(PrLitVtx){0,0,0xFF1E122Cu,0,0,1,-16.0f,5.5f,-12.0f}; v[1]=(PrLitVtx){0,0,0xFF3A2255u,0,0,1,-16.0f,-1.45f,-12.0f}; v[2]=(PrLitVtx){0,0,0xFF4A2C66u,0,0,1,16.0f,-1.45f,-12.0f};
-        v[3]=(PrLitVtx){0,0,0xFF1E122Cu,0,0,1,-16.0f,5.5f,-12.0f}; v[4]=(PrLitVtx){0,0,0xFF4A2C66u,0,0,1,16.0f,-1.45f,-12.0f}; v[5]=(PrLitVtx){0,0,0xFF28183Au,0,0,1,16.0f,5.5f,-12.0f};
-        /* Polierter Spiegelboden (y = -1.45f) */
-        v[6]=(PrLitVtx){0,0,0xFF181024u,0,1,0,-9.0f,-1.45f,-12.0f}; v[7]=(PrLitVtx){0,0,0xFF100A18u,0,1,0,-9.0f,-1.45f,-0.8f}; v[8]=(PrLitVtx){0,0,0xFF221634u,0,1,0,9.0f,-1.45f,-0.8f};
-        v[9]=(PrLitVtx){0,0,0xFF181024u,0,1,0,-9.0f,-1.45f,-12.0f}; v[10]=(PrLitVtx){0,0,0xFF221634u,0,1,0,9.0f,-1.45f,-0.8f}; v[11]=(PrLitVtx){0,0,0xFF2C1C44u,0,1,0,9.0f,-1.45f,-12.0f};
+        v[0]=(PrLitVtx){0,0,0xFF3E285Cu,0,0,1,-16.0f,5.5f,-12.0f}; v[1]=(PrLitVtx){0,4,0xFF5A3A88u,0,0,1,-16.0f,-1.45f,-12.0f}; v[2]=(PrLitVtx){10,4,0xFF6A4699u,0,0,1,16.0f,-1.45f,-12.0f};
+        v[3]=(PrLitVtx){0,0,0xFF3E285Cu,0,0,1,-16.0f,5.5f,-12.0f}; v[4]=(PrLitVtx){10,4,0xFF6A4699u,0,0,1,16.0f,-1.45f,-12.0f}; v[5]=(PrLitVtx){10,0,0xFF483068u,0,0,1,16.0f,5.5f,-12.0f};
+        v[6]=(PrLitVtx){0,0,0xFF483068u,0,1,0,-9.0f,-1.45f,-12.0f}; v[7]=(PrLitVtx){0,6,0xFF302048u,0,1,0,-9.0f,-1.45f,-0.8f}; v[8]=(PrLitVtx){8,6,0xFF553877u,0,1,0,9.0f,-1.45f,-0.8f};
+        v[9]=(PrLitVtx){0,0,0xFF483068u,0,1,0,-9.0f,-1.45f,-12.0f}; v[10]=(PrLitVtx){8,6,0xFF553877u,0,1,0,9.0f,-1.45f,-0.8f}; v[11]=(PrLitVtx){8,0,0xFF664488u,0,1,0,9.0f,-1.45f,-12.0f};
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 12, 0, v);
     }
+    sceGuDisable(GU_TEXTURE_2D);
 
     for (int p = 0; p != 3; ++p) {
         float pz = -3.8f - (float)p * 2.6f;

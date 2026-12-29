@@ -12,4 +12,5 @@ void *assets_get_env_vram(void);
 
 void assets_bind_chrome(void);
 void assets_bind_lava_veins(void);
+void assets_bind_scifi_tile(void);
 #endif

@@ -203,3 +203,28 @@ void assets_bind_lava_veins(void) {
     sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
     sceGuTexFilter(GU_LINEAR, GU_LINEAR);
 }
+
+static unsigned short __attribute__((aligned(64))) g_tex_tile[64 * 64];
+static int g_tile_ready = 0;
+void assets_bind_scifi_tile(void) {
+    if (!g_tile_ready) {
+        for (int y = 0; y != 64; ++y) {
+            for (int x = 0; x != 64; ++x) {
+                int edge = (x == 0 || x == 63 || y == 0 || y == 63 || x == 32 || y == 32);
+                int vein = ((x * 3 + y * 5) & 31) < 3;
+                int r = edge ? 110 : (vein ? 68 : 42 + ((x ^ y) & 15));
+                int g = edge ? 130 : (vein ? 78 : 48 + ((x + y) & 15));
+                int b = edge ? 165 : (vein ? 96 : 62 + ((x * 2) & 15));
+                g_tex_tile[y * 64 + x] = (unsigned short)(((b >> 3) << 11) | ((g >> 2) << 5) | (r >> 3));
+            }
+        }
+        sceKernelDcacheWritebackInvalidateAll();
+        g_tile_ready = 1;
+    }
+    sceGuEnable(GU_TEXTURE_2D);
+    sceGuTexMode(GU_PSM_5650, 0, 0, GU_FALSE);
+    sceGuTexImage(0, 64, 64, 64, g_tex_tile);
+    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
+    sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+    sceGuTexWrap(GU_REPEAT, GU_REPEAT);
+}
