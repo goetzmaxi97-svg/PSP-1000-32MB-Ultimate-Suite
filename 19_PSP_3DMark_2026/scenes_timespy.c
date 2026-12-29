@@ -154,6 +154,21 @@ static void ts_draw_museum(float t, int mode) {
     ts_draw_poly( 0.32f, 0.0f, 0.55f, 1.57f, 0, 0, 0.08f, 0.08f, 0.06f, 0.06f, 0.25f, 0xFFFFEE66u, 0xFFFFFFFFu);
     sceGumPopMatrix();
 
+    /* 3B. Linke & rechte Hologramm-Vitrinen (Kampf-Mech links, Doppelhelix-Energiekern rechts) */
+    ts_draw_poly(-2.25f, -1.35f, -5.8f, 0, -t * 0.6f, 0, 0.58f, 0.58f, 0.45f, 0.45f, 0.18f, 0xFF2A2420u, 0xFFFFEE88u);
+    ts_draw_poly(-2.25f, -0.45f, -5.8f, 0,  t * 0.7f, 0, 0.14f, 0.12f, 0.24f, 0.18f, 0.28f, 0xFFFFDD66u, 0xFFFFFFFFu);
+    ts_draw_poly(-2.25f, -0.05f, -5.8f, 0,  t * 0.7f, 0, 0.11f, 0.11f, 0.08f, 0.08f, 0.14f, 0xFFFFFFFFu, 0xFFFFEE88u);
+    ts_draw_poly(-2.55f, -0.42f, -5.8f, 0,  t * 0.7f, 0.3f, 0.06f, 0.06f, 0.08f, 0.08f, 0.22f, 0xFFFFEE88u, 0xFFFFFFFFu);
+    ts_draw_poly(-1.95f, -0.42f, -5.8f, 0,  t * 0.7f,-0.3f, 0.06f, 0.06f, 0.08f, 0.08f, 0.22f, 0xFFFFEE88u, 0xFFFFFFFFu);
+
+    ts_draw_poly( 2.25f, -1.35f, -5.8f, 0,  t * 0.6f, 0, 0.58f, 0.58f, 0.45f, 0.45f, 0.18f, 0xFF2A2420u, 0xFFBB77FFu);
+    for (int h = 0; h != 5; ++h) {
+        float hy = -0.95f + (float)h * 0.24f;
+        float ha = t * 2.2f + (float)h * 0.9f;
+        ts_draw_poly(2.25f + cosf(ha) * 0.22f, hy, -5.8f + sinf(ha) * 0.22f, 0,0,0, 0.06f, 0.06f, 0.06f, 0.06f, 0.07f, 0xFFFFEE66u, 0xFFFFFFFFu);
+        ts_draw_poly(2.25f - cosf(ha) * 0.22f, hy, -5.8f - sinf(ha) * 0.22f, 0,0,0, 0.06f, 0.06f, 0.06f, 0.06f, 0.07f, 0xFFBB77FFu, 0xFFFFFFFFu);
+    }
+
     /* 4. Schwebende Kristall-Monolithen + CPU-Zeittunnel-Portal (mode == 2) */
     int crystals = (mode == 2) ? 8 : 4;
     for (int c = 0; c != crystals; ++c) {

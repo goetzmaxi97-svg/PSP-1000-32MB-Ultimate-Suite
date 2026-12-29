@@ -2,6 +2,7 @@
 #include "gu_core.h"
 #include "vfpu_math.h"
 #include "assets_proc.h"
+#include "audio_synth.h"
 #include <pspkernel.h>
 #include <pspgu.h>
 #include <pspgum.h>
@@ -330,26 +331,31 @@ static void draw_cave_hall(int bridge_mode) {
     draw_spike( 8.2f, -1.2f, -6.8f,-0.1f,0,  0.35f, 1.25f, 2.7f, 0xFF121620u, 0xFF202A38u);
 
     if (bridge_mode) {
+        /* Massive Stein-Bogenbruecke mit Pfeilern bis in die Lava, Bruestung & gluehenden Rissen */
         FsLitVtx *bv1 = (FsLitVtx *)sceGuGetMemory(24 * sizeof(FsLitVtx));
         if (bv1) {
             int bi = 0;
             for (int s = -5; s != 6; ++s) {
-                float x = (float)s * 0.48f, ay = -1.32f - (float)(s * s) * 0.018f;
-                bv1[bi++] = (FsLitVtx){ 0,0, 0xFF282230u, 0,1,0, x, ay, -3.55f };
-                bv1[bi++] = (FsLitVtx){ 0,1, 0xFF1A1822u, 0,1,0, x, ay, -5.05f };
+                float x = (float)s * 0.52f, ay = -1.28f - (float)(s * s) * 0.015f;
+                bv1[bi++] = (FsLitVtx){ 0,0, 0xFF342C3Cu, 0,1,0, x, ay, -3.45f };
+                bv1[bi++] = (FsLitVtx){ 0,1, 0xFF221C28u, 0,1,0, x, ay, -5.15f };
             }
             sceGumDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, bi, 0, bv1);
         }
-        FsLitVtx *bv2 = (FsLitVtx *)sceGuGetMemory(36 * sizeof(FsLitVtx));
+        /* Steinpfeiler & Bruestungszacken */
+        for (int p = -2; p != 3; ++p) {
+            float px = (float)p * 1.15f, py = -1.32f - (float)(p * p) * 0.04f;
+            draw_limb16(px, py - 0.35f, -3.50f, 0,0,0, 0.16f, 0.14f, 0.18f, 0.16f, 0.36f, 0xFF1A1620u, 0xFF3A3244u);
+            draw_limb16(px, py - 0.35f, -5.10f, 0,0,0, 0.16f, 0.14f, 0.18f, 0.16f, 0.36f, 0xFF1A1620u, 0xFF3A3244u);
+            draw_spike(px, py + 0.14f, -3.50f, 0,0,0, 0.10f, 0.18f, 0xFF282230u, 0xFF1866FFu);
+            draw_spike(px, py + 0.14f, -5.10f, 0,0,0, 0.10f, 0.18f, 0xFF282230u, 0xFF1866FFu);
+        }
+        /* Gluehende Lava-Risse auf der Brueckenfahrbahn */
+        FsLitVtx *bv2 = (FsLitVtx *)sceGuGetMemory(12 * sizeof(FsLitVtx));
         if (bv2) {
-            int bi = 0;
-            for (int s = -5; s != 6; ++s) {
-                float x = (float)s * 0.48f, ay = -1.32f - (float)(s * s) * 0.018f;
-                bv2[bi++] = (FsLitVtx){ 0,0, 0xFF18161Eu, 0,0,1, x - 0.14f, ay - 0.04f, -3.55f };
-                bv2[bi++] = (FsLitVtx){ 0,0, 0xFF18161Eu, 0,0,1, x + 0.14f, ay - 0.04f, -3.55f };
-                bv2[bi++] = (FsLitVtx){ 0,1, 0xFF1866FFu, 0,0,1, x,         ay - 0.48f, -3.55f };
-            }
-            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, bi, 0, bv2);
+            bv2[0]=(FsLitVtx){0,0,0xFF1866FFu,0,1,0,-1.8f,-1.27f,-4.25f}; bv2[1]=(FsLitVtx){0,0,0xFFFFEE88u,0,1,0,0.0f,-1.26f,-4.32f}; bv2[2]=(FsLitVtx){0,0,0xFF1866FFu,0,1,0,1.8f,-1.27f,-4.25f};
+            bv2[3]=(FsLitVtx){0,0,0xFF1866FFu,0,1,0,-1.8f,-1.27f,-4.25f}; bv2[4]=(FsLitVtx){0,0,0xFF1866FFu,0,1,0,1.8f,-1.27f,-4.25f}; bv2[5]=(FsLitVtx){0,0,0xFFFFEE88u,0,1,0,0.0f,-1.26f,-4.20f};
+            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, bv2);
         }
     }
     sceGuEnable(GU_TEXTURE_2D);
@@ -443,6 +449,7 @@ static void render_showdown(float dist_scale, float rot_offset) {
     }
 
     if ((int)(kf.clash * 10.0f) != 0) {
+        if ((int)(kf.clash * 10.0f) == 9) audio_synth_trigger_clash();
         sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D);
         sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0xBBBBBBu, 0xBBBBBBu);
         sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
