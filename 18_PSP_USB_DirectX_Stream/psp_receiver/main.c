@@ -6,11 +6,10 @@
 #include <pspnet.h>
 #include <pspnet_inet.h>
 #include <pspnet_apctl.h>
+#include <pspwlan.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
-#include <unistd.h>
 #include <string.h>
-#include <stdio.h>
 
 PSP_MODULE_INFO("PSP_DX_Live_Display", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
@@ -38,19 +37,36 @@ int main(void) {
     if (th >= 0) sceKernelStartThread(th, 0, 0);
     scePowerSetClockFrequency(333, 333, 166);
 
-    pspDebugScreenInit();
-    pspDebugScreenPrintf("PSP-1001 DIRECTX LIVE DISPLAY (UDP 60 FPS)\n");
-    pspDebugScreenPrintf("Lade Netzwerk-Module...\n");
+    /* Sauberer 32-Bit Framebuffer-Reset (verhindert weisse Pixel-Artefakte oben!) */
+    sceDisplaySetMode(0, 480, 272);
+    sceDisplaySetFrameBuf((void *)0x04000000u, 512, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
+    pspDebugScreenInitEx((void *)0x04000000u, PSP_DISPLAY_PIXEL_FORMAT_8888, 0);
+    pspDebugScreenClear();
 
+    pspDebugScreenPrintf("===================================================\n");
+    pspDebugScreenPrintf("  PSP-1001 DIRECTX LIVE DISPLAY (UDP 60 FPS)\n");
+    pspDebugScreenPrintf("===================================================\n\n");
+
+    if (sceWlanGetSwitchState() == 0) {
+        pspDebugScreenPrintf("HINWEIS: WLAN-Schalter an der PSP ist AUS!\n");
+        pspDebugScreenPrintf("Bitte WLAN-Schalter nach oben schieben...\n");
+        while (sceWlanGetSwitchState() == 0) sceKernelDelayThread(100000);
+    }
+
+    pspDebugScreenPrintf("[1/2] Lade Netzwerk-Module...\n");
     sceUtilityLoadNetModule(PSP_NET_MODULE_COMMON);
     sceUtilityLoadNetModule(PSP_NET_MODULE_INET);
     sceNetInit(128 * 1024, 42, 4 * 1024, 42, 4 * 1024);
     sceNetInetInit();
     sceNetApctlInit(0x8000, 48);
 
+    pspDebugScreenPrintf("[2/2] Verbinde mit WLAN-Profil 1...\n");
     sceNetApctlConnect(1);
     int state = 0;
+    SceCtrlData pad;
     while (1) {
+        sceCtrlPeekBufferPositive(&pad, 1);
+        if (pad.Buttons & PSP_CTRL_START) { sceKernelExitGame(); return 0; }
         sceNetApctlGetState(&state);
         if (state == PSP_NET_APCTL_STATE_GOT_IP) break;
         sceKernelDelayThread(100000);
@@ -60,7 +76,7 @@ int main(void) {
     memset(&info, 0, sizeof(info));
     sceNetApctlGetInfo(PSP_NET_APCTL_INFO_IP, &info);
 
-    pspDebugScreenPrintf("Verbunden! Deine PSP-IP: %s\n", info.ip);
+    pspDebugScreenPrintf("\nVERBUNDEN! Deine PSP-IP-Adresse: %s\n", info.ip);
     pspDebugScreenPrintf("Starte jetzt Start_USB_Streamer.bat auf dem PC und gib diese IP ein!\n");
     pspDebugScreenPrintf("[START] Beenden\n");
 
@@ -76,7 +92,6 @@ int main(void) {
     sceNetInetSetsockopt(sock, SOL_SOCKET, SO_NONBLOCK, &nonblock, sizeof(nonblock));
 
     UdpSlicePkt pkt;
-    SceCtrlData pad;
     int streaming = 0;
 
     while (1) {
@@ -97,9 +112,7 @@ int main(void) {
                     memcpy(&vram16[(pkt.start_row + r) * 512], &pkt.pixels[r * PSP_W], PSP_W * 2);
                 }
                 got = 1;
-            } else {
-                break;
-            }
+            } else { break; }
         }
         if (!got) sceKernelDelayThread(1000);
     }
