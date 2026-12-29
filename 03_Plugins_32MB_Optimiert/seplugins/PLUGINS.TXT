@@ -1,3 +1,4 @@
+always, ms0:/seplugins/color_led_pulse.prx, on
 # --- Systemweiter Hintergrund-Debugger, USB-Kopierfenster & Universal-Screenshot ---
 always, ms0:/seplugins/psp_live_debugger.prx, on
 
