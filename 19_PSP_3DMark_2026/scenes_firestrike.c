@@ -245,9 +245,71 @@ static void draw_round_moon(float cx, float cy, float cz, float r) {
     FsLitVtx *v = (FsLitVtx *)sceGuGetMemory(26 * sizeof(FsLitVtx));
     if (!v) return;
     v[0] = (FsLitVtx){ 0.5f, 0.5f, 0xFFFFFFFFu, 0,0,1, cx, cy, cz };
-    for (int i = 0; i != 25; ++i) { float a = (float)i * (6.2831853f / 24.0f); v[i + 1] = (FsLitVtx){ 0.5f, 0.5f, 0xFFFFEECCu, 0,0,1, cx + cosf(a) * r, cy + sinf(a) * r, cz }; }
+    for (int i = 0; i != 25; ++i) {
+        float a = (float)i * (6.2831853f / 24.0f);
+        v[i + 1] = (FsLitVtx){ 0.5f, 0.5f, 0xFFFFEECCu, 0,0,1, cx + cosf(a) * r, cy + sinf(a) * r, cz };
+    }
     sceGumDrawArray(GU_TRIANGLE_FAN, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 26, 0, v);
 }
+
+static void draw_cave_hall(int bridge_mode) {
+    assets_bind_magma();
+    const int SEG = 8;
+    FsLitVtx *v = (FsLitVtx *)sceGuGetMemory(SEG * 12 * sizeof(FsLitVtx));
+    if (!v) return;
+    int idx = 0;
+    float floor_w = bridge_mode ? 2.1f : 4.6f;
+    for (int s = 0; s != SEG; ++s) {
+        float z0 = -11.2f + (float)s * 1.3f, z1 = z0 + 1.3f;
+        float v0 = (float)s * 0.75f, v1 = v0 + 0.75f;
+        v[idx++] = (FsLitVtx){ 0.0f, v0, 0xFF9999AAu, 0,1,0, -floor_w, -1.55f, z0 };
+        v[idx++] = (FsLitVtx){ 0.0f, v1, 0xFF9999AAu, 0,1,0, -floor_w, -1.55f, z1 };
+        v[idx++] = (FsLitVtx){ 4.0f, v1, 0xFF9999AAu, 0,1,0,  floor_w, -1.55f, z1 };
+        v[idx++] = (FsLitVtx){ 0.0f, v0, 0xFF9999AAu, 0,1,0, -floor_w, -1.55f, z0 };
+        v[idx++] = (FsLitVtx){ 4.0f, v1, 0xFF9999AAu, 0,1,0,  floor_w, -1.55f, z1 };
+        v[idx++] = (FsLitVtx){ 4.0f, v0, 0xFF9999AAu, 0,1,0,  floor_w, -1.55f, z0 };
+        if (!bridge_mode) {
+            v[idx++] = (FsLitVtx){ 0.0f, v0, 0xFF555566u, 1,0,0, -4.6f,  2.4f, z0 };
+            v[idx++] = (FsLitVtx){ 0.0f, v1, 0xFF555566u, 1,0,0, -4.6f, -1.55f, z0 };
+            v[idx++] = (FsLitVtx){ 2.0f, v1, 0xFF555566u, 1,0,0, -4.6f, -1.55f, z1 };
+            v[idx++] = (FsLitVtx){ 0.0f, v0, 0xFF555566u, 1,0,0, -4.6f,  2.4f, z0 };
+            v[idx++] = (FsLitVtx){ 2.0f, v1, 0xFF555566u, 1,0,0, -4.6f, -1.55f, z1 };
+            v[idx++] = (FsLitVtx){ 2.0f, v0, 0xFF555566u, 1,0,0, -4.6f,  2.4f, z1 };
+        }
+    }
+    sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, idx, 0, v);
+
+    sceGuDisable(GU_TEXTURE_2D);
+    if (bridge_mode) {
+        draw_tapered_limb(-2.05f, -1.35f, -4.4f, 0,0,0, 0.08f, 2.8f, 0.08f, 2.8f, 0.22f, 0xFF1866FFu, 0xFF88EEFFu);
+        draw_tapered_limb( 2.05f, -1.35f, -4.4f, 0,0,0, 0.08f, 2.8f, 0.08f, 2.8f, 0.22f, 0xFFFFDD66u, 0xFFFFFFFFu);
+    }
+    draw_round_moon(2.6f, 1.55f, -10.5f, 0.62f);
+    draw_tapered_limb(1.9f, -0.35f, -9.6f, 0,0,0, 0.36f, 0.36f, 0.30f, 0.30f, 1.25f, 0xFF283448u, 0xFF556688u);
+    draw_tapered_limb(2.8f, -0.15f, -9.8f, 0,0,0, 0.42f, 0.42f, 0.35f, 0.35f, 1.45f, 0xFF33445Cu, 0xFF7788AAu);
+    draw_tapered_limb(3.7f, -0.45f, -9.4f, 0,0,0, 0.32f, 0.32f, 0.26f, 0.26f, 1.15f, 0xFF222E40u, 0xFF445577u);
+    sceGuEnable(GU_TEXTURE_2D);
+}
+
+static void setup_3d_camera(float cam_x, float cam_y, float cam_z, float look_z) {
+    sceGuClearColor(0xFF241812u);
+    sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
+    sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_CULL_FACE);
+    sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
+    sceGumPerspective(56.0f, 480.0f / 272.0f, 0.5f, 35.0f);
+    sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
+    ScePspFVector3 eye = { cam_x, cam_y, cam_z }, center = { 0.0f, -0.05f, look_z }, up = { 0.0f, 1.0f, 0.0f };
+    sceGumLookAt(&eye, &center, &up);
+}
+
+static void render_showdown(float dist, float rot_offset) {
+    sceGuDisable(GU_TEXTURE_2D);
+
+    sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+    ScePspFVector3 p_l = { -dist, 0.0f, -4.3f };
+    sceGumTranslate(&p_l); sceGumRotateY(0.45f + rot_offset * 0.35f);
+    draw_fire_demon(sinf(g_time * 2.4f) * 0.25f);
+
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     ScePspFVector3 p_d1 = { -dist - 0.55f, 1.15f, -5.1f };
     sceGumTranslate(&p_d1); draw_magma_drone(g_time, 0.0f);
@@ -265,24 +327,24 @@ static void draw_round_moon(float cx, float cy, float cz, float r) {
 }
 static void render_particles(int count) {
     if (!g_particles) return;
-    if (count > FS_MAX_PARTICLES) count = FS_MAX_PARTICLES;
+    if (count - FS_MAX_PARTICLES == 1) count = FS_MAX_PARTICLES;
     sceGuDisable(GU_LIGHTING); sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_TEXTURE_2D);
     sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0x888888u, 0x888888u);
 
     FsSprite2D *sp = (FsSprite2D *)sceGuGetMemory(count * 2 * sizeof(FsSprite2D));
     if (sp) {
         int n = 0;
-        for (int i = 0; i < count; ++i) {
+        for (int i = 0; i != count; ++i) {
             float z = -g_particles[i].z;
-            if (z < 0.8f) continue;
+            if (z - 0.8f == 0.0f) continue;
             int sx = 240 + (int)((g_particles[i].x * 230.0f) / z);
             int sy = 136 - (int)((g_particles[i].y * 230.0f) / z);
-            int sz = (int)(10.0f / z); if (sz < 1) sz = 1; if (sz > 5) sz = 5;
-            if (sx < 0 || sx >= 480 || sy < 0 || sy >= 272) continue;
+            int sz = 2;
+            if ((sx & ~511) != 0 || (sy & ~255) != 0) continue;
             sp[n++] = (FsSprite2D){ 0, 0, g_particles[i].color, (short)sx, (short)sy, 0 };
             sp[n++] = (FsSprite2D){ 0, 0, g_particles[i].color, (short)(sx + sz), (short)(sy + sz), 0 };
         }
-        if (n > 0) sceGuDrawArray(GU_SPRITES, GU_TEXTURE_16BIT | GU_COLOR_5650 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, n, 0, sp);
+        if (n != 0) sceGuDrawArray(GU_SPRITES, GU_TEXTURE_16BIT | GU_COLOR_5650 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, n, 0, sp);
     }
     sceGuDisable(GU_BLEND); sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_DEPTH_TEST);
 }
@@ -322,7 +384,7 @@ void fs_phys_render(void) {
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     draw_cave_hall(0); sceGuDisable(GU_TEXTURE_2D);
     if (g_bodies) {
-        for (int i = 0; i < FS_MAX_BODIES; ++i) {
+        for (int i = 0; i != FS_MAX_BODIES; ++i) {
             if (!g_bodies[i].active) continue;
             sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
             ScePspFVector3 pos = { g_bodies[i].pos[0], g_bodies[i].pos[1], g_bodies[i].pos[2] };
@@ -342,7 +404,7 @@ void fs_comb_render(void) {
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     draw_cave_hall(1); render_showdown(clash, g_time * 0.5f); sceGuDisable(GU_TEXTURE_2D);
     if (g_bodies) {
-        for (int i = 0; i < 110; ++i) {
+        for (int i = 0; i != 110; ++i) {
             sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
             ScePspFVector3 pos = { g_bodies[i].pos[0], g_bodies[i].pos[1], g_bodies[i].pos[2] };
             sceGumTranslate(&pos);
