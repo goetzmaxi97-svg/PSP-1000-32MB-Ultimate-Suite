@@ -376,18 +376,18 @@ static void draw_sector_a_bridge(float march_z) {
     FsLitVtx *bv = (FsLitVtx *)sceGuGetMemory(6 * sizeof(FsLitVtx));
     if (bv) {
         /* 3,80 m Laufflaeche (-1.90..+1.90 m), 1,20 x 0,95 m Steinplatten-Raster */
-        bv[0]=(FsLitVtx){0.0f,  0.0f, 0xFFBBAA99u,0,1,0,-1.90f,0.00f,z_far};
-        bv[1]=(FsLitVtx){0.0f, 28.0f, 0xFF998877u,0,1,0,-1.90f,0.00f,z_near};
-        bv[2]=(FsLitVtx){3.2f, 28.0f, 0xFFBBAA99u,0,1,0, 1.90f,0.00f,z_near};
-        bv[3]=(FsLitVtx){0.0f,  0.0f, 0xFFBBAA99u,0,1,0,-1.90f,0.00f,z_far};
-        bv[4]=(FsLitVtx){3.2f, 28.0f, 0xFFBBAA99u,0,1,0, 1.90f,0.00f,z_near};
-        bv[5]=(FsLitVtx){3.2f,  0.0f, 0xFFCCBBAAu,0,1,0, 1.90f,0.00f,z_far};
+        bv[0]=(FsLitVtx){0.0f,  0.0f, 0xFFEEDDCCu,0,1,0,-1.90f,0.00f,z_far};
+        bv[1]=(FsLitVtx){0.0f, 28.0f, 0xFFFFEEDDu,0,1,0,-1.90f,0.00f,z_near};
+        bv[2]=(FsLitVtx){3.2f, 28.0f, 0xFFEEDDCCu,0,1,0, 1.90f,0.00f,z_near};
+        bv[3]=(FsLitVtx){0.0f,  0.0f, 0xFFEEDDCCu,0,1,0,-1.90f,0.00f,z_far};
+        bv[4]=(FsLitVtx){3.2f, 28.0f, 0xFFEEDDCCu,0,1,0, 1.90f,0.00f,z_near};
+        bv[5]=(FsLitVtx){3.2f,  0.0f, 0xFFFFEEDDu,0,1,0, 1.90f,0.00f,z_far};
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, bv);
     }
     sceGuDisable(GU_TEXTURE_2D);
 
     /* 1,40 m dicker Brueckenbogen-Unterzug + 2 Hauptpfeiler (2,40 x 2,40 m) im 13,25 m Abstand bis Ebene 0 (Y = -20 m) */
-    draw_limb16(0.0f, -0.70f, march_z, 1.57f, 0, 0, 2.05f, 0.70f, 2.05f, 0.70f, 13.25f, 0xFF1A1620u, 0xFF2E2838u);
+    draw_limb16(0.0f, -0.78f, march_z, 1.57f, 0, 0, 2.05f, 0.70f, 2.05f, 0.70f, 13.25f, 0xFF1A1620u, 0xFF2E2838u);
     for (int p = 0; p != 2; ++p) {
         float pz = march_z + 6.625f - (float)p * 13.25f;
         draw_limb16(0.0f, -10.0f, pz, 0, 0.785f, 0, 1.70f, 1.70f, 1.70f, 1.70f, 10.0f, 0xFF3A3044u, 0xFF66587Cu);
@@ -408,8 +408,8 @@ static void draw_sector_b_hall(float march_z) {
     /* Hallenboden 18,00 m breit (-9..+9 m) x 24,00 m lang bei Y = 0,00 m + Decke bei Y = +13,50 m */
     FsLitVtx *hv = (FsLitVtx *)sceGuGetMemory(12 * sizeof(FsLitVtx));
     if (hv) {
-        hv[0]=(FsLitVtx){0,0,0xFFAA9988u,0,1,0,-9.0f,0.00f,march_z-12.0f}; hv[1]=(FsLitVtx){0,12,0xFF887766u,0,1,0,-9.0f,0.00f,march_z+12.0f}; hv[2]=(FsLitVtx){9,12,0xFFAA9988u,0,1,0,9.0f,0.00f,march_z+12.0f};
-        hv[3]=(FsLitVtx){0,0,0xFFAA9988u,0,1,0,-9.0f,0.00f,march_z-12.0f}; hv[4]=(FsLitVtx){9,12,0xFFAA9988u,0,1,0,9.0f,0.00f,march_z+12.0f}; hv[5]=(FsLitVtx){9, 0,0xFFBBAA99u,0,1,0,9.0f,0.00f,march_z-12.0f};
+        hv[0]=(FsLitVtx){0,0,0xFFD8C8B8u,0,1,0,-9.0f,0.00f,march_z-12.0f}; hv[1]=(FsLitVtx){0,12,0xFFB8A898u,0,1,0,-9.0f,0.00f,march_z+12.0f}; hv[2]=(FsLitVtx){9,12,0xFFD8C8B8u,0,1,0,9.0f,0.00f,march_z+12.0f};
+        hv[3]=(FsLitVtx){0,0,0xFFD8C8B8u,0,1,0,-9.0f,0.00f,march_z-12.0f}; hv[4]=(FsLitVtx){9,12,0xFFD8C8B8u,0,1,0,9.0f,0.00f,march_z+12.0f}; hv[5]=(FsLitVtx){9, 0,0xFFEEDDCCu,0,1,0,9.0f,0.00f,march_z-12.0f};
         hv[6]=(FsLitVtx){0,0,0xFF241E2Cu,0,-1,0,-9.0f,13.50f,march_z-12.0f}; hv[7]=(FsLitVtx){0,8,0xFF1A1620u,0,-1,0,-9.0f,13.50f,march_z+12.0f}; hv[8]=(FsLitVtx){6,8,0xFF241E2Cu,0,-1,0,9.0f,13.50f,march_z+12.0f};
         hv[9]=(FsLitVtx){0,0,0xFF241E2Cu,0,-1,0,-9.0f,13.50f,march_z-12.0f}; hv[10]=(FsLitVtx){6,8,0xFF241E2Cu,0,-1,0,9.0f,13.50f,march_z+12.0f}; hv[11]=(FsLitVtx){6,0,0xFF2E2638u,0,-1,0,9.0f,13.50f,march_z-12.0f};
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 12, 0, hv);
@@ -430,12 +430,12 @@ static void draw_sector_c_gallery(float march_z) {
     assets_bind_scifi_tile();
     FsLitVtx *pv = (FsLitVtx *)sceGuGetMemory(6 * sizeof(FsLitVtx));
     if (pv) {
-        pv[0]=(FsLitVtx){0,0,0xFFAA9988u,0,1,0,-11.0f,0.00f,march_z-8.0f};
-        pv[1]=(FsLitVtx){0,8,0xFF887766u,0,1,0,-11.0f,0.00f,march_z+8.0f};
-        pv[2]=(FsLitVtx){11,8,0xFFAA9988u,0,1,0, 11.0f,0.00f,march_z+8.0f};
-        pv[3]=(FsLitVtx){0,0,0xFFAA9988u,0,1,0,-11.0f,0.00f,march_z-8.0f};
-        pv[4]=(FsLitVtx){11,8,0xFFAA9988u,0,1,0, 11.0f,0.00f,march_z+8.0f};
-        pv[5]=(FsLitVtx){11,0,0xFFBBAA99u,0,1,0, 11.0f,0.00f,march_z-8.0f};
+        pv[0]=(FsLitVtx){0,0,0xFFD8C8B8u,0,1,0,-11.0f,0.00f,march_z-8.0f};
+        pv[1]=(FsLitVtx){0,8,0xFFB8A898u,0,1,0,-11.0f,0.00f,march_z+8.0f};
+        pv[2]=(FsLitVtx){11,8,0xFFD8C8B8u,0,1,0, 11.0f,0.00f,march_z+8.0f};
+        pv[3]=(FsLitVtx){0,0,0xFFD8C8B8u,0,1,0,-11.0f,0.00f,march_z-8.0f};
+        pv[4]=(FsLitVtx){11,8,0xFFD8C8B8u,0,1,0, 11.0f,0.00f,march_z+8.0f};
+        pv[5]=(FsLitVtx){11,0,0xFFEEDDCCu,0,1,0, 11.0f,0.00f,march_z-8.0f};
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, pv);
     }
     sceGuDisable(GU_TEXTURE_2D);
@@ -452,7 +452,7 @@ static void draw_sector_c_gallery(float march_z) {
 static void draw_sector_d_arena(float march_z) {
     draw_underworld_planes(march_z);
     assets_bind_scifi_tile();
-    draw_limb16(0.0f, -10.0f, march_z, 0,0,0, 8.0f, 9.5f, 8.0f, 9.5f, 10.0f, 0xFF3A3044u, 0xFFAA9988u);
+    draw_limb16(0.0f, -10.0f, march_z, 0,0,0, 8.0f, 9.5f, 8.0f, 9.5f, 10.0f, 0xFF3A3044u, 0xFFD8C8B8u);
     sceGuDisable(GU_TEXTURE_2D);
     /* Erhoehter Ring (Y = +1,50 m) 10,50 m hinter dem Kampfzentrum mit 5 Hintergrund-Statuen (4,50 m hoch) */
     draw_limb16(0.0f, 0.75f, march_z - 10.50f, 0,0,0, 9.5f, 2.2f, 9.5f, 2.2f, 0.75f, 0xFF221C2Cu, 0xFF3A3248u);
@@ -609,7 +609,7 @@ void fs_gt2_render(void) {
     sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0x555555u, 0x888888u);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     for (int sm = 0; sm != 6; ++sm) {
-        float ox = ((sm & 1) ? 1.65f : -1.65f) + sinf(g_time * 0.8f + (float)sm) * 0.35f;
+        float ox = ((sm & 1) ? 2.15f : -2.15f) + sinf(g_time * 0.8f + (float)sm) * 0.35f;
         float oy = 0.75f + (float)(sm / 2) * 0.65f;
         float oz = march_z - 0.65f - (float)(sm % 3) * 0.45f;
         unsigned int sc = (sm & 1) ? 0x26FFDD77u : 0x261866FFu;
@@ -633,7 +633,7 @@ void fs_phys_render(void) {
         float sx = -5.25f + (float)st * 1.50f, sz = march_z - 1.0f - (float)(st & 1) * 2.80f;
         /* Sockel: 1,60 m x 1,60 m (rx=0,80 m), 0,90 m Hoehe (Y = 0,00..0,90 m) */
         draw_limb16(sx, 0.45f, sz, 0,0,0, 0.80f, 0.80f, 0.78f, 0.78f, 0.45f, 0xFF282834u, 0xFF48485Au);
-        if ((int)phase > st) {
+        if ((int)phase == st || (int)phase == st + 1) {
             if (g_bodies) {
                 for (int k = 0; k != 8; ++k) {
                     int bi = st * 8 + k;
