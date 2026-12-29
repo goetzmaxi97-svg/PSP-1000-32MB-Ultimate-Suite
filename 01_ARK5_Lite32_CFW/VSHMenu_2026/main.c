@@ -305,6 +305,7 @@ static void draw_pill(void *vram, int bw, int pfmt, int x, int y, int w, int h, 
     draw_str(vram, bw, pfmt, tx, y + (h - 7) / 2, txt, tcol);
 }
 
+static u32 __attribute__((aligned(64))) g_vsh_shadow[512 * 272];
 static SceUID g_vsh_paused[64];
 static int g_vsh_paused_cnt = 0;
 
@@ -354,14 +355,16 @@ static int vshmenu_thread(SceSize args, void *argp) {
         }
         stat_tick = (stat_tick + 1) % 60;
 
-        sceDisplayWaitVblankStart();
         void *topaddr = NULL; int bw = 512, pfmt = 3;
         sceDisplayGetFrameBuf(&topaddr, &bw, &pfmt, 0);
         if (!topaddr) topaddr = (void *)0x04000000u;
-        void *vram_targets[2] = { (void *)(((u32)topaddr) | 0x40000000u), NULL };
+        u32 *real_vram = (u32 *)(((u32)topaddr) | 0x40000000u);
         for (int pass = 0; pass < 1; ++pass) {
-            void *vram = vram_targets[pass];
-            if (!vram || bw <= 0) continue;
+            void *vram = (void *)g_vsh_shadow;
+            int shadow_pfmt = 3;
+            (void)pfmt;
+            int orig_pfmt = pfmt;
+            pfmt = shadow_pfmt;
             int px = 68, py = 28, pw = 344, ph = 220;
 
             draw_round_box(vram, bw, pfmt, px + 4, py + 4, pw, ph, 0xFF06080Du);
@@ -434,6 +437,15 @@ static int vshmenu_thread(SceSize args, void *argp) {
             }
         }
 
+        sceDisplayWaitVblankStart();
+        if (bw == 512 && orig_pfmt == 3) {
+            for (int y = 26; y < 270; ++y)
+                memcpy(&real_vram[y * 512 + 64], &g_vsh_shadow[y * 512 + 64], 356 * sizeof(u32));
+        } else {
+            for (int y = 26; y < 270; ++y)
+                for (int x = 64; x < 420; ++x)
+                    put_px(real_vram, bw, orig_pfmt, x, y, g_vsh_shadow[y * 512 + x]);
+        }
         u32 pr = g_btn_on; g_btn_on = 0;
         if (open_guard > 0) { open_guard--; pr &= ~(PSP_CTRL_SELECT | PSP_CTRL_CIRCLE); }
         if (pr != 0) idle_frames = 0;
