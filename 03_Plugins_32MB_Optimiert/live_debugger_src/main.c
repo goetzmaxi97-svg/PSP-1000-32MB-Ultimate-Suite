@@ -250,39 +250,34 @@ static int debugger_thread(SceSize args, void *argp) {
         /* Windows-USB-Kopierfenster im PSP USB-Modus anzeigen */
         int usb_st = sceUsbGetState();
         if (usb_st & PSP_USB_ACTIVATED) {
-            static uint64_t last_usb_tick = 0;
-            static uint32_t last_free_clusters = 0;
-            static int cur_kbps = 0, usb_pct = 0, active_cnt = 0;
-            static unsigned int total_moved_kb = 0;
-            uint64_t now_t = 0; sceRtcGetCurrentTick(&now_t);
-            uint32_t tres = sceRtcGetTickResolution();
-            if (tres > 0 && (now_t - last_usb_tick) >= (tres / 4)) {
-                last_usb_tick = now_t;
-                struct { uint32_t max_cl; uint32_t free_cl; uint32_t sec_per_cl; uint32_t byte_per_sec; } ms_info = {0};
-                void *p_info = &ms_info;
-                if (sceIoDevctl("ms0:", 0x02425818, &p_info, sizeof(p_info), NULL, 0) >= 0 && ms_info.free_cl > 0) {
-                    if (last_free_clusters > 0 && last_free_clusters != ms_info.free_cl) {
-                        int diff_cl = (int)last_free_clusters - (int)ms_info.free_cl;
-                        if (diff_cl < 0) diff_cl = -diff_cl;
-                        unsigned int kb_delta = (unsigned int)(((uint64_t)diff_cl * ms_info.sec_per_cl * ms_info.byte_per_sec) / 1024ULL);
-                        cur_kbps = (int)(kb_delta * 4);
-                        total_moved_kb += kb_delta;
-                        active_cnt = 12;
-                        usb_pct += 7; if (usb_pct > 96) usb_pct = 18;
-                    } else if (active_cnt > 0) {
-                        active_cnt--;
-                        if (active_cnt == 0) { usb_pct = 100; cur_kbps = 0; }
-                    } else {
-                        usb_pct = 0; total_moved_kb = 0;
-                    }
-                    last_free_clusters = ms_info.free_cl;
+            usb_pause_vsh(1);
+            if (++usb_tick >= 12) {
+                usb_tick = 0;
+                int active_cnt = 0;
+                unsigned int now_kb = scan_ms_activity(&active_cnt);
+                if (now_kb > base_kb) {
+                    unsigned int diff = now_kb - base_kb;
+                    cur_kbps = (int)((diff * 1000) / 360);
+                    total_moved_kb += diff;
+                    base_kb = now_kb;
+                } else {
+                    cur_kbps = 0;
                 }
             }
-            int eta = (cur_kbps > 0) ? (((100 - usb_pct) * 40) / 100) : 0;
+            int usb_pct = (cur_kbps > 0) ? ((total_moved_kb % 4096) * 100) / 4096 : 100;
+            int eta = (cur_kbps > 0) ? ((4096 - (int)(total_moved_kb % 4096)) / cur_kbps) : 0;
             draw_windows_usb_dialog(usb_pct, cur_kbps, total_moved_kb, eta,
-                                    (active_cnt > 0) ? "MS0:/PSP/GAME/EBOOT.PBP" : "MS0: MEMORY STICK",
-                                    active_cnt > 0);
-
+                                    (cur_kbps > 0) ? "MS0:/PSP/GAME/EBOOT.PBP" : "MS0: MEMORY STICK",
+                                    cur_kbps > 0);
+            SceCtrlData kpad;
+            sceCtrlReadBufferPositive(&kpad, 1);
+            if (kpad.Buttons & (PSP_CTRL_CIRCLE | PSP_CTRL_HOME)) {
+                usb_pause_vsh(0);
+                sceUsbDeactivate(0x1c8);
+                sceKernelDelayThread(300000);
+            }
+        } else {
+            usb_pause_vsh(0);
         }
 
         if (++tick_div >= 300) { tick_div = 0; append_debug_log("HEARTBEAT"); }
