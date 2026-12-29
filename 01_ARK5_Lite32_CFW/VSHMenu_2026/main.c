@@ -195,22 +195,25 @@ static void apply_fs_driver_setting(int drv_idx) {
     int n = 0;
     if (fd >= 0) { n = sceIoRead(fd, buf, sizeof(buf) - 1); sceIoClose(fd); }
     buf[(n > 0) ? n : 0] = 0; out[0] = 0;
-    int found = 0;
+    int found_drat = 0, found_turbo = 0;
     char *line = strtok(buf, "\r\n");
     while (line) {
         if (strstr(line, "dratinifs.prx")) {
-            found = 1;
+            found_drat = 1;
             strcat(out, (drv_idx == 1) ? "always, ms0:/seplugins/dratinifs.prx, on\r\n"
                                        : "always, ms0:/seplugins/dratinifs.prx, off\r\n");
+        } else if (strstr(line, "psp_ms_turbo.prx")) {
+            found_turbo = 1;
+            strcat(out, (drv_idx >= 1) ? "always, ms0:/seplugins/psp_ms_turbo.prx, on\r\n"
+                                       : "always, ms0:/seplugins/psp_ms_turbo.prx, off\r\n");
         } else {
             strncat(out, line, sizeof(out) - strlen(out) - 4);
             strcat(out, "\r\n");
         }
         line = strtok(NULL, "\r\n");
     }
-    if (!found && drv_idx == 1) {
-        strcat(out, "always, ms0:/seplugins/dratinifs.prx, on\r\n");
-    }
+    if (!found_drat && drv_idx == 1)  strcat(out, "always, ms0:/seplugins/dratinifs.prx, on\r\n");
+    if (!found_turbo && drv_idx >= 1) strcat(out, "always, ms0:/seplugins/psp_ms_turbo.prx, on\r\n");
     fd = sceIoOpen("ms0:/seplugins/PLUGINS.TXT", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
     if (fd >= 0) { sceIoWrite(fd, out, strlen(out)); sceIoClose(fd); sceIoSync("ms0:", 0); }
 }
