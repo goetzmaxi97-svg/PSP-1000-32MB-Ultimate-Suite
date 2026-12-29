@@ -771,8 +771,6 @@ int main(void) {
     int th = sceKernelCreateThread("wave_cb", cb_th, 0x11, 0xFA0, 0, 0);
     if (th >= 0) sceKernelStartThread(th, 0, 0);
     pspDebugScreenInit();
-    pspDebugScreenSetBackColor(0xFF140F0Cu);
-    pspDebugScreenSetTextColor(0xFFF8FAFCu);
     sceCtrlSetSamplingCycle(0);
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
     int last_hp = sceHprmIsHeadphoneExist();

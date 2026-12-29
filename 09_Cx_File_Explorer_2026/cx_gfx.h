@@ -18,13 +18,13 @@ static inline void cx_flip(void) {
 #include <math.h>
 
 #define VRAM_BASE ((u32 *)g_draw_buf)
-#define CX_TEAL   0xFFF8BD38u /* 2026 PlayStation-Cyan */  /* ABGR: #1EB8E8 Cx File Explorer Tuerkis */
-#define CX_TEAL_D 0xFFC78402u
+#define CX_TEAL   0xFFE8B81E  /* ABGR: #1EB8E8 Cx File Explorer Tuerkis */
+#define CX_TEAL_D 0xFFC29010
 #define CX_WHITE  0xFFFFFFFF
-static int g_cx_dark = 1;
-#define CX_BG     (g_cx_dark ? 0xFF140F0Cu : 0xFFF5F5F5u)
-#define CX_CARD   (g_cx_dark ? 0xFF1E1714u : 0xFFFFFFFFu)
-#define CX_LINE   (g_cx_dark ? 0xFF42332Bu : 0xFFE0E0E0u)
+static int g_cx_dark = 0;
+#define CX_BG     (g_cx_dark ? 0xFF181412 : 0xFFF5F5F5)
+#define CX_CARD   (g_cx_dark ? 0xFF2A221E : 0xFFFFFFFF)
+#define CX_LINE   (g_cx_dark ? 0xFF3E342E : 0xFFE0E0E0)
 #define CX_TEXT   (g_cx_dark ? 0xFFF2F2F2 : 0xFF282828)
 #define CX_MUTED  (g_cx_dark ? 0xFFA8A09A : 0xFF787878)
 #define CX_BLUE   0xFFE5881E

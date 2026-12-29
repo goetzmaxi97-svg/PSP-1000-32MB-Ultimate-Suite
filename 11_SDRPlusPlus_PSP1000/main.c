@@ -42,7 +42,6 @@ static void init_ge_hardware(void) {
     sceGuViewport(2048, 2048, 480, 272);
     sceGuScissor(0, 0, 480, 272);
     sceGuEnable(GU_SCISSOR_TEST);
-    sceGuEnable(GU_DITHER);
     sceGuFinish();
     sceGuSync(0, 0);
     sceDisplayWaitVblankStart();

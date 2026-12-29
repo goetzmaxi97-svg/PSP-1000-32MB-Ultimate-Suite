@@ -1124,43 +1124,6 @@ int main(void) {
             sceGuDisable(GU_TEXTURE_2D);
         }
 
-        /* Pass A3: Blinn-Phong Specular Ocean Sun-Glint (Echtzeit-Sonnenreflexion auf den Meeren) */
-        if (g_cfg_sun && cam_dist > 1.04f) {
-            float hx = g_sun_vec[0] + cam_dir[0];
-            float hy = g_sun_vec[1] + cam_dir[1];
-            float hz = g_sun_vec[2] + cam_dir[2];
-            float hlen = sqrtf(hx*hx + hy*hy + hz*hz);
-            if (hlen > 0.001f) {
-                hx /= hlen; hy /= hlen; hz /= hlen;
-                float sun_cam = g_sun_vec[0]*cam_dir[0] + g_sun_vec[1]*cam_dir[1] + g_sun_vec[2]*cam_dir[2];
-                if (sun_cam > -0.35f) {
-                    sceGuEnable(GU_BLEND);
-                    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_FIX, 0, 0x00FFFFFF);
-                    LineVertex *gv = (LineVertex *)sceGuGetMemory(18 * sizeof(LineVertex));
-                    gv[0].x = hx * 1.0035f; gv[0].y = hy * 1.0035f; gv[0].z = hz * 1.0035f;
-                    gv[0].color = 0x58B8E6FFu; /* Warmes Sonnen-Glanzzentrum */
-                    float ux = -hy, uy = hx, uz = 0.0f;
-                    float ulen = sqrtf(ux*ux + uy*uy);
-                    if (ulen < 0.001f) { ux = 1.0f; uy = 0.0f; ulen = 1.0f; }
-                    ux /= ulen; uy /= ulen;
-                    float vx = hy*uz - hz*uy, vy = hz*ux - hx*uz, vz = hx*uy - hy*ux;
-                    for (int k = 0; k <= 16; ++k) {
-                        float ang = (float)k * (2.0f * (float)M_PI / 16.0f);
-                        float ca = cosf(ang) * 0.24f, sa = sinf(ang) * 0.24f;
-                        float px = hx + ux*ca + vx*sa, py = hy + uy*ca + vy*sa, pz = hz + uz*ca + vz*sa;
-                        float plen = sqrtf(px*px + py*py + pz*pz);
-                        gv[k + 1].x = (px / plen) * 1.0035f;
-                        gv[k + 1].y = (py / plen) * 1.0035f;
-                        gv[k + 1].z = (pz / plen) * 1.0035f;
-                        gv[k + 1].color = 0x0088CCFFu;
-                    }
-                    sceGumDrawArray(GU_TRIANGLE_FAN, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 18, 0, gv);
-                    sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
-                    sceGuDisable(GU_BLEND);
-                }
-            }
-        }
-
         /* Pass A2: Polarlichter (Aurora Borealis & Australis auf der Nachtseite im Orbit) */
         if (g_cfg_sun && g_cfg_atmo && cam_dist > 1.08f) {
             sceGuEnable(GU_BLEND);

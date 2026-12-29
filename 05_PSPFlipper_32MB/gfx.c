@@ -1,4 +1,3 @@
-#include <pspkernel.h>
 #include <pspdisplay.h>
 #include <pspge.h>
 #include <string.h>
@@ -12,7 +11,7 @@ unsigned int COL_BLACK    = 0xFF000000;
 unsigned int COL_WHITE    = 0xFFFFFFFF;
 
 static int lcd_mode = 0;
-static int grid_enabled = 0; // LCD-Pixel-Raster standardmäßig aktiv
+static int grid_enabled = 1; // LCD-Pixel-Raster standardmäßig aktiv
 static unsigned int* vram_base = NULL;
 static int current_buf = 0;
 
@@ -113,17 +112,15 @@ static const unsigned char font8x8[95][8] = {
     {0x07,0x0C,0x0C,0x38,0x0C,0x0C,0x07,0x00}, // '}'
     {0x6E,0x3B,0x00,0x00,0x00,0x00,0x00,0x00}  // '~'
 };
-static unsigned int __attribute__((aligned(64))) shadow_fb[BUF_WIDTH * SCREEN_HEIGHT];
-
 static inline unsigned int* get_draw_buffer(void) {
-    return shadow_fb;
+    return vram_base + (current_buf * BUF_WIDTH * SCREEN_HEIGHT);
 }
 
 void gfx_init(void) {
-    vram_base = (unsigned int *)0x44000000u;
+    vram_base = (unsigned int*)(0x40000000 | (unsigned int)sceGeEdramGetAddr());
     sceDisplaySetMode(0, SCREEN_WIDTH, SCREEN_HEIGHT);
-    sceDisplaySetFrameBuf((void *)0x04000000u, BUF_WIDTH, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
-    current_buf = 0;
+    sceDisplaySetFrameBuf((void*)((unsigned int)vram_base & ~0x40000000u), BUF_WIDTH, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
+    current_buf = 1;
 }
 
 void gfx_toggle_theme(void) {
@@ -175,7 +172,8 @@ void gfx_swap_buffers(void) {
     }
 
     sceDisplayWaitVblankStart();
-    memcpy((void *)0x44000000u, shadow_fb, sizeof(shadow_fb));
+    sceDisplaySetFrameBuf((void*)((unsigned int)get_draw_buffer() & ~0x40000000u), BUF_WIDTH, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_NEXTFRAME);
+    current_buf ^= 1;
 }
 
 void gfx_pixel(int x, int y, unsigned int color) {
