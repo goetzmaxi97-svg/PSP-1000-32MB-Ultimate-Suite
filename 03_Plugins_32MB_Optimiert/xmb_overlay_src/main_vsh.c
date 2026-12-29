@@ -319,7 +319,23 @@ static void send_copilot_handoff(int p_idx) {
 
 static int vsh_code_idx = 0;
 typedef struct { const char *name; const char *path; const char *body; } VshCodeTpl;
-static const VshCodeTpl VSH_CODES[25] = {
+static const VshCodeTpl VSH_CODES[40] = {
+    { "PSP-GU 3D (psp_gu.c)", "ms0:/CODE/psp_gu.c", "#include <pspgu.h>\nvoid init_gu(void){ sceGuInit(); }\n" },
+    { "PSP-Audio (psp_audio.c)", "ms0:/CODE/psp_audio.c", "#include <pspaudio.h>\nint ch=sceAudioChReserve(-1,1024,0);\n" },
+    { "PSP-WLAN (psp_net.c)", "ms0:/CODE/psp_net.c", "#include <pspnet_inet.h>\nint s=sceNetInetSocket(2,1,0);\n" },
+    { "STM32 HAL (stm32_hal.c)", "ms0:/CODE/stm32_hal.c", "#include \"stm32f4xx_hal.h\"\nvoid blink(void){ HAL_Delay(250); }\n" },
+    { "AVR UART (avr_uart.c)", "ms0:/CODE/avr_uart.c", "#include <avr/io.h>\nvoid tx(uint8_t c){ UDR0=c; }\n" },
+    { "ESP32 WiFi (esp_wifi.ino)", "ms0:/CODE/esp_wifi.ino", "#include <WiFi.h>\nvoid setup(){ WiFi.begin(\"SSID\",\"PASS\"); }\n" },
+    { "Lua PSP (lua_psp.lua)", "ms0:/CODE/lua_psp.lua", "screen:print(10,10,'PSP Lua OK',Color.new(0,255,0))\n" },
+    { "Perl Log (perl_log.pl)", "ms0:/CODE/perl_log.pl", "#!/usr/bin/perl\nwhile(<>){ print if /ERROR/; }\n" },
+    { "Ruby CLI (ruby_cli.rb)", "ms0:/CODE/ruby_cli.rb", "#!/usr/bin/env ruby\nputs 'PSP Ruby OK'\n" },
+    { "PHP API (php_api.php)", "ms0:/CODE/php_api.php", "<?php echo json_encode(['ok'=>true]);\n" },
+    { "Kotlin Android (android_kt.kt)", "ms0:/CODE/android_kt.kt", "class MainActivity : AppCompatActivity() {}\n" },
+    { "Swift (swift_ui.swift)", "ms0:/CODE/swift_ui.swift", "print(\"PSP-1001 Swift OK\")\n" },
+    { "C# .NET (csharp_net.cs)", "ms0:/CODE/csharp_net.cs", "Console.WriteLine(\"PSP-1001 C# OK\");\n" },
+    { "Java (java_app.java)", "ms0:/CODE/java_app.java", "public class Main { public static void main(String[] a){} }\n" },
+    { "Nginx (nginx.conf)", "ms0:/CODE/nginx.conf", "server { listen 80; root /var/www/html; }\n" },
+
     { "Python (script.py)", "ms0:/CODE/script.py", "#!/usr/bin/env python3\nprint('Hallo PSP-1001!')\n" },
     { "SDR-Python (sdr_scan.py)", "ms0:/CODE/sdr_scan.py", "#!/usr/bin/env python3\nfor f in [98.0, 145.0, 433.92, 1090.0]:\n    print(f, 'MHz ->', round(299.792/f, 3), 'm')\n" },
     { "PSP-C App (main.c)", "ms0:/CODE/main.c", "#include <pspkernel.h>\n#include <pspdebug.h>\nPSP_MODULE_INFO(\"PSPApp\", 0, 1, 0);\nint main(void){ pspDebugScreenInit(); pspDebugScreenPrintf(\"Hallo PSP!\\n\"); sceKernelDelayThread(2000000); sceKernelExitGame(); return 0; }\n" },
@@ -394,9 +410,9 @@ static int xmb_overlay_thread(SceSize args, void *argp) {
                 if (pressed & PSP_CTRL_RIGHT)  load_wdb_entry(1);
                 if (pressed & PSP_CTRL_SQUARE) load_wdb_entry(10);
             } else if (sel_idx == 6) {
-                if (pressed & PSP_CTRL_LEFT)  vsh_code_idx = (vsh_code_idx + 24) % 25;
-                if (pressed & PSP_CTRL_RIGHT) vsh_code_idx = (vsh_code_idx + 1) % 25;
-                snprintf(info_line1, sizeof(info_line1), "CODE [%d/25]: %s", vsh_code_idx + 1, VSH_CODES[vsh_code_idx].name);
+                if (pressed & PSP_CTRL_LEFT)  vsh_code_idx = (vsh_code_idx + 39) % 40;
+                if (pressed & PSP_CTRL_RIGHT) vsh_code_idx = (vsh_code_idx + 1) % 40;
+                snprintf(info_line1, sizeof(info_line1), "CODE [%d/40]: %s", vsh_code_idx + 1, VSH_CODES[vsh_code_idx].name);
                 snprintf(info_line2, sizeof(info_line2), "[< / >] Sprache | [X] Datei nach ms0:/CODE/ schreiben");
             } else if (sel_idx == 7) {
                 if (pressed & PSP_CTRL_LEFT)  app_sel = (app_sel + 5) % 6;
