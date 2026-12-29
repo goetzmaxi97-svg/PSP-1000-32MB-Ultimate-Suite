@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include "gu_core.h"
 #include <pspdisplay.h>
 #include <pspiofilemgr.h>
@@ -243,8 +244,17 @@ void gu_core_draw_text(int x, int y, unsigned short col565, int scale, const cha
 }
 
 int gu_core_save_bmp_screenshot(const char *path) {
+    (void)path;
     sceIoMkdir("ms0:/PICTURE", 0777);
-    SceUID fd = sceIoOpen(path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    char auto_path[64];
+    SceUID fd = -1;
+    for (int n = 1; n <= 99; ++n) {
+        snprintf(auto_path, sizeof(auto_path), "ms0:/PICTURE/3DMARK_%03d.BMP", n);
+        SceUID chk = sceIoOpen(auto_path, PSP_O_RDONLY, 0);
+        if (chk >= 0) { sceIoClose(chk); continue; }
+        fd = sceIoOpen(auto_path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+        break;
+    }
     if (fd < 0) return -1;
 
     unsigned char hdr[54];
@@ -261,16 +271,20 @@ int gu_core_save_bmp_screenshot(const char *path) {
     memcpy(&hdr[34], &img_sz, 4);
     sceIoWrite(fd, hdr, 54);
 
-    /* Liest direkt aus dem sichtbaren DISP_BUF (0x44000000) & konvertiert BGR565 -> 24-Bit BGR */
-    const unsigned int *vram32 = (const unsigned int *)(0x44000000u + DISP_BUF);
+    /* Liest sichtbaren 16-Bit BGR565 Frontbuffer aus & speichert ihn als 24-Bit BMP */
+    unsigned int front_off = ((unsigned int)g_current_fb_offset == DRAW_BUF) ? DISP_BUF : DRAW_BUF;
+    const unsigned short *vram16 = (const unsigned short *)(0x44000000u + front_off);
     unsigned char row[SCR_WIDTH * 3];
     for (int y = SCR_HEIGHT - 1; y >= 0; --y) {
-        const unsigned int *src = &vram32[y * FB_WIDTH];
+        const unsigned short *src_row = &vram16[y * FB_WIDTH];
         for (int x = 0; x < SCR_WIDTH; ++x) {
-            unsigned int p = src[x];
-            row[x * 3 + 0] = (unsigned char)((p >> 16) & 0xFFu);
-            row[x * 3 + 1] = (unsigned char)((p >> 8)  & 0xFFu);
-            row[x * 3 + 2] = (unsigned char)(p & 0xFFu);
+            unsigned short c = src_row[x];
+            unsigned char r = (unsigned char)(((c & 0x1Fu) * 255u) / 31u);
+            unsigned char g = (unsigned char)((((c >> 5) & 0x3Fu) * 255u) / 63u);
+            unsigned char b = (unsigned char)((((c >> 11) & 0x1Fu) * 255u) / 31u);
+            row[x * 3 + 0] = b;
+            row[x * 3 + 1] = g;
+            row[x * 3 + 2] = r;
         }
         sceIoWrite(fd, row, sizeof(row));
     }

@@ -83,6 +83,7 @@ static float run_benchmark_pass(void (*update_fn)(float dt), void (*render_fn)(v
         if (pr & PSP_CTRL_START)    { g_aborted = 1; break; }
         if (pr & PSP_CTRL_SELECT)   { g_live_graph ^= 1; }
         if (pr & PSP_CTRL_RTRIGGER) { audio_synth_toggle_mute(); }
+        if (pr & PSP_CTRL_NOTE)     { gu_core_save_bmp_screenshot("ms0:/PICTURE/3DMARK.BMP"); }
 
         sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
         update_fn(fixed_dt); render_fn();
