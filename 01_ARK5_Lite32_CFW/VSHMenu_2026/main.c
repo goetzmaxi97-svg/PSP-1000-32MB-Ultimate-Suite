@@ -248,36 +248,13 @@ static int vshmenu_thread(SceSize args, void *argp) {
     (void)args; (void)argp; (void)g_launch_idx;
     sctrlSEGetConfig(&g_se); load_ark_clocks(); load_ark_extra_settings();
     vctrlVSHRegisterVshMenu(eat_key);
-    
+
     int vsh_plugs_on = 1, game_plugs_on = 1, pwr_act = 0;
     long free_mb = 0; int bat = 100, tmp = 28, real_mhz = 222, stat_tick = 0;
     int idle_frames = 0;
 
-    sceKernelDelayThread(180000); g_btn_on = 0;
-    /* XMB-Hintergrund einmalig als ruhiges Standbild in eigenen EDRAM-Puffer (0x44130000) sichern */
-    void *orig_fb = NULL; int orig_bw = 512, orig_fmt = 3;
-    sceDisplayGetFrameBuf(&orig_fb, &orig_bw, &orig_fmt, 0);
-    u16 *bg_snap = (u16 *)0x44130000u;
-    u16 *draw_fb = (u16 *)0x44174000u;
-    if (orig_fb && orig_bw > 0) {
-        u32 src_u = (u32)orig_fb | 0x40000000u;
-        for (int y = 0; y < 272; ++y) {
-            for (int x = 0; x < 480; ++x) {
-                u16 c16 = 0x1082u;
-                if (orig_fmt == 3) {
-                    u32 c = ((u32 *)src_u)[y * orig_bw + x];
-                    u8 r = (c & 0xFF) >> 1, g = ((c >> 8) & 0xFF) >> 1, b = ((c >> 16) & 0xFF) >> 1;
-                    c16 = ((b >> 3) << 11) | ((g >> 2) << 5) | (r >> 3);
-                } else {
-                    u16 c = ((u16 *)src_u)[y * orig_bw + x];
-                    c16 = (c >> 1) & 0x7BEFu;
-                }
-                bg_snap[y * 512 + x] = c16;
-            }
-        }
-    } else {
-        memset(bg_snap, 0x10, 512 * 272 * 2);
-    }
+    sceKernelDelayThread(150000);
+    g_btn_on = 0;
 
     while (g_running) {
         if (stat_tick == 0) {
@@ -289,22 +266,22 @@ static int vshmenu_thread(SceSize args, void *argp) {
                 free_mb = (long)(((u64)buf_ms[1] * buf_ms[3] * buf_ms[4]) / (1024ULL * 1024ULL));
         }
         stat_tick = (stat_tick + 1) % 60;
-        {
-            int bw = 512, pfmt = PSP_DISPLAY_PIXEL_FORMAT_565;
-            void *vram = (void *)draw_fb;
-            memcpy(vram, bg_snap, 512 * 272 * 2);
 
+        sceDisplayWaitVblankStart();
+        void *topaddr = NULL; int bw = 512, pfmt = 3;
+        sceDisplayGetFrameBuf(&topaddr, &bw, &pfmt, 0);
+        if (topaddr && bw > 0) {
+            void *vram = (void *)((u32)topaddr | 0x40000000u);
             int px = 68, py = 28, pw = 344, ph = 220;
-            /* Tiefenschatten & Material-3 Obsidian-Glass Hauptkarte */
+
             draw_round_box(vram, bw, pfmt, px + 4, py + 4, pw, ph, 0xFF06080Du);
             draw_round_card(vram, bw, pfmt, px, py, pw, ph, 0xFF131824u, 0xFF3A4966u);
-
-            /* Abgesetzte Header-Kapsel mit warmer Akzentlinie */
             draw_round_card(vram, bw, pfmt, px + 6, py + 6, pw - 12, 32, 0xFF1B2334u, 0xFF2F3D57u);
             draw_rect(vram, bw, pfmt, px + 14, py + 6, 96, 2, 0xFFF8B48Au);
 
             char tele[56], v0[24], v1[24], v2[24], v3[24], v4[24], v5[24], v6[24], v7[24], v8[24], bat_s[12];
             const char *iso_n[4] = { "INFERNO", "M33 DRV", "NP9660", "UMD NORM" };
+            const char *reg_n[4] = { "REGION-FREE", "EUROPA", "JAPAN", "USA" };
             const char *pwr_n[4] = { "RESTART VSH", "RECOVERY", "STANDBY", "AUSSCHALTEN" };
 
             snprintf(tele, sizeof(tele), "%d MHz  |  %d C  |  %ld MB frei", real_mhz, tmp, free_mb);
@@ -314,7 +291,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
             snprintf(v3, sizeof(v3), "%s", vsh_plugs_on ? "AKTIV" : "AUS");
             snprintf(v4, sizeof(v4), "%s", game_plugs_on ? "AKTIV" : "AUS");
             snprintf(v5, sizeof(v5), "%s", g_hide_mac ? "VERBORGEN" : "SICHTBAR");
-            const char *reg_n[4] = { "REGION-FREE", "EUROPA", "JAPAN", "USA" }; snprintf(v6, sizeof(v6), "%s", reg_n[g_fake_reg & 3]);
+            snprintf(v6, sizeof(v6), "%s", reg_n[g_fake_reg & 3]);
             snprintf(v7, sizeof(v7), "%s", g_usb_on ? "VERBUNDEN" : "GETRENNT");
             snprintf(v8, sizeof(v8), "%s", pwr_n[pwr_act]);
             snprintf(bat_s, sizeof(bat_s), "%d%%", bat);
@@ -322,22 +299,15 @@ static int vshmenu_thread(SceSize args, void *argp) {
             draw_str(vram, bw, pfmt, px + 14, py + 12, "ARK-5 PRO // 2026", 0xFFF8B48Au);
             draw_str(vram, bw, pfmt, px + 14, py + 24, tele, 0xFF94A3B8u);
 
-            /* Moderne Akku-Pille oben rechts */
             u32 bcol = (bat > 40) ? 0xFF4ADE80u : (bat > 15) ? 0xFFFACC15u : 0xFFF87171u;
             draw_round_card(vram, bw, pfmt, px + pw - 68, py + 11, 56, 22, 0xFF101622u, 0xFF334155u);
             draw_rect(vram, bw, pfmt, px + pw - 64, py + 25, (48 * bat) / 100, 4, bcol);
             draw_str(vram, bw, pfmt, px + pw - 52, py + 15, bat_s, 0xFFFFFFFFu);
 
             const char *labels[9] = {
-                "XMB CPU-Takt",
-                "Game PLL-Takt",
-                "UMD ISO-Treiber",
-                "VSH-Plugins (XMB)",
-                "Game-Plugins",
-                "MAC-Adresse",
-                "UMD-Region",
-                "USB-Verbindung",
-                "System-Aktion"
+                "XMB CPU-Takt", "Game PLL-Takt", "UMD ISO-Treiber",
+                "VSH-Plugins (XMB)", "Game-Plugins", "MAC-Adresse",
+                "UMD-Region", "USB-Verbindung", "System-Aktion"
             };
             const char *vals[9] = { v0, v1, v2, v3, v4, v5, v6, v7, v8 };
 
@@ -350,7 +320,6 @@ static int vshmenu_thread(SceSize args, void *argp) {
                 }
                 draw_str(vram, bw, pfmt, px + 18, iy + 2, labels[i], is_sel ? 0xFFFFFFFFu : 0xFFCBD5E1u);
 
-                /* Farbige Status-Pille rechts */
                 int is_on = (i == 3 && vsh_plugs_on) || (i == 4 && game_plugs_on) || (i == 5 && g_hide_mac) || (i == 7 && g_usb_on);
                 int is_off = (i == 3 && !vsh_plugs_on) || (i == 4 && !game_plugs_on) || (i == 7 && !g_usb_on);
                 u32 p_fill = is_on ? 0xFF133829u : (is_off ? 0xFF3A1C24u : (is_sel ? 0xFF332620u : 0xFF1A2233u));
@@ -359,11 +328,9 @@ static int vshmenu_thread(SceSize args, void *argp) {
                 draw_pill(vram, bw, pfmt, px + pw - 96, iy - 1, 82, 13, p_fill, p_bord, vals[i], p_txt);
             }
 
-            /* Abgesetzte Footer-Leiste */
             draw_round_card(vram, bw, pfmt, px + 6, py + ph - 20, pw - 12, 14, 0xFF182030u, 0xFF29354Cu);
             draw_str(vram, bw, pfmt, px + 16, py + ph - 16, "[< / > / X] Aendern    [O / SELECT] Fertig", 0xFF94A3B8u);
 
-            /* 2026er Floating-Tooltip-Karte nach ~1.2s Verweilen */
             if (idle_frames >= 72) {
                 int sel_y = py + 43 + g_sel * 17;
                 int tw = 264, th = 29;
@@ -376,15 +343,10 @@ static int vshmenu_thread(SceSize args, void *argp) {
                 draw_str(vram, bw, pfmt, tx + 25, ty + 16, k_vsh_help[g_sel][1], 0xFFE2E8F0u);
             }
         }
-        sceDisplayWaitVblankStart();
-        sceDisplaySetFrameBuf((void *)0x04174000u, 512, PSP_DISPLAY_PIXEL_FORMAT_565, PSP_DISPLAY_SETBUF_IMMEDIATE);
 
         u32 pr = g_btn_on; g_btn_on = 0;
-        if (pr != 0) {
-            idle_frames = 0; /* Sobald geblaettert oder geaendert wird, Tooltip sofort ausblenden */
-        } else {
-            if (idle_frames < 1000) idle_frames++;
-        }
+        if (pr != 0) idle_frames = 0;
+        else if (idle_frames < 1000) idle_frames++;
 
         if (pr & PSP_CTRL_UP)   g_sel = (g_sel + 8) % 9;
         if (pr & PSP_CTRL_DOWN) g_sel = (g_sel + 1) % 9;
@@ -421,10 +383,12 @@ static int vshmenu_thread(SceSize args, void *argp) {
             }
         }
     }
+
     if (g_usb_on) { sceUsbDeactivate(0x1c8); sceUsbStop(PSP_USBSTOR_DRIVERNAME, 0, 0); sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0); }
-    save_ark_all_settings(); if (orig_fb) sceDisplaySetFrameBuf(orig_fb, orig_bw, orig_fmt, PSP_DISPLAY_SETBUF_IMMEDIATE);
+    save_ark_all_settings();
     vctrlVSHExitVSHMenu(&g_se, NULL, 0);
-    sceKernelExitDeleteThread(0); return 0;
+    sceKernelExitDeleteThread(0);
+    return 0;
 }
 
 int module_start(SceSize args, void *argp) {
@@ -433,4 +397,5 @@ int module_start(SceSize args, void *argp) {
     if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
     return 0;
 }
+
 void _exit(int s) { (void)s; sceKernelExitDeleteThread(0); }
