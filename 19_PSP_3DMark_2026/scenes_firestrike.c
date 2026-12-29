@@ -525,7 +525,7 @@ void fs_phys_render(void) {
             }
         } else {
             /* Intakte Monolith-Statue auf dem Sockel */
-            draw_poly(sx, -0.55f, sz, 0, g_time * 0.2f + (float)st, 0, 0.18f, 0.14f, 0.22f, 0.16f, 0.50f, 0xFF556075u, 0xFF99AACC u);
+            draw_poly(sx, -0.55f, sz, 0, g_time * 0.2f + (float)st, 0, 0.18f, 0.14f, 0.22f, 0.16f, 0.50f, 0xFF556075u, 0xFF99AACCu);
             draw_spike(sx, 0.15f, sz, 0, 0, 0, 0.16f, 0.38f, 0xFF8899BBu, 0xFFFFFFFFu);
         }
     }
