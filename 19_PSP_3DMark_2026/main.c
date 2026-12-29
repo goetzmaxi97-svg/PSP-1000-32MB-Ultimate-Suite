@@ -81,7 +81,7 @@ static void show_stage_title_card(const char *suite_name, const char *stage_titl
         gu_core_draw_text(42, 134, acc, 1, subtitle);
         gu_core_draw_text(42, 154, COL565_GRAY, 1, "Hardware: MIPS R4000 333MHz | VFPU | GE | 480x272");
         int bw = (f * 396) / 54;
-        gu_core_draw_rect(42, 182, 396, 12, COL565_DARK);
+        gu_core_draw_rect(42, 182, 396, 12, 0x2104u);
         gu_core_draw_rect(42, 182, bw, 12, acc);
         sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers();
     }
@@ -220,7 +220,7 @@ int main(void) {
     SceCtrlData pad; unsigned int prev = 0;
 
     while (1) {
-        audio_synth_set_mode(suite);
+        audio_synth_set_suite(suite);
         sceCtrlReadBufferPositive(&pad, 1);
         unsigned int pr = pad.Buttons & ~prev; prev = pad.Buttons;
 
@@ -285,18 +285,18 @@ int main(void) {
                 if (stress_mode) {
                     float fmin = 999.0f, fmax = 0.0f, fsum = 0.0f;
                     for (int lp = 0; lp < 20 && !g_aborted; ++lp) {
-                        float lf = show_stage_title_card("3DMARK FIRE STRIKE", "GRAPHICS TEST 1", "Spiked Arch Bridge | Flowing Magma | Geometry", acc); run_benchmark_pass(fs_gt1_update, fs_gt1_render, 15.0f, acc, 1);
+                        float lf = (show_stage_title_card("3DMARK FIRE STRIKE", "GRAPHICS TEST 1", "Spiked Arch Bridge | Flowing Magma | Geometry", acc), run_benchmark_pass(fs_gt1_update, fs_gt1_render, 15.0f, acc, 1));
                         if (lf < fmin) fmin = lf; if (lf > fmax) fmax = lf; fsum += lf;
                     }
                     float favg = fsum / 20.0f;
                     stability_pct = (favg > 0.1f) ? ((1.0f - ((fmax - fmin) / favg)) * 100.0f) : 0.0f;
                     total_score = gfx_score = (int)(favg * 45.0f);
                 } else {
-                    if (demo_on && run_mode == 0 && !g_aborted) show_stage_title_card("3DMARK FIRE STRIKE", "DEMO: THE SHOWDOWN", "Volcanic Canyon | Dual-Sky | 4 HW Lights", acc); run_benchmark_pass(fs_demo_update, fs_demo_render, 95.0f, acc, 0);
-                    if ((run_mode == 0 || run_mode == 1) && !g_aborted) fps_gt1 = show_stage_title_card("3DMARK FIRE STRIKE", "GRAPHICS TEST 1", "Spiked Arch Bridge | Flowing Magma | Geometry", acc); run_benchmark_pass(fs_gt1_update, fs_gt1_render, 35.0f, acc, 1);
-                    if (run_mode == 0 && !g_aborted) fps_gt2 = show_stage_title_card("3DMARK FIRE STRIKE", "GRAPHICS TEST 2", "Illuminated Smoke Clouds | Sword Trails | Bloom", acc); run_benchmark_pass(fs_gt2_update, fs_gt2_render, 35.0f, acc, 1);
-                    if ((run_mode == 0 || run_mode == 2) && !g_aborted) fps_cpu = show_stage_title_card("3DMARK FIRE STRIKE", "PHYSICS TEST", "6 Shattering Temple Statues | 64 Rigid Bodies", acc); run_benchmark_pass(fs_phys_update, fs_phys_render, 25.0f, acc, 1);
-                    if (run_mode == 0 && !g_aborted) fps_comb = show_stage_title_card("3DMARK FIRE STRIKE", "COMBINED TEST", "Full Arena Battle + Physics + Post-FX Bloom", acc); run_benchmark_pass(fs_comb_update, fs_comb_render, 35.0f, acc, 1);
+                    if (demo_on && run_mode == 0 && !g_aborted) (show_stage_title_card("3DMARK FIRE STRIKE", "DEMO: THE SHOWDOWN", "Volcanic Canyon | Dual-Sky | 4 HW Lights", acc), run_benchmark_pass(fs_demo_update, fs_demo_render, 95.0f, acc, 0));
+                    if ((run_mode == 0 || run_mode == 1) && !g_aborted) fps_gt1 = (show_stage_title_card("3DMARK FIRE STRIKE", "GRAPHICS TEST 1", "Spiked Arch Bridge | Flowing Magma | Geometry", acc), run_benchmark_pass(fs_gt1_update, fs_gt1_render, 35.0f, acc, 1));
+                    if (run_mode == 0 && !g_aborted) fps_gt2 = (show_stage_title_card("3DMARK FIRE STRIKE", "GRAPHICS TEST 2", "Illuminated Smoke Clouds | Sword Trails | Bloom", acc), run_benchmark_pass(fs_gt2_update, fs_gt2_render, 35.0f, acc, 1));
+                    if ((run_mode == 0 || run_mode == 2) && !g_aborted) fps_cpu = (show_stage_title_card("3DMARK FIRE STRIKE", "PHYSICS TEST", "6 Shattering Temple Statues | 64 Rigid Bodies", acc), run_benchmark_pass(fs_phys_update, fs_phys_render, 25.0f, acc, 1));
+                    if (run_mode == 0 && !g_aborted) fps_comb = (show_stage_title_card("3DMARK FIRE STRIKE", "COMBINED TEST", "Full Arena Battle + Physics + Post-FX Bloom", acc), run_benchmark_pass(fs_comb_update, fs_comb_render, 35.0f, acc, 1));
                     if (run_mode == 0) {
                         gfx_score  = (int)(45.0f * sqrtf(fps_gt1 * fps_gt2 + 0.01f));
                         cpu_score  = (int)(35.0f * fps_cpu);
@@ -314,17 +314,17 @@ int main(void) {
                 if (stress_mode) {
                     float fmin = 999.0f, fmax = 0.0f, fsum = 0.0f;
                     for (int lp = 0; lp < 20 && !g_aborted; ++lp) {
-                        float lf = show_stage_title_card("3DMARK TIME SPY", "GRAPHICS TEST 1", "Starship Holoprojector | Mirror Floor | Mech", acc); run_benchmark_pass(ts_gt1_update, ts_gt1_render, 15.0f, acc, 1);
+                        float lf = (show_stage_title_card("3DMARK TIME SPY", "GRAPHICS TEST 1", "Starship Holoprojector | Mirror Floor | Mech", acc), run_benchmark_pass(ts_gt1_update, ts_gt1_render, 15.0f, acc, 1));
                         if (lf < fmin) fmin = lf; if (lf > fmax) fmax = lf; fsum += lf;
                     }
                     float favg = fsum / 20.0f;
                     stability_pct = (favg > 0.1f) ? ((1.0f - ((fmax - fmin) / favg)) * 100.0f) : 0.0f;
                     total_score = gfx_score = (int)(favg * 40.0f);
                 } else {
-                    if (demo_on && run_mode == 0 && !g_aborted) show_stage_title_card("3DMARK TIME SPY", "DEMO: SCI-FI MUSEUM", "Hologram Gallery | Volumetric Light Beams", acc); run_benchmark_pass(ts_demo_update, ts_demo_render, 10.0f, acc, 0);
-                    if ((run_mode == 0 || run_mode == 1) && !g_aborted) fps_gt1 = show_stage_title_card("3DMARK TIME SPY", "GRAPHICS TEST 1", "Starship Holoprojector | Mirror Floor | Mech", acc); run_benchmark_pass(ts_gt1_update, ts_gt1_render, 15.0f, acc, 1);
-                    if (run_mode == 0 && !g_aborted) fps_gt2 = show_stage_title_card("3DMARK TIME SPY", "GRAPHICS TEST 2", "Double-Helix Energy Core | Heavy Bloom", acc); run_benchmark_pass(ts_gt2_update, ts_gt2_render, 15.0f, acc, 1);
-                    if ((run_mode == 0 || run_mode == 2) && !g_aborted) fps_cpu = show_stage_title_card("3DMARK TIME SPY", "CPU TEST", "4D Time-Vortex Rings | 8 Crystal Monoliths", acc); run_benchmark_pass(ts_cpu_update, ts_cpu_render, 15.0f, acc, 1);
+                    if (demo_on && run_mode == 0 && !g_aborted) (show_stage_title_card("3DMARK TIME SPY", "DEMO: SCI-FI MUSEUM", "Hologram Gallery | Volumetric Light Beams", acc), run_benchmark_pass(ts_demo_update, ts_demo_render, 10.0f, acc, 0));
+                    if ((run_mode == 0 || run_mode == 1) && !g_aborted) fps_gt1 = (show_stage_title_card("3DMARK TIME SPY", "GRAPHICS TEST 1", "Starship Holoprojector | Mirror Floor | Mech", acc), run_benchmark_pass(ts_gt1_update, ts_gt1_render, 15.0f, acc, 1));
+                    if (run_mode == 0 && !g_aborted) fps_gt2 = (show_stage_title_card("3DMARK TIME SPY", "GRAPHICS TEST 2", "Double-Helix Energy Core | Heavy Bloom", acc), run_benchmark_pass(ts_gt2_update, ts_gt2_render, 15.0f, acc, 1));
+                    if ((run_mode == 0 || run_mode == 2) && !g_aborted) fps_cpu = (show_stage_title_card("3DMARK TIME SPY", "CPU TEST", "4D Time-Vortex Rings | 8 Crystal Monoliths", acc), run_benchmark_pass(ts_cpu_update, ts_cpu_render, 15.0f, acc, 1));
                     if (run_mode == 0) {
                         gfx_score = (int)(40.0f * sqrtf(fps_gt1 * fps_gt2 + 0.01f));
                         cpu_score = (int)(35.0f * fps_cpu);
