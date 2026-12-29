@@ -208,7 +208,7 @@ void fs_scenes_init(void) {
         g_particles[i].vx = (fs_randf() - 0.5f) * 0.45f;
         g_particles[i].vy = 0.65f + fs_randf() * 1.15f;
         g_particles[i].vz = (fs_randf() - 0.5f) * 0.45f;
-        g_particles[i].color = (i & 1) ? 0x02BFu : 0xFD40u;
+        g_particles[i].color = (i & 1) ? 0x033Fu : 0x05BFu;
     }
     for (int i = 0; i != FS_MAX_BODIES; ++i) {
         g_bodies[i].pos[0] = ((i % 8) - 3.5f) * 0.52f;
@@ -296,25 +296,38 @@ static void draw_cave_hall(int bridge_mode) {
     /* 1. Runder 360-Grad-Horizont-Ring (Tiefschwarz oben -> Glut-Orange am Horizont) */
     draw_limb16(0.0f, 1.8f, -4.5f, 0,0,0, 14.5f, 14.5f, 14.5f, 14.5f, 3.6f, 0xFF142866u, 0xFF0A0810u);
 
-    /* 2. Gluehender Magma-Fluss unter der Bruecke + dunkle Basalt-Felsufer */
-    FsLitVtx *v = (FsLitVtx *)sceGuGetMemory(18 * sizeof(FsLitVtx));
+    /* 2. Fliessender, texturierter Magma-Fluss unter der Bruecke + Basalt-Ufer */
+    assets_bind_lava_veins();
+    float flow = g_time * 0.14f;
+    FsLitVtx *vl = (FsLitVtx *)sceGuGetMemory(6 * sizeof(FsLitVtx));
+    if (vl) {
+        unsigned int lc = bridge_mode ? 0xFFFFFFFFu : 0xFFCCDDEEu;
+        vl[0]=(FsLitVtx){0.0f, flow,      lc, 0,1,0, -2.1f, -1.72f, -15.0f};
+        vl[1]=(FsLitVtx){0.0f, flow+3.5f, lc, 0,1,0, -2.1f, -1.72f,   2.0f};
+        vl[2]=(FsLitVtx){2.0f, flow+3.5f, lc, 0,1,0,  2.1f, -1.72f,   2.0f};
+        vl[3]=(FsLitVtx){0.0f, flow,      lc, 0,1,0, -2.1f, -1.72f, -15.0f};
+        vl[4]=(FsLitVtx){2.0f, flow+3.5f, lc, 0,1,0,  2.1f, -1.72f,   2.0f};
+        vl[5]=(FsLitVtx){2.0f, flow,      lc, 0,1,0,  2.1f, -1.72f, -15.0f};
+        sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, vl);
+    }
+    sceGuDisable(GU_TEXTURE_2D);
+    FsLitVtx *v = (FsLitVtx *)sceGuGetMemory(12 * sizeof(FsLitVtx));
     if (v) {
-        unsigned int lava_c = bridge_mode ? 0xFF2288FFu : 0xFF1866EEu;
-        v[0]=(FsLitVtx){0,0,0xFF141218u,0,1,0,-12.0f,-1.65f,-15.0f}; v[1]=(FsLitVtx){0,0,0xFF141218u,0,1,0,-12.0f,-1.65f,2.0f}; v[2]=(FsLitVtx){0,0,lava_c,0,1,0,-2.0f,-1.72f,2.0f};
-        v[3]=(FsLitVtx){0,0,0xFF141218u,0,1,0,-12.0f,-1.65f,-15.0f}; v[4]=(FsLitVtx){0,0,lava_c,0,1,0,-2.0f,-1.72f,2.0f}; v[5]=(FsLitVtx){0,0,lava_c,0,1,0,-2.0f,-1.72f,-15.0f};
-        v[6]=(FsLitVtx){0,0,lava_c,0,1,0,-2.0f,-1.72f,-15.0f}; v[7]=(FsLitVtx){0,0,lava_c,0,1,0,-2.0f,-1.72f,2.0f}; v[8]=(FsLitVtx){0,0,lava_c,0,1,0, 2.0f,-1.72f,2.0f};
-        v[9]=(FsLitVtx){0,0,lava_c,0,1,0,-2.0f,-1.72f,-15.0f}; v[10]=(FsLitVtx){0,0,lava_c,0,1,0, 2.0f,-1.72f,2.0f}; v[11]=(FsLitVtx){0,0,lava_c,0,1,0, 2.0f,-1.72f,-15.0f};
-        v[12]=(FsLitVtx){0,0,lava_c,0,1,0, 2.0f,-1.72f,-15.0f}; v[13]=(FsLitVtx){0,0,lava_c,0,1,0, 2.0f,-1.72f,2.0f}; v[14]=(FsLitVtx){0,0,0xFF141822u,0,1,0,12.0f,-1.65f,2.0f};
-        v[15]=(FsLitVtx){0,0,lava_c,0,1,0, 2.0f,-1.72f,-15.0f}; v[16]=(FsLitVtx){0,0,0xFF141822u,0,1,0,12.0f,-1.65f,2.0f}; v[17]=(FsLitVtx){0,0,0xFF141822u,0,1,0,12.0f,-1.65f,-15.0f};
-        sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 18, 0, v);
+        v[0]=(FsLitVtx){0,0,0xFF141218u,0,1,0,-12.0f,-1.65f,-15.0f}; v[1]=(FsLitVtx){0,0,0xFF141218u,0,1,0,-12.0f,-1.65f,2.0f}; v[2]=(FsLitVtx){0,0,0xFF281818u,0,1,0,-2.0f,-1.68f,2.0f};
+        v[3]=(FsLitVtx){0,0,0xFF141218u,0,1,0,-12.0f,-1.65f,-15.0f}; v[4]=(FsLitVtx){0,0,0xFF281818u,0,1,0,-2.0f,-1.68f,2.0f}; v[5]=(FsLitVtx){0,0,0xFF281818u,0,1,0,-2.0f,-1.68f,-15.0f};
+        v[6]=(FsLitVtx){0,0,0xFF201824u,0,1,0,  2.0f,-1.68f,-15.0f}; v[7]=(FsLitVtx){0,0,0xFF201824u,0,1,0, 2.0f,-1.68f,2.0f}; v[8]=(FsLitVtx){0,0,0xFF141822u,0,1,0,12.0f,-1.65f,2.0f};
+        v[9]=(FsLitVtx){0,0,0xFF201824u,0,1,0,  2.0f,-1.68f,-15.0f}; v[10]=(FsLitVtx){0,0,0xFF141822u,0,1,0,12.0f,-1.65f,2.0f}; v[11]=(FsLitVtx){0,0,0xFF141822u,0,1,0,12.0f,-1.65f,-15.0f};
+        sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 12, 0, v);
     }
 
-    /* 3. Vollmond + zerklueftete Basalt-Klippen weit aussen links & rechts */
+    /* 3. Vollmond + steinerne Felsboegen & Basalt-Klippen */
     draw_disc(3.2f, 2.1f, -13.5f, 0.72f, 0xFFFFFFFFu, 0xFFFFEECCu);
+    draw_limb16(-4.2f, 2.4f, -10.5f, 0, 0, -0.75f, 0.35f, 0.35f, 0.25f, 0.25f, 3.2f, 0xFF18141Eu, 0xFF2A202Cu);
+    draw_limb16( 4.2f, 2.4f, -10.5f, 0, 0,  0.75f, 0.35f, 0.35f, 0.25f, 0.25f, 3.2f, 0xFF181C28u, 0xFF2C384Cu);
     draw_spike(-7.2f, -1.2f, -9.5f, 0.1f,0, -0.25f, 1.15f, 2.2f, 0xFF100E14u, 0xFF221A26u);
-    draw_spike(-8.2f, -1.2f, -6.5f, -0.1f,0, -0.35f, 1.25f, 2.6f, 0xFF100E14u, 0xFF1E1822u);
+    draw_spike(-8.2f, -1.2f, -6.5f,-0.1f,0, -0.35f, 1.25f, 2.6f, 0xFF100E14u, 0xFF1E1822u);
     draw_spike( 7.2f, -1.2f, -9.8f, 0.1f,0,  0.25f, 1.15f, 2.3f, 0xFF121620u, 0xFF242E3Eu);
-    draw_spike( 8.2f, -1.2f, -6.8f, -0.1f,0,  0.35f, 1.25f, 2.7f, 0xFF121620u, 0xFF202A38u);
+    draw_spike( 8.2f, -1.2f, -6.8f,-0.1f,0,  0.35f, 1.25f, 2.7f, 0xFF121620u, 0xFF202A38u);
 
     if (bridge_mode) {
         FsLitVtx *bv1 = (FsLitVtx *)sceGuGetMemory(24 * sizeof(FsLitVtx));
@@ -411,6 +424,24 @@ static void render_showdown(float dist_scale, float rot_offset) {
     ScePspFVector3 p_d2 = { kf.ax * sc + 0.85f, 1.48f + cosf(g_time * 2.8f) * 0.10f, -5.4f };
     sceGumTranslate(&p_d2); draw_magma_drone(g_time, 2.1f);
 
+    /* Energie-Leuchtspuren (Sword Trails) beim Schlagabtausch */
+    if ((int)(fabsf(kf.dslash) * 10.0f) != 0) {
+        sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D);
+        sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0x888888u, 0x888888u);
+        FsLitVtx *tr = (FsLitVtx *)sceGuGetMemory(12 * sizeof(FsLitVtx));
+        if (tr) {
+            float fx = kf.dx * sc + 0.35f, fy = kf.dy + 0.15f;
+            tr[0]=(FsLitVtx){0,0,0xFF1866FFu,0,0,1,fx,fy+0.45f,-4.15f}; tr[1]=(FsLitVtx){0,0,0x001833AAu,0,0,1,fx-0.65f,fy+0.65f,-4.35f}; tr[2]=(FsLitVtx){0,0,0xFFFFFFFFu,0,0,1,fx+0.35f,fy-0.15f,-4.05f};
+            tr[3]=(FsLitVtx){0,0,0xFF1866FFu,0,0,1,fx,fy+0.45f,-4.15f}; tr[4]=(FsLitVtx){0,0,0xFFFFFFFFu,0,0,1,fx+0.35f,fy-0.15f,-4.05f}; tr[5]=(FsLitVtx){0,0,0x001833AAu,0,0,1,fx-0.45f,fy-0.45f,-4.35f};
+            float ax = kf.ax * sc - 0.35f, ay = kf.ay + 0.18f;
+            tr[6]=(FsLitVtx){0,0,0xFFFFEE88u,0,0,1,ax,ay+0.40f,-4.15f}; tr[7]=(FsLitVtx){0,0,0x00886622u,0,0,1,ax+0.65f,ay+0.60f,-4.35f}; tr[8]=(FsLitVtx){0,0,0xFFFFFFFFu,0,0,1,ax-0.35f,ay-0.15f,-4.05f};
+            tr[9]=(FsLitVtx){0,0,0xFFFFEE88u,0,0,1,ax,ay+0.40f,-4.15f}; tr[10]=(FsLitVtx){0,0,0xFFFFFFFFu,0,0,1,ax-0.35f,ay-0.15f,-4.05f}; tr[11]=(FsLitVtx){0,0,0x00886622u,0,0,1,ax+0.45f,ay-0.40f,-4.35f};
+            sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 12, 0, tr);
+        }
+        sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING);
+    }
+
     if ((int)(kf.clash * 10.0f) != 0) {
         sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D);
         sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0xBBBBBBu, 0xBBBBBBu);
@@ -469,7 +500,19 @@ void fs_gt2_render(void) {
     setup_3d_camera(sinf(g_time * 0.85f) * 1.35f, 0.25f + cosf(g_time * 0.55f) * 0.25f, -2.05f + sinf(g_time * 0.4f) * 0.45f, -4.3f);
     setup_4_hardware_lights(g_time * 1.8f);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    draw_cave_hall(0); render_showdown(1.05f, -g_time * 0.55f); render_particles(500);
+    draw_cave_hall(0); render_showdown(1.05f, -g_time * 0.55f);
+    sceGuDisable(GU_LIGHTING); sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_TEXTURE_2D);
+    sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0x555555u, 0x888888u);
+    sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+    for (int sm = 0; sm != 6; ++sm) {
+        float ox = ((sm & 1) ? 0.65f : -0.65f) + sinf(g_time * 1.4f + (float)sm) * 0.35f;
+        float oy = -0.35f + (float)(sm / 2) * 0.48f + cosf(g_time * 1.1f + (float)sm) * 0.18f;
+        float oz = -4.15f - (float)(sm % 3) * 0.22f;
+        unsigned int sc = (sm & 1) ? 0x55FFDD77u : 0x551866FFu;
+        draw_disc(ox, oy, oz, 0.95f + (float)(sm & 1) * 0.25f, sc, 0x00000000u);
+    }
+    sceGuDisable(GU_BLEND); sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_TEXTURE_2D);
+    render_particles(500);
     gu_core_apply_bloom();
 }
 

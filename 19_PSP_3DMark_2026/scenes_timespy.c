@@ -129,29 +129,32 @@ static void ts_draw_museum(float t, int mode) {
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 12, 0, v);
     }
 
-    /* 2. Museums-Saeulen links & rechts mit Cyan-Lichtstreifen */
+    /* 2. Museums-Saeulen links & rechts + echte Boden-Spiegelung (Mirror-Reflektion) */
     for (int p = 0; p != 3; ++p) {
         float pz = -3.8f - (float)p * 2.6f;
         ts_draw_poly(-3.4f, 0.3f, pz, 0,0,0, 0.24f, 0.24f, 0.24f, 0.24f, 2.0f, 0xFF302A24u, 0xFF665848u);
         ts_draw_poly(-3.14f, 0.3f, pz, 0,0,0, 0.03f, 0.03f, 0.03f, 0.03f, 1.8f, 0xFFFFEE66u, 0xFFFFFFFFu);
+        ts_draw_poly(-3.14f,-2.3f, pz, 0,0,0, 0.03f, 0.03f, 0.03f, 0.03f, 0.7f, 0x00443311u, 0x55FFEE66u);
         ts_draw_poly( 3.4f, 0.3f, pz, 0,0,0, 0.24f, 0.24f, 0.24f, 0.24f, 2.0f, 0xFF302A24u, 0xFF665848u);
         ts_draw_poly( 3.14f, 0.3f, pz, 0,0,0, 0.03f, 0.03f, 0.03f, 0.03f, 1.8f, 0xFFFFEE66u, 0xFFFFFFFFu);
+        ts_draw_poly( 3.14f,-2.3f, pz, 0,0,0, 0.03f, 0.03f, 0.03f, 0.03f, 0.7f, 0x00443311u, 0x55FFEE66u);
     }
 
-    /* 3. Zentraler Holoprojektor-Sockel + schwebendes Time-Spy Raumschiff / Kristall-Kern */
+    /* 3. Holoprojektor-Sockel + konzentrische Cyan-Holoringe + Raumschiff */
     ts_draw_poly(0.0f, -1.35f, -4.6f, 0, t * 0.5f, 0, 1.15f, 1.15f, 0.85f, 0.85f, 0.20f, 0xFF332C26u, 0xFFFFEE88u);
+    ts_draw_poly(0.0f, -1.12f, -4.6f, 0,-t * 1.2f, 0, 1.35f, 1.35f, 1.38f, 1.38f, 0.03f, 0xFFFFEE66u, 0xFFFFFFFFu);
+    ts_draw_poly(0.0f, -1.06f, -4.6f, 0, t * 1.8f, 0, 0.92f, 0.92f, 0.95f, 0.95f, 0.03f, 0xFFFFDD44u, 0xFFFFFFFFu);
     float bob = sinf(t * 2.2f) * 0.14f;
     sceGumPushMatrix();
     ScePspFVector3 sc = { 0.0f, 0.15f + bob, -4.6f };
     sceGumTranslate(&sc); sceGumRotateY(t * 0.85f); sceGumRotateZ(sinf(t * 1.1f) * 0.18f);
-    /* Futuristisches Raumschiff-Exponat (Rumpf, Fluegel, Triebwerke) */
     ts_draw_poly(0.0f, 0.0f, 0.0f, 1.57f, 0, 0, 0.22f, 0.14f, 0.04f, 0.04f, 0.95f, 0xFF887766u, 0xFFFFFFFFu);
     ts_draw_poly(0.0f, 0.0f, -0.15f, 0, 0, 1.57f, 0.06f, 0.28f, 0.02f, 0.08f, 1.15f, 0xFF554A40u, 0xFFFFEE99u);
     ts_draw_poly(-0.32f, 0.0f, 0.55f, 1.57f, 0, 0, 0.08f, 0.08f, 0.06f, 0.06f, 0.25f, 0xFFFFEE66u, 0xFFFFFFFFu);
     ts_draw_poly( 0.32f, 0.0f, 0.55f, 1.57f, 0, 0, 0.08f, 0.08f, 0.06f, 0.06f, 0.25f, 0xFFFFEE66u, 0xFFFFFFFFu);
     sceGumPopMatrix();
 
-    /* 4. Schwebende Kristall-Monolithen im CPU- & GT2-Modus */
+    /* 4. Schwebende Kristall-Monolithen + CPU-Zeittunnel-Portal (mode == 2) */
     int crystals = (mode == 2) ? 8 : 4;
     for (int c = 0; c != crystals; ++c) {
         float ang = t * 0.9f + (float)c * (6.2831853f / (float)crystals);
@@ -159,6 +162,13 @@ static void ts_draw_museum(float t, int mode) {
         float cy = 0.25f + sinf(t * 2.5f + (float)c) * 0.28f;
         ts_draw_poly(cx, cy, cz, t + (float)c, t * 1.3f, 0, 0.16f, 0.16f, 0.01f, 0.01f, 0.28f, 0xFFFFDD66u, 0xFFFFFFFFu);
         ts_draw_poly(cx, cy - 0.28f, cz, t + (float)c, t * 1.3f, 3.14f, 0.16f, 0.16f, 0.01f, 0.01f, 0.28f, 0xFFFFDD66u, 0xFFAA8855u);
+    }
+    if (mode == 2) {
+        for (int r = 0; r != 4; ++r) {
+            float rz = -4.8f - (float)r * 0.85f;
+            float rad = 1.35f - (float)r * 0.16f;
+            ts_draw_poly(0.0f, 0.25f, rz, 1.57f, 0, t * (1.2f + (float)r * 0.3f), rad, rad, rad + 0.04f, rad + 0.04f, 0.04f, 0xFFFFEE66u, 0xFFBB77FFu);
+        }
     }
 
     /* 5. Volumetrischer Cyan-Lichtkegel von oben + schwebende Daten-Partikel */
