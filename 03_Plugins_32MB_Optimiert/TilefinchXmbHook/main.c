@@ -14,12 +14,12 @@ static const char *find_app_eboot(int target) {
     static const char *browser_paths[] = {
         "ms0:/PSP/GAME/CAT_03_Internet & Dateien/Tilefinch_Browser/EBOOT.PBP",
         "ms0:/PSP/GAME/CAT_02_TilefinchBrowser/EBOOT.PBP",
-        "ms0:/PSP/GAME/Tilefinch_Browser/EBOOT.PBP"
+        "ms0:/PSP/GAME/04_Tilefinch_2026_Browser_32MB/EBOOT.PBP"
     };
     static const char *audio_paths[] = {
         "ms0:/PSP/GAME/CAT_04_Audio & Funk/WaveOS_Audio/EBOOT.PBP",
         "ms0:/PSP/GAME/CAT_03_WaveOSAudio/EBOOT.PBP",
-        "ms0:/PSP/GAME/WaveOS_Audio/EBOOT.PBP"
+        "ms0:/PSP/GAME/08_WaveOS_Audio_2026/EBOOT.PBP"
     };
     const char **list = (target == 2) ? audio_paths : browser_paths;
     for (int i = 0; i < 3; ++i) {

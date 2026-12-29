@@ -89,7 +89,7 @@ static void st_str(int x, int y, const char *s, u32 fg, u32 bg) {
 }
 
 void settings_load(void) {
-    FILE *uf = fopen("ms0:/PSP/GAME/CAT_01_KI-Assistent/user_prefs.cfg", "rb");
+    FILE *uf = fopen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/user_prefs.cfg", "rb");
     if (!uf) uf = fopen("user_prefs.cfg", "rb");
     if (!uf) return;
     char line[64];
@@ -146,7 +146,7 @@ static void save_all_configs(void) {
     int tok_vals[5] = { 16, 24, 36, 56, 80 };
     const char *temp_vals[5] = { "0.0", "0.2", "0.4", "0.7", "1.0" };
 
-    FILE *cf = fopen("ms0:/PSP/GAME/CAT_01_KI-Assistent/llmpsp_config.cfg", "wb");
+    FILE *cf = fopen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/llmpsp_config.cfg", "wb");
     if (!cf) cf = fopen("llmpsp_config.cfg", "wb");
     if (cf) {
         fprintf(cf,
@@ -156,7 +156,7 @@ static void save_all_configs(void) {
         fclose(cf);
     }
 
-    FILE *uf = fopen("ms0:/PSP/GAME/CAT_01_KI-Assistent/user_prefs.cfg", "wb");
+    FILE *uf = fopen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/user_prefs.cfg", "wb");
     if (!uf) uf = fopen("user_prefs.cfg", "wb");
     if (uf) {
         fprintf(uf,
@@ -286,9 +286,9 @@ int settings_press_x(void) {
             cfg_max_tokens_idx = 1; cfg_temp_idx = 0; cfg_theme_idx = 0; cfg_ui_scale = 100; cfg_kb_height = 2; cfg_line_space = 1; cfg_bubble_width = 1;
             toast_code = 4;
         }
-        else if (item_idx == 2) { remove("ms0:/PSP/GAME/CAT_01_KI-Assistent/notes.txt"); remove("notes.txt"); toast_code = 5; }
-        else if (item_idx == 3) { remove("ms0:/PSP/GAME/CAT_01_KI-Assistent/chat_history.txt"); remove("chat_history.txt"); toast_code = 6; }
-        else if (item_idx == 4) { remove("ms0:/PSP/GAME/CAT_01_KI-Assistent/ai_feedback.dat"); remove("ai_feedback.dat"); psp_mic_reset_training(); toast_code = 2; }
+        else if (item_idx == 2) { remove("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/notes.txt"); remove("notes.txt"); toast_code = 5; }
+        else if (item_idx == 3) { remove("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/chat_history.txt"); remove("chat_history.txt"); toast_code = 6; }
+        else if (item_idx == 4) { remove("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/ai_feedback.dat"); remove("ai_feedback.dat"); psp_mic_reset_training(); toast_code = 2; }
         else if (item_idx == 5) toast_code = 7;
         else if (item_idx == 6) toast_code = 8;
         else if (item_idx == 7) st_open = 0;

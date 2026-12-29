@@ -142,7 +142,7 @@ static int check_vsh_activity(void) {
     if (sceUsbGetState() & PSP_USB_ACTIVATED) return 0;
     SceIoStat st;
     static SceOff last_ki_sz = -1;
-    if (sceIoGetstat("ms0:/PSP/GAME/CAT_01_KI-Assistent/last_reply.txt", &st) >= 0) {
+    if (sceIoGetstat("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/last_reply.txt", &st) >= 0) {
         if (last_ki_sz != -1 && st.st_size != last_ki_sz) { last_ki_sz = st.st_size; return 2; }
         last_ki_sz = st.st_size;
     }

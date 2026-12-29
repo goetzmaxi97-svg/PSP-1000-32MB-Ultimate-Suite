@@ -1,7 +1,7 @@
 TARGET = SDRPlusPlus_PSP
 OBJS = main.o
 CFLAGS = -O3 -G0 -Wall -std=c99 -D_PSP_FW_VERSION=660
-LIBS = -lpspgu -lpspusb -lpspaudio -lpsppower -lpspnet -lpspnet_inet -lpspnet_apctl -lpspnet_resolver -lpspwlan -lpsputility -lm
+LIBS = -lpspgu -lpspusb -lpspaudio -lpsppower -lpspwlan -lpspnet_resolver -lpspnet_apctl -lpspnet_inet -lpspnet -lpsputility -lm
 EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = SDR++ PSP-1000 v9.0 (CSV+Notch)
 PSP_LARGE_MEMORY = 1

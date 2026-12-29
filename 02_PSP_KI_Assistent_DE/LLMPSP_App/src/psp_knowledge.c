@@ -42,7 +42,7 @@ static void ensure_wdb_index(void) {
     const char *paths[4] = {
         "wissen.bin",
         "ms0:/PSP/GAME/PSP-KI-Assistent-DE/wissen.bin",
-        "ms0:/PSP/GAME/CAT_01_KI-Assistent/wissen.bin",
+        "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/wissen.bin",
         "ms0:/PSP/GAME/CAT_02_PSPKIAssistent/wissen.bin"
     };
     for (int i = 0; i < 4; ++i) {
@@ -91,7 +91,7 @@ static int handle_user_memory(const char *query, const char *q_norm, char *out, 
             to_lower_ascii(q_part, k_norm, sizeof(k_norm));
 
             SceUID fd = sceIoOpen("user_wissen.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
-            if (fd < 0) fd = sceIoOpen("ms0:/PSP/GAME/CAT_01_KI-Assistent/user_wissen.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
+            if (fd < 0) fd = sceIoOpen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/user_wissen.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
             if (fd >= 0) {
                 char line[368];
                 int n = snprintf(line, sizeof(line), "%s|%s\n", k_norm, a_part);
@@ -106,7 +106,7 @@ static int handle_user_memory(const char *query, const char *q_norm, char *out, 
     }
 
     SceUID fd = sceIoOpen("user_wissen.txt", PSP_O_RDONLY, 0777);
-    if (fd < 0) fd = sceIoOpen("ms0:/PSP/GAME/CAT_01_KI-Assistent/user_wissen.txt", PSP_O_RDONLY, 0777);
+    if (fd < 0) fd = sceIoOpen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/user_wissen.txt", PSP_O_RDONLY, 0777);
     if (fd >= 0) {
         static char ubuf[4096];
         int rd = sceIoRead(fd, ubuf, sizeof(ubuf) - 1);

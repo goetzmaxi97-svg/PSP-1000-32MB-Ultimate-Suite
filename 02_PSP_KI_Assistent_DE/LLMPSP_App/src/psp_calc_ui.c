@@ -37,7 +37,7 @@ void psp_history_viewer_open(void) {
     modal_mode = 2;
     hist_count = 0;
     hist_scroll = 0;
-    FILE *f = fopen("ms0:/PSP/GAME/CAT_01_KI-Assistent/chat_history.txt", "rb");
+    FILE *f = fopen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/chat_history.txt", "rb");
     if (!f) f = fopen("chat_history.txt", "rb");
     if (!f) {
         snprintf(hist_lines[0], 64, "Noch kein gespeicherter Chat-Verlauf vorhanden.");

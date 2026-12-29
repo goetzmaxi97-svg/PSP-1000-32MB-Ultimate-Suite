@@ -313,12 +313,12 @@ static void execute_footer_action(int idx) {
     const char *q = last_user_q[0] ? last_user_q : "Begruessung";
     const char *a = last_ai_a[0] ? last_ai_a : "Hallo! Ich bin dein PSP-KI-Assistent.";
     if (idx == 0) {
-        FILE *cf = fopen("ms0:/PSP/GAME/CAT_01_KI-Assistent/clipboard.txt", "wb");
+        FILE *cf = fopen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/clipboard.txt", "wb");
         if (!cf) cf = fopen("clipboard.txt", "wb");
         if (cf) { fprintf(cf, "%s\n", a); fclose(cf); }
         set_status("Letzter Antwort-Block kopiert (clipboard.txt)!");
     } else if (idx == 1) {
-        FILE *sf = fopen("ms0:/PSP/GAME/CAT_01_KI-Assistent/shared_reply.txt", "wb");
+        FILE *sf = fopen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/shared_reply.txt", "wb");
         if (!sf) sf = fopen("shared_reply.txt", "wb");
         if (sf) { fprintf(sf, "Frage: %s\nAntwort: %s\n", q, a); fclose(sf); }
         set_status("Antwort geteilt (shared_reply.txt)!");
@@ -796,8 +796,8 @@ static int try_instant_hardware_tool(const char *prompt, char *out_buf, size_t m
         return 1;
     }
     if (strcmp(low, "datei lesen") == 0) {
-        FILE *f = fopen("ms0:/PSP/GAME/CAT_01_KI-Assistent/notizen.txt", "rb");
-        if (!f) f = fopen("ms0:/PSP/GAME/CAT_01_KI-Assistent/notizen.txt", "rb");
+        FILE *f = fopen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/notizen.txt", "rb");
+        if (!f) f = fopen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/notizen.txt", "rb");
         if (f) {
             char buf[260];
             size_t n = fread(buf, 1, sizeof(buf) - 1, f);
@@ -811,8 +811,8 @@ static int try_instant_hardware_tool(const char *prompt, char *out_buf, size_t m
         return 1;
     }
     if (strncmp(low, "canvas ", 7) == 0) {
-        FILE *f = fopen("ms0:/PSP/GAME/CAT_01_KI-Assistent/canvas_export.txt", "wb");
-        if (!f) f = fopen("ms0:/PSP/GAME/CAT_01_KI-Assistent/canvas_export.txt", "wb");
+        FILE *f = fopen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/canvas_export.txt", "wb");
+        if (!f) f = fopen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/canvas_export.txt", "wb");
         if (f) {
             fprintf(f, "=== PSP-KI CANVAS DOKUMENT ===\n%s\n", prompt + 7);
             fclose(f);
@@ -828,13 +828,13 @@ static int try_instant_hardware_tool(const char *prompt, char *out_buf, size_t m
         return 1;
     }
     if (strncmp(low, "notizen loeschen", 16) == 0 || strncmp(low, "notiz loeschen", 14) == 0) {
-        FILE *f = fopen("ms0:/PSP/GAME/CAT_01_KI-Assistent/notizen.txt", "w");
+        FILE *f = fopen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/notizen.txt", "w");
         if (f) fclose(f);
         snprintf(out_buf, max_len, "Alle gespeicherten Notizen wurden geloescht.");
         return 1;
     }
     if (strncmp(low, "notizen", 7) == 0) {
-        FILE *f = fopen("ms0:/PSP/GAME/CAT_01_KI-Assistent/notizen.txt", "r");
+        FILE *f = fopen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/notizen.txt", "r");
         if (!f) { snprintf(out_buf, max_len, "Du hast aktuell keine gespeicherten Notizen."); return 1; }
         char buf[380];
         size_t r = fread(buf, 1, sizeof(buf) - 1, f);
@@ -845,7 +845,7 @@ static int try_instant_hardware_tool(const char *prompt, char *out_buf, size_t m
         return 1;
     }
     if (strncmp(low, "notiz ", 6) == 0 && strlen(prompt) > 6) {
-        FILE *f = fopen("ms0:/PSP/GAME/CAT_01_KI-Assistent/notizen.txt", "a");
+        FILE *f = fopen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/notizen.txt", "a");
         if (f) {
             fprintf(f, "%s. ", prompt + 6);
             fclose(f);
@@ -1357,8 +1357,8 @@ static int analyze_file_for_llm(const char *fpath, int is_image, char *llm_promp
 
 static void __attribute__((unused)) append_chat_history(const char *role, const char *text) {
     if (!cfg_chat_log || !text || !text[0]) return;
-    FILE *f = fopen("ms0:/PSP/GAME/CAT_01_KI-Assistent/chat_history.txt", "ab");
-    if (!f) f = fopen("ms0:/PSP/GAME/CAT_01_KI-Assistent/chat_history.txt", "ab");
+    FILE *f = fopen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/chat_history.txt", "ab");
+    if (!f) f = fopen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/chat_history.txt", "ab");
     if (f) {
         ScePspDateTime dt;
         sceRtcGetCurrentClockLocalTime(&dt);
@@ -1371,7 +1371,7 @@ static void __attribute__((unused)) append_chat_history(const char *role, const 
 static void scan_available_models(const char *active_model_path) {
     char names[6][48];
     int count = 0, active_idx = 0;
-    const char *dirs[3] = { ".", "ms0:/PSP/GAME/CAT_01_KI-Assistent", "ms0:/PSP/GAME/CAT_01_KI-Assistent" };
+    const char *dirs[3] = { ".", "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE", "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE" };
 
     for (int d = 0; d < 3 && count == 0; ++d) {
         SceUID dfd = sceIoDopen(dirs[d]);
@@ -1399,8 +1399,8 @@ static void scan_available_models(const char *active_model_path) {
 
 static void switch_model_and_reload(const char *new_model_file) {
     const char *cfg_paths[2] = {
-        "ms0:/PSP/GAME/CAT_01_KI-Assistent/llmpsp_config.cfg",
-        "ms0:/PSP/GAME/CAT_01_KI-Assistent/llmpsp_config.cfg"
+        "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/llmpsp_config.cfg",
+        "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/llmpsp_config.cfg"
     };
     for (int i = 0; i < 2; ++i) {
         FILE *f = fopen(cfg_paths[i], "rb");
@@ -1431,8 +1431,8 @@ static void switch_model_and_reload(const char *new_model_file) {
     }
     /* Nahtloser Neustart der EBOOT mit dem neu gewaehlten Modell */
     const char *eboots[2] = {
-        "ms0:/PSP/GAME/CAT_01_KI-Assistent/EBOOT.PBP",
-        "ms0:/PSP/GAME/CAT_01_KI-Assistent/EBOOT.PBP"
+        "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/EBOOT.PBP",
+        "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/EBOOT.PBP"
     };
     for (int i = 0; i < 2; ++i) {
         SceUID fd = sceIoOpen(eboots[i], PSP_O_RDONLY, 0777);
@@ -1790,7 +1790,7 @@ int main(int argc, char **argv) {
                     int hits = psp_tts_get_last_hits();
                     char st_msg[96];
                     if (tw <= 0) {
-                        snprintf(st_msg, sizeof(st_msg), "FEHLER: voice_edge.bin fehlt in PSP/GAME/CAT_01_KI-Assistent!");
+                        snprintf(st_msg, sizeof(st_msg), "FEHLER: voice_edge.bin fehlt in PSP/GAME/02_PSP_KI_Assistent_DE!");
                     } else {
                         snprintf(st_msg, sizeof(st_msg), "Stimmen-Test OK: Bank=%d | Gespielt=%d Woerter", tw, hits);
                     }

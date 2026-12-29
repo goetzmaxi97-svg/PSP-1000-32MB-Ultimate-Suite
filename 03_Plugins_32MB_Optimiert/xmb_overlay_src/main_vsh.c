@@ -16,7 +16,7 @@ extern int sceDisplaySetBrightness(int level, int unk);
 extern int sceCtrlSetButtonMasks(int mask, int type);
 __asm__(".set push\n.set noreorder\n.section .rodata.sceResident,\"a\"\n.section .lib.stub,\"wa\",@progbits\n.set pop\n");
 
-#define KI_DIR "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE"
+#define KI_DIR "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE"
 
 static volatile int running = 1;
 static int overlay_active = 0;
@@ -52,8 +52,8 @@ static const char *app_names[3] = {
 };
 
 static const char *app_paths[3] = {
-    "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE/EBOOT.PBP",
-    "ms0:/PSP/GAME/CAT_02_Internet & Browser/TILEFINCH/EBOOT.PBP",
+    "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/EBOOT.PBP",
+    "ms0:/PSP/GAME/04_Tilefinch_2026_Browser_32MB/EBOOT.PBP",
     "ms0:/PSP/GAME/CAT_06_Tools & CFW/PSPFlipper/EBOOT.PBP"
 };
 

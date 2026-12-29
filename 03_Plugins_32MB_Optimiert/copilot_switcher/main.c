@@ -69,8 +69,8 @@ static int switcher_thread(SceSize args, void *argp) {
         if ((pad.Buttons & (PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER | PSP_CTRL_NOTE)) == (PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER | PSP_CTRL_NOTE)) {
             if (pr & PSP_CTRL_TRIANGLE) launch_suite_app("ms0:/PSP/GAME/CAT_06_SDRPlusPlus/EBOOT.PBP");
             if (pr & PSP_CTRL_CIRCLE)   launch_suite_app("ms0:/PSP/GAME/CAT_06_PSPEarthPro/EBOOT.PBP");
-            if (pr & PSP_CTRL_SQUARE)   launch_suite_app("ms0:/PSP/GAME/CAT_06_CX_Explorer/EBOOT.PBP");
-            if (pr & PSP_CTRL_CROSS)    launch_suite_app("ms0:/PSP/GAME/CAT_01_KI-Assistent/EBOOT.PBP");
+            if (pr & PSP_CTRL_SQUARE)   launch_suite_app("ms0:/PSP/GAME/09_Cx_File_Explorer_2026/EBOOT.PBP");
+            if (pr & PSP_CTRL_CROSS)    launch_suite_app("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/EBOOT.PBP");
         }
         sceKernelDelayThread(25000);
     }

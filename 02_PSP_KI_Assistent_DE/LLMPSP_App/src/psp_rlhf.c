@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define RLHF_FILE "ms0:/PSP/GAME/CAT_01_KI-Assistent/ai_feedback.dat"
+#define RLHF_FILE "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/ai_feedback.dat"
 
 void rlhf_record_feedback(const char *prompt, const char *reply, int rating) {
     if (!prompt || !reply || !prompt[0] || !reply[0]) return;

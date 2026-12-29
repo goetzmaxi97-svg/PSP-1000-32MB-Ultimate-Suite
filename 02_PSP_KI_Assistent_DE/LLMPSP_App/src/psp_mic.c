@@ -38,7 +38,7 @@ static const char *train_phrases[VOICE_TRAIN_SLOTS] = {
     "Wie wird das Wetter?"
 };
 
-#define PROFILE_FILE "ms0:/PSP/GAME/CAT_01_KI-Assistent/voice_profile.dat"
+#define PROFILE_FILE "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/voice_profile.dat"
 
 static void load_voice_profile(void) {
     if (prints_loaded) return;
