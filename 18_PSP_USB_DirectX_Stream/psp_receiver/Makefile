@@ -1,8 +1,8 @@
 TARGET = PSP_USB_Display
 OBJS = main.o
 CFLAGS = -O3 -G0 -Wall -ffast-math -fsingle-precision-constant
-LIBS = -lpsputility -lpsppower -lpspnet -lpspnet_inet -lpspnet_apctl -lpspnet_resolver -lpspwlan -lm
+LIBS = -lpspusb -lpsppower -lm
 EXTRA_TARGETS = EBOOT.PBP
-PSP_EBOOT_TITLE = PSP DirectX Live Display
+PSP_EBOOT_TITLE = PSP USB DirectX Stream
 PSPSDK = $(shell psp-config --pspsdk-path)
 include $(PSPSDK)/lib/build.mak
