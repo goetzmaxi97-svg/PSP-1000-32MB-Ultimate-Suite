@@ -16,373 +16,234 @@
 #include <sys/socket.h>
 #include <unistd.h>
 #include <stdio.h>
-#include "hw_lab.h"
-#include "plugin_mgr.h"
 #include <stdlib.h>
 #include <string.h>
+#include "ui_2026.h"
+#include "hw_lab.h"
+#include "plugin_mgr.h"
 
-PSP_MODULE_INFO("PSP_Suite_Manager_2026", 0, 1, 1);
+PSP_MODULE_INFO("PSP_Suite_Manager_2026", 0, 3, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
-#define printf pspDebugScreenPrintf
 #define KI_DIR "ms0:/PSP/GAME/CAT_01_KI-Assistent/PSP-KI-Assistent-DE"
 #define BROWSER_DIR "ms0:/PSP/GAME/CAT_02_Internet & Browser/TILEFINCH"
 
 static int exit_request = 0;
+static int exit_callback(int a, int b, void *c) { (void)a;(void)b;(void)c; exit_request = 1; return 0; }
+static int callback_thread(SceSize a, void *p) { (void)a;(void)p; sceKernelRegisterExitCallback(sceKernelCreateCallback("ExitCB", exit_callback, NULL)); sceKernelSleepThreadCB(); return 0; }
+static void setup_callbacks(void) { int t = sceKernelCreateThread("upd_th", callback_thread, 0x11, 0xFA0, 0, 0); if (t >= 0) sceKernelStartThread(t, 0, 0); }
+static int file_exists(const char *path) { SceIoStat st; return (sceIoGetstat(path, &st) >= 0); }
 
-static int exit_callback(int arg1, int arg2, void *common) {
-    (void)arg1; (void)arg2; (void)common;
-    exit_request = 1;
-    return 0;
-}
+static char g_toast[64] = "Bereit - 2026 Material 3 Suite-Dashboard (60 FPS)";
+static char g_models[8][64];
+static int g_model_cnt = 0, g_model_idx = 0;
 
-static int callback_thread(SceSize args, void *argp) {
-    (void)args; (void)argp;
-    int cbid = sceKernelCreateCallback("Exit Callback", exit_callback, NULL);
-    sceKernelRegisterExitCallback(cbid);
-    sceKernelSleepThreadCB();
-    return 0;
-}
-
-static int setup_callbacks(void) {
-    int thid = sceKernelCreateThread("update_thread", callback_thread, 0x11, 0xFA0, 0, 0);
-    if (thid >= 0) sceKernelStartThread(thid, 0, 0);
-    return thid;
-}
-
-static int file_exists(const char *path) {
-    SceIoStat st;
-    return (sceIoGetstat(path, &st) >= 0);
-}
-
-static void run_suite_check(void) {
-    pspDebugScreenClear();
-    printf("=== PSP-1001 2026 SUITE-DIAGNOSE ===\n\n");
-    printf("Freier User-RAM : %u KB\n", (unsigned)(sceKernelTotalFreeMemSize() / 1024));
-    printf("CPU / Bus Takt  : %d / %d MHz\n", scePowerGetCpuClockFrequency(), scePowerGetBusClockFrequency());
-    printf("Akku-Status     : %d%% (~%d Min | %d C)\n\n",
-           scePowerGetBatteryLifePercent(), scePowerGetBatteryLifeTime(), scePowerGetBatteryTemp());
-
-    const char *checks[8][2] = {
-        {"ARK-5 Lite32 Core", "ms0:/PSP/SAVEDATA/ARK_01234/FLASH0.ARK"},
-        {"ARK-5 Settings",    "ms0:/PSP/SAVEDATA/ARK_01234/SETTINGS.TXT"},
-        {"Copilot Overlay",   "ms0:/seplugins/psp_ki_vsh.prx"},
-        {"Category Lite DE",  "ms0:/seplugins/category_lite.prx"},
-        {"KI-Assistent DE",   KI_DIR "/EBOOT.PBP"},
-        {"Wissensdatenbank",  KI_DIR "/wissen.bin"},
-        {"Edge-TTS Stimme",   KI_DIR "/voice_edge.bin"},
-        {"Tilefinch 2026",    BROWSER_DIR "/EBOOT.PBP"}
-    };
-
-    for (int i = 0; i < 8; ++i) {
-        printf("  [%-18s] : %s\n", checks[i][0], file_exists(checks[i][1]) ? "OK" : "FEHLT!");
-    }
-    unsigned int buf[5] = {0};
-    unsigned int *pbuf = buf;
-    if (sceIoDevctl("ms0:", 0x02425818, &pbuf, sizeof(pbuf), NULL, 0) >= 0 && buf[3] > 0) {
-        unsigned long long free_mb = ((unsigned long long)buf[1] * buf[3] * buf[4]) / (1024ULL * 1024ULL);
-        unsigned long long tot_mb  = ((unsigned long long)buf[0] * buf[3] * buf[4]) / (1024ULL * 1024ULL);
-        printf("\nMemory Stick    : %llu MB frei / %llu MB gesamt\n", free_mb, tot_mb);
-    }
-    SceUID pfd = sceIoOpen("ms0:/seplugins/PLUGINS.TXT", PSP_O_RDONLY, 0777);
-    if (pfd >= 0) {
-        char ptxt[512]; int pr = sceIoRead(pfd, ptxt, sizeof(ptxt) - 1); sceIoClose(pfd);
-        if (pr > 0) {
-            ptxt[pr] = '\0';
-            printf("PLUGINS.TXT     : %s\n", strstr(ptxt, "psp_ki_vsh.prx") ? "Aktiv & vollstaendig" : "Unvollstaendig!");
-        }
-    }
-    printf("\nDruecke [O] fuer Zurueck...");
-}
-
-static void clean_temp_caches(void) {
-    pspDebugScreenClear();
-    printf("=== SPEICHER- & CACHE-CLEANER ===\n\n");
-    int removed = 0;
-    const char *temps[4] = {
-        KI_DIR "/copilot_ctx.txt",
-        KI_DIR "/last_reply.txt",
-        KI_DIR "/shared_reply.txt",
-        BROWSER_DIR "/cache.dat"
-    };
-    for (int i = 0; i < 4; ++i) {
-        if (sceIoRemove(temps[i]) >= 0) {
-            printf("Geloescht: %s\n", temps[i]);
-            removed++;
-        }
-    }
-    sceIoSync("ms0:", 0);
-    printf("\nFertig! %d temporaere Dateien bereinigt.\n", removed);
-    printf("Freier User-RAM: %u KB\n", (unsigned)(sceKernelTotalFreeMemSize() / 1024));
-    printf("\nDruecke [O] fuer Zurueck...");
-}
-
-static int is_eu_dst(int y, int m, int d, int h) {
-    if (m < 3 || m > 10) return 0;
-    if (m > 3 && m < 10) return 1;
-    int last_sun = 31 - ((5 * y / 4 + (m == 3 ? 4 : 1)) % 7);
-    if (m == 3) return (d > last_sun) || (d == last_sun && h >= 1);
-    return (d < last_sun) || (d == last_sun && h < 1);
-}
-
-static int parse_month(const char *m) {
-    const char *names[12] = {"Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"};
-    for (int i = 0; i < 12; ++i) if (strncmp(m, names[i], 3) == 0) return i + 1;
-    return 1;
-}
-
-static void sync_ntp_time(void) {
-    pspDebugScreenClear();
-    printf("=== 2026 ZEIT-SYNCHRONISATION (NTP + HTTP) ===\n\n");
-    if (!sceWlanGetSwitchState()) {
-        printf("WLAN-Schalter ist AUS! Bitte links einschalten.\n\nDruecke [O] fuer Zurueck...");
-        return;
-    }
-
-    sceUtilityLoadNetModule(PSP_NET_MODULE_COMMON);
-    sceUtilityLoadNetModule(PSP_NET_MODULE_INET);
-    sceNetInit(128 * 1024, 42, 4 * 1024, 42, 4 * 1024);
-    sceNetInetInit();
-    sceNetResolverInit();
-    sceNetApctlInit(0x8000, 48);
-
-    printf("Verbinde mit WLAN-Profil 1...\n");
-    if (sceNetApctlConnect(1) >= 0) {
-        int state = 0, tries = 0;
-        while (tries < 60 && !exit_request) {
-            sceNetApctlGetState(&state);
-            if (state == PSP_NET_APCTL_STATE_GOT_IP) break;
-            sceKernelDelayThread(250000);
-            tries++;
-        }
-
-        if (state == PSP_NET_APCTL_STATE_GOT_IP) {
-            int synced = 0;
-            struct timeval tv = { .tv_sec = 3, .tv_usec = 0 };
-            struct linger lg = { .l_onoff = 1, .l_linger = 0 };
-
-            printf("1. Versuche UDP NTP (129.6.15.28)...\n");
-            int sock = sceNetInetSocket(AF_INET, SOCK_DGRAM, 0);
-            if (sock >= 0) {
-                sceNetInetSetsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-                struct sockaddr_in sa;
-                memset(&sa, 0, sizeof(sa));
-                sa.sin_family = AF_INET;
-                sa.sin_port = htons(123);
-                sa.sin_addr.s_addr = inet_addr("129.6.15.28");
-                unsigned char pkt[48] = {0x1B};
-                sceNetInetSendto(sock, pkt, sizeof(pkt), 0, (struct sockaddr *)&sa, sizeof(sa));
-                socklen_t slen = sizeof(sa);
-                if (sceNetInetRecvfrom(sock, pkt, sizeof(pkt), 0, (struct sockaddr *)&sa, &slen) == 48) {
-                    unsigned int secs = ((unsigned int)pkt[40] << 24) | ((unsigned int)pkt[41] << 16) |
-                                        ((unsigned int)pkt[42] << 8)  | (unsigned int)pkt[43];
-                    if (secs > 2208988800u) {
-                        u64 unix_t = (u64)(secs - 2208988800u) + 3600u;
-                        ScePspDateTime tmp_t; sceRtcSetTime_t(&tmp_t, (time_t)(secs - 2208988800u));
-                        if (is_eu_dst(tmp_t.year, tmp_t.month, tmp_t.day, tmp_t.hour)) unix_t += 3600u;
-                        ScePspDateTime pt;
-                        sceRtcSetTime_t(&pt, (time_t)unix_t);
-                        { u64 tk = 0; sceRtcGetTick(&pt, &tk); }
-                        printf("NTP OK: %02d.%02d.%04d %02d:%02d:%02d\n", pt.day, pt.month, pt.year, pt.hour, pt.minute, pt.second);
-                        synced = 1;
-                    }
-                }
-                sceNetInetClose(sock);
-            }
-
-            if (!synced) {
-                printf("2. NTP blockiert -> Nutze HTTP-Date-Header (93.184.216.34)...\n");
-                int tsock = sceNetInetSocket(AF_INET, SOCK_STREAM, 0);
-                if (tsock >= 0) {
-                    sceNetInetSetsockopt(tsock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-                    sceNetInetSetsockopt(tsock, SOL_SOCKET, SO_LINGER, &lg, sizeof(lg));
-                    struct sockaddr_in hsa;
-                    memset(&hsa, 0, sizeof(hsa));
-                    hsa.sin_family = AF_INET;
-                    hsa.sin_port = htons(80);
-                    hsa.sin_addr.s_addr = inet_addr("93.184.216.34");
-                    if (sceNetInetConnect(tsock, (struct sockaddr *)&hsa, sizeof(hsa)) >= 0) {
-                        const char *req = "HEAD / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n";
-                        sceNetInetSend(tsock, req, strlen(req), 0);
-                        char hbuf[512];
-                        int r = sceNetInetRecv(tsock, hbuf, sizeof(hbuf) - 1, 0);
-                        if (r > 0) {
-                            hbuf[r] = '\0';
-                            char *dp = strstr(hbuf, "Date: ");
-                            if (dp && strlen(dp) >= 31) {
-                                int d = atoi(dp + 11), y = atoi(dp + 18), hh = atoi(dp + 23), mm = atoi(dp + 26), ss = atoi(dp + 29);
-                                int mo = parse_month(dp + 14);
-                                if (y >= 2026) {
-                                    ScePspDateTime pt;
-                                    memset(&pt, 0, sizeof(pt));
-                                    pt.year = y; pt.month = mo; pt.day = d;
-                                    int off_h = is_eu_dst(y, mo, d, hh) ? 2 : 1;
-                                    pt.hour = (hh + off_h) % 24; if (hh + off_h >= 24) pt.day++; pt.minute = mm; pt.second = ss;
-                                    { u64 tk = 0; sceRtcGetTick(&pt, &tk); }
-                                    printf("HTTP-Sync OK: %02d.%02d.%04d %02d:%02d:%02d\n", pt.day, pt.month, pt.year, pt.hour, pt.minute, pt.second);
-                                    synced = 1;
-                                }
-                            }
-                        }
-                    }
-                    sceNetInetClose(tsock);
-                }
-            }
-            if (!synced) printf("Zeit-Sync fehlgeschlagen (keine Serverantwort).\n");
-            sceNetApctlDisconnect();
-        } else {
-            printf("WLAN-Verbindung fehlgeschlagen (Status %d).\n", state);
-        }
-    }
-
-    sceNetApctlTerm();
-    sceNetResolverTerm();
-    sceNetInetTerm();
-    sceNetTerm();
-    sceUtilityUnloadNetModule(PSP_NET_MODULE_INET);
-    sceUtilityUnloadNetModule(PSP_NET_MODULE_COMMON);
-    printf("\nDruecke [O] fuer Zurueck...");
-}
-
-static void update_cfg_model_only(const char *new_model) {
-    char cfg_buf[1024];
-    int len = 0;
-    SceUID fd = sceIoOpen(KI_DIR "/llmpsp_config.cfg", PSP_O_RDONLY, 0777);
-    if (fd >= 0) {
-        len = sceIoRead(fd, cfg_buf, sizeof(cfg_buf) - 1);
-        sceIoClose(fd);
-    }
-    cfg_buf[len > 0 ? len : 0] = '\0';
-
-    SceUID out = sceIoOpen(KI_DIR "/llmpsp_config.cfg", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
-    if (out >= 0) {
-        int replaced = 0;
-        char *line = strtok(cfg_buf, "\r\n");
-        while (line) {
-            char out_line[128];
-            if (strncmp(line, "model", 5) == 0 && (line[5] == ' ' || line[5] == '=')) {
-                int n = snprintf(out_line, sizeof(out_line), "model = %s\r\n", new_model);
-                sceIoWrite(out, out_line, n);
-                replaced = 1;
-            } else {
-                int n = snprintf(out_line, sizeof(out_line), "%s\r\n", line);
-                sceIoWrite(out, out_line, n);
-            }
-            line = strtok(NULL, "\r\n");
-        }
-        if (!replaced) {
-            char out_line[128];
-            int n = snprintf(out_line, sizeof(out_line), "model = %s\r\n", new_model);
-            sceIoWrite(out, out_line, n);
-        }
-        sceIoClose(out);
-        sceIoSync("ms0:", 0);
-    }
-}
-
-static void switch_llm_model(void) {
-    pspDebugScreenClear();
-    printf("=== KI-MODELL UMSCHALTER (.fhq4) ===\n\n");
+static void scan_llm_models(void) {
+    g_model_cnt = 0;
     SceUID dfd = sceIoDopen(KI_DIR);
-    if (dfd < 0) {
-        printf("KI-Ordner nicht gefunden.\n\nDruecke [O] fuer Zurueck...");
-        return;
-    }
-
-    char models[8][64];
-    int count = 0;
-    SceIoDirent ent;
-    memset(&ent, 0, sizeof(ent));
-    while (sceIoDread(dfd, &ent) > 0 && count < 8) {
+    if (dfd < 0) return;
+    SceIoDirent ent; memset(&ent, 0, sizeof(ent));
+    while (sceIoDread(dfd, &ent) > 0 && g_model_cnt < 8) {
         size_t l = strlen(ent.d_name);
-        if (l > 5 && strcmp(ent.d_name + l - 5, ".fhq4") == 0) {
-            snprintf(models[count++], 64, "%s", ent.d_name);
-        }
+        if (l > 5 && strcmp(ent.d_name + l - 5, ".fhq4") == 0)
+            snprintf(g_models[g_model_cnt++], 64, "%.63s", ent.d_name);
     }
     sceIoDclose(dfd);
+}
 
-    if (count == 0) {
-        printf("Keine .fhq4 Modelle gefunden.\n\nDruecke [O] fuer Zurueck...");
-        return;
+static void save_llm_model(const char *nm) {
+    char cfg_buf[1024] = {0};
+    SceUID fd = sceIoOpen(KI_DIR "/ki_config.cfg", PSP_O_RDONLY, 0);
+    if (fd >= 0) { int r = sceIoRead(fd, cfg_buf, sizeof(cfg_buf) - 1); sceIoClose(fd); if (r > 0) cfg_buf[r] = 0; }
+    SceUID out = sceIoOpen(KI_DIR "/ki_config.cfg", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (out >= 0) {
+        int rep = 0; char *ln = strtok(cfg_buf, "\r\n");
+        while (ln) {
+            char ol[128];
+            if (strncmp(ln, "model", 5) == 0 && (ln[5] == ' ' || ln[5] == '=')) {
+                int n = snprintf(ol, sizeof(ol), "model = %s\r\n", nm); sceIoWrite(out, ol, n); rep = 1;
+            } else { int n = snprintf(ol, sizeof(ol), "%s\r\n", ln); sceIoWrite(out, ol, n); }
+            ln = strtok(NULL, "\r\n");
+        }
+        if (!rep) { char ol[128]; int n = snprintf(ol, sizeof(ol), "model = %s\r\n", nm); sceIoWrite(out, ol, n); }
+        sceIoClose(out); sceIoSync("ms0:", 0);
     }
+}
 
-    int idx = 0;
-    SceCtrlData pad;
-    u32 prev = 0;
-    while (!exit_request) {
-        pspDebugScreenSetXY(0, 2);
-        printf("Waehle aktives Sprachmodell ([Oben/Unten], [X]=Speichern, [O]=Abbruch):\n\n");
-        for (int i = 0; i < count; ++i) {
-            printf("  %s %s\n", (i == idx) ? "->" : "  ", models[i]);
-        }
-        sceCtrlReadBufferPositive(&pad, 1);
-        u32 pr = pad.Buttons & ~prev;
-        prev = pad.Buttons;
-        if (pr & PSP_CTRL_UP)     idx = (idx + count - 1) % count;
-        if (pr & PSP_CTRL_DOWN)   idx = (idx + 1) % count;
-        if (pr & PSP_CTRL_CIRCLE) return;
-        if (pr & PSP_CTRL_SELECT) { pspDebugScreenClear(); open_hardware_lab(); }
-            if (pr & PSP_CTRL_CROSS) {
-            update_cfg_model_only(models[idx]);
-            printf("\nGespeichert (alle uebrigen Einstellungen erhalten): %s\nDruecke [O] fuer Zurueck...", models[idx]);
-            return;
-        }
-        sceDisplayWaitVblankStart();
-    }
+static void run_cache_cleaner(void) {
+    int rem = 0;
+    const char *t[5] = { "ms0:/PSP_DEBUG_LOG.txt", "ms0:/PSP_CRASH_DUMP.txt", "ms0:/MUSIC/waveos_now.txt",
+                         "ms0:/PSP/GAME/CAT_01_KI-Assistent/last_reply.txt", "ms0:/seplugins/vsh.txt" };
+    for (int i = 0; i < 5; ++i) if (sceIoRemove(t[i]) >= 0) rem++;
+    sceIoSync("ms0:", 0);
+    snprintf(g_toast, sizeof(g_toast), "Cache-Cleaner: %d temporaere Dateien bereinigt!", rem);
 }
 
 int main(void) {
     setup_callbacks();
-    pspDebugScreenInit();
+    ui_init_2026();
     sceCtrlSetSamplingCycle(0);
     sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
 
-    int sel = 0, in_sub = 0;
-    const char *items[6] = {
-        "1. Komplett-Diagnose (RAM, Akku, ARK-5, KI, Browser)",
-        "2. 2026 Zeit-Sync (UDP NTP + HTTP-Date-Fallback)",
-        "3. KI-Sprachmodell wechseln (erhaelt Config)",
-        "4. Temporaere Caches & Logs bereinigen",
-        "5. ARK-5 Plugin-Manager (Loeschen & 3x-Dubletten-Fix)",
-        "6. Beenden (Zurueck ins XMB)"
-    };
+    load_all_ark_plugins();
+    scan_llm_models();
 
-    SceCtrlData pad;
-    u32 prev = 0;
+    int tab = 0; /* 0=Diagnose, 1=Plugins, 2=KI-Modell, 3=Cleaner, 4=HW-Labor, 5=Beenden */
+    int p_cur = 0;
+    const char *tabs[6] = { "System-Diagnose", "ARK-5 Plugins", "KI-Modell (.fhq4)", "Cache-Cleaner", "LCD & HW-Labor", "Beenden -> XMB" };
+
+    int free_kb = 0, cpu = 222, bus = 111, bat = 100, mv = 4000, tmp = 28;
+    long ms_free = 0, ms_tot = 1;
+    int st_tick = 0;
+    SceCtrlData pad; u32 prev = 0;
 
     while (!exit_request) {
-        sceCtrlReadBufferPositive(&pad, 1);
-        u32 pr = pad.Buttons & ~prev;
-        prev = pad.Buttons;
-
-        if (!in_sub) {
-            pspDebugScreenSetXY(0, 0);
-            printf("====================================================\n");
-            printf("     PSP-1001 2026 SUITE-MANAGER (32 MB EDITION)    \n");
-            printf("====================================================\n\n");
-            for (int i = 0; i < 6; ++i) {
-                printf("  %s %s\n\n", (i == sel) ? ">>" : "  ", items[i]);
-            }
-            printf("----------------------------------------------------\n");
-            printf("  [Oben/Unten] Waehlen | [X] Start | [SELECT] Hardware-Labor\n");
-
-            if (pr & PSP_CTRL_UP)   sel = (sel + 5) % 6;
-            if (pr & PSP_CTRL_DOWN) sel = (sel + 1) % 6;
-            if (pr & PSP_CTRL_CROSS) {
-                if (sel == 0) { in_sub = 1; run_suite_check(); }
-                else if (sel == 1) { in_sub = 1; sync_ntp_time(); }
-                else if (sel == 2) { in_sub = 1; switch_llm_model(); }
-                else if (sel == 3) { in_sub = 1; clean_temp_caches(); }
-                else if (sel == 4) { open_plugin_manager(); }
-                else if (sel == 5) { break; }
-            }
-        } else {
-            if (pr & PSP_CTRL_CIRCLE) {
-                in_sub = 0;
-                pspDebugScreenClear();
+        if (st_tick == 0) {
+            free_kb = (int)(sceKernelTotalFreeMemSize() / 1024);
+            cpu = scePowerGetCpuClockFrequency(); bus = scePowerGetBusClockFrequency();
+            bat = scePowerGetBatteryLifePercent(); if (bat < 0) bat = 100;
+            mv  = scePowerGetBatteryVolt(); tmp = scePowerGetBatteryTemp();
+            unsigned int bms[5] = {0}; void *pms = bms;
+            if (sceIoDevctl("ms0:", 0x02425818, &pms, sizeof(pms), NULL, 0) >= 0 && bms[3] > 0) {
+                ms_free = (long)(((uint64_t)bms[1] * bms[3] * bms[4]) / (1024ULL * 1024ULL));
+                ms_tot  = (long)(((uint64_t)bms[0] * bms[3] * bms[4]) / (1024ULL * 1024ULL));
+                if (ms_tot <= 0) ms_tot = 1;
             }
         }
-        sceDisplayWaitVblankStart();
+        st_tick = (st_tick + 1) % 30;
+
+        sceCtrlReadBufferPositive(&pad, 1);
+        u32 pr = pad.Buttons & ~prev; prev = pad.Buttons;
+
+        if (pr & PSP_CTRL_LTRIGGER) tab = (tab + 5) % 6;
+        if (pr & PSP_CTRL_RTRIGGER) tab = (tab + 1) % 6;
+
+        if (tab != 1 && tab != 2) {
+            if (pr & PSP_CTRL_UP)   tab = (tab + 5) % 6;
+            if (pr & PSP_CTRL_DOWN) tab = (tab + 1) % 6;
+        }
+
+        if (tab == 1 && g_plug_cnt > 0) {
+            if (pr & PSP_CTRL_UP)   p_cur = (p_cur + g_plug_cnt - 1) % g_plug_cnt;
+            if (pr & PSP_CTRL_DOWN) p_cur = (p_cur + 1) % g_plug_cnt;
+            if (pr & PSP_CTRL_CROSS) { g_plugs[p_cur].enabled ^= 1; save_clean_ark_plugins(); snprintf(g_toast, 64, "Plugin umgeschaltet & gespeichert!"); }
+            if (pr & PSP_CTRL_SQUARE) {
+                for (int k = p_cur; k + 1 < g_plug_cnt; ++k) g_plugs[k] = g_plugs[k + 1];
+                g_plug_cnt--; if (p_cur >= g_plug_cnt && p_cur > 0) p_cur--;
+                save_clean_ark_plugins(); snprintf(g_toast, 64, "Plugin-Eintrag geloescht & synchronisiert!");
+            }
+            if (pr & PSP_CTRL_TRIANGLE) {
+                int r = deduplicate_plugins(); if (p_cur >= g_plug_cnt && p_cur > 0) p_cur--;
+                save_clean_ark_plugins(); snprintf(g_toast, 64, "Dubletten-Cleaner: %d Duplikate entfernt!", r);
+            }
+        } else if (tab == 2 && g_model_cnt > 0) {
+            if (pr & PSP_CTRL_UP)   g_model_idx = (g_model_idx + g_model_cnt - 1) % g_model_cnt;
+            if (pr & PSP_CTRL_DOWN) g_model_idx = (g_model_idx + 1) % g_model_cnt;
+            if (pr & PSP_CTRL_CROSS) { save_llm_model(g_models[g_model_idx]); snprintf(g_toast, 64, "KI-Modell aktiv: %.38s", g_models[g_model_idx]); }
+        } else if (pr & PSP_CTRL_CROSS) {
+            if (tab == 3) run_cache_cleaner();
+            else if (tab == 4) { pspDebugScreenInit(); open_hardware_lab(); ui_init_2026(); }
+            else if (tab == 5) break;
+        }
+
+        /* === 2026 MATERIAL-3 GLASS RENDERING (DOUBLE-BUFFERED, 0% FLACKERN) === */
+        ui_fill(0, 0, 480, 272, 0xFF140F0Cu); /* Deep Obsidian-Warm Background */
+
+        /* Top-Header */
+        ui_card(8, 6, 464, 26, 0xFF221A16u, 0xFF4A382Eu);
+        ui_txt(16, 15, "PSP-1001 SUITE-MANAGER 2026 (v3.0)", 0xFFF8B48Au);
+        char top_r[48];
+        snprintf(top_r, sizeof(top_r), "%d/%d MHz | %d%% (%dmV)", cpu, bus, bat, mv);
+        ui_txt(306, 15, top_r, 0xFF98E6B0u);
+
+        /* Linke Sidebar (Navigation) */
+        ui_card(8, 38, 144, 206, 0xFF1D1613u, 0xFF3E2F27u);
+        ui_txt(16, 46, "NAVIGATION [L/R]", 0xFFA89890u);
+        for (int i = 0; i < 6; ++i) {
+            int iy = 62 + i * 28;
+            if (i == tab) {
+                ui_card(13, iy - 4, 134, 22, 0xFF3D2A20u, 0xFFF8B48Au);
+                ui_fill(13, iy - 4, 3, 22, 0xFFF8B48Au);
+            }
+            ui_txt(22, iy + 3, tabs[i], (i == tab) ? 0xFFFFFFFFu : 0xFFC8B8B0u);
+        }
+
+        /* Rechtes Haupt-Panel */
+        ui_card(158, 38, 314, 206, 0xFF1D1613u, 0xFF3E2F27u);
+
+        if (tab == 0) {
+            ui_txt(168, 47, "SYSTEM-TELEMETRIE & MODULE", 0xFFF8B48Au);
+            char b1[56], b2[56], b3[56];
+            snprintf(b1, sizeof(b1), "Freier User-RAM : %d KB / 24576 KB", free_kb);
+            ui_txt(168, 64, b1, 0xFFE8E0DCu);
+            ui_bar(168, 75, 292, 9, (free_kb * 100) / 24576, 0xFF66E094u);
+
+            snprintf(b2, sizeof(b2), "Akku-Energie    : %d%% (%d mV | %d C)", bat, mv, tmp);
+            ui_txt(168, 91, b2, 0xFFE8E0DCu);
+            ui_bar(168, 102, 292, 9, bat, (bat > 30) ? 0xFF66B2FFu : 0xFFFF6B6Bu);
+
+            snprintf(b3, sizeof(b3), "Memory Stick    : %ld MB frei / %ld MB", ms_free, ms_tot);
+            ui_txt(168, 118, b3, 0xFFE8E0DCu);
+            ui_bar(168, 129, 292, 9, (int)((ms_free * 100) / ms_tot), 0xFFF8B48Au);
+
+            const char *mods[5][2] = {
+                {"ARK-5 Core", "ms0:/PSP/SAVEDATA/ARK_01234/FLASH0.ARK"},
+                {"Display-Boost", "ms0:/seplugins/color_led_pulse.prx"},
+                {"Live-Debugger", "ms0:/seplugins/psp_live_debugger.prx"},
+                {"Earth Android", "ms0:/PSP/GAME/CAT_06_EarthAndroidM3/EBOOT.PBP"},
+                {"KI-Assistent", "ms0:/PSP/GAME/CAT_01_KI-Assistent/EBOOT.PBP"}
+            };
+            for (int m = 0; m < 5; ++m) {
+                int my = 148 + m * 17;
+                int ok = file_exists(mods[m][1]);
+                ui_card(168, my - 2, 292, 14, 0xFF261E1Au, 0xFF382C26u);
+                ui_txt(174, my + 1, mods[m][0], 0xFFE2D8D4u);
+                ui_txt(412, my + 1, ok ? "[ OK ]" : "[FEHLT]", ok ? 0xFF66E094u : 0xFFFF6B6Bu);
+            }
+        } else if (tab == 1) {
+            ui_txt(168, 47, "ARK-5 PLUGIN-MANAGER (MS0:/SEPLUGINS)", 0xFFF8B48Au);
+            ui_txt(168, 60, "[X] An/Aus  [Vi-Eck] Loeschen  [Tri] 3x-Fix", 0xFFA89890u);
+            for (int i = 0; i < g_plug_cnt && i < 8; ++i) {
+                int py = 76 + i * 20;
+                if (i == p_cur) ui_card(166, py - 2, 296, 17, 0xFF382820u, 0xFFF8B48Au);
+                else            ui_card(166, py - 2, 296, 17, 0xFF251D19u, 0xFF362A24u);
+                const char *fn = strrchr(g_plugs[i].path, '/'); fn = fn ? (fn + 1) : g_plugs[i].path;
+                ui_txt(172, py + 3, g_plugs[i].enabled ? "[AN ]" : "[AUS]", g_plugs[i].enabled ? 0xFF66E094u : 0xFFFF7A7Au);
+                ui_txt(210, py + 3, fn, 0xFFFFFFFFu);
+                char kb_s[16]; snprintf(kb_s, sizeof(kb_s), "%dKB", g_plugs[i].size_kb);
+                ui_txt(424, py + 3, kb_s, 0xFFB8A8A0u);
+            }
+        } else if (tab == 2) {
+            ui_txt(168, 47, "OFFLINE-KI SPRACHMODELL (.FHQ4)", 0xFFF8B48Au);
+            ui_txt(168, 62, "Waehle Modell ([Oben/Unten], [X]=Aktivieren):", 0xFFA89890u);
+            if (g_model_cnt == 0) ui_txt(168, 90, "Keine .fhq4 Dateien in KI-Ordner gefunden.", 0xFFFF8888u);
+            for (int i = 0; i < g_model_cnt; ++i) {
+                int my = 82 + i * 22;
+                ui_card(168, my - 2, 292, 18, (i == g_model_idx) ? 0xFF382820u : 0xFF251D19u, (i == g_model_idx) ? 0xFFF8B48Au : 0xFF362A24u);
+                ui_txt(176, my + 3, g_models[i], 0xFFFFFFFFu);
+            }
+        } else if (tab == 3) {
+            ui_txt(168, 47, "SPEICHER- & CACHE-BEREINIGUNG", 0xFFF8B48Au);
+            ui_txt(168, 72, "Entfernt temporaere Debug-Logs, Crash-Dumps", 0xFFE0D6D2u);
+            ui_txt(168, 86, "und doppelte Legacy-Plugin-Dateien.", 0xFFE0D6D2u);
+            ui_card(168, 112, 220, 24, 0xFF3D2A20u, 0xFFF8B48Au);
+            ui_txt(180, 120, "[X] Jetzt Caches & Logs bereinigen", 0xFFFFFFFFu);
+        } else if (tab == 4) {
+            ui_txt(168, 47, "DISPLAY-KALIBRATOR & HARDWARE-LABOR", 0xFFF8B48Au);
+            ui_txt(168, 72, "Oeffnet den RGB-Gamma- & Anti-Ghosting-", 0xFFE0D6D2u);
+            ui_txt(168, 86, "Kalibrator sowie den Syscon-Akku-Test.", 0xFFE0D6D2u);
+            ui_card(168, 112, 230, 24, 0xFF3D2A20u, 0xFFF8B48Au);
+            ui_txt(180, 120, "[X] Hardware- & Display-Labor starten", 0xFFFFFFFFu);
+        } else {
+            ui_txt(168, 47, "SUITE-MANAGER BEENDEN", 0xFFF8B48Au);
+            ui_txt(168, 76, "Druecke [X] um zum XMB zurueckzukehren.", 0xFFE0D6D2u);
+        }
+
+        /* Footer-Statusleiste */
+        ui_card(8, 248, 464, 18, 0xFF221A16u, 0xFF4A382Eu);
+        ui_txt(16, 253, g_toast, 0xFFF8B48Au);
+
+        ui_present_2026();
     }
 
     sceKernelExitGame();
