@@ -1,3 +1,4 @@
+#include "psp_imggen.h"
 #include <pspdisplay.h>
 #include <psputility.h>
 #include "gboard_ui.h"

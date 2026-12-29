@@ -125,34 +125,24 @@ static void render_scene_to_buf(unsigned int *fb, int theme) {
 }
 
 static void blit_canvas_studio(const unsigned int *fb, int cx, int cy, unsigned int brush_col, int brush_sz) {
-    unsigned int *vram = (unsigned int *)0x44000000u;
-    int ox = (480 - IMG_W) / 2;
-    int oy = 46;
+    int ox = 60, oy = 32; /* 360x204 grosse 1.5x-Skalierung (240x136 -> 360x204) via GE! */
+    psp_ge_fill_rect(54, 12, 372, 248, 0xFF38BDF8u);
+    psp_ge_fill_rect(55, 13, 370, 246, 0xFF131C31u);
+    psp_ge_fill_rect(55, 13, 370, 16,  0xFF0B1324u);
+    psp_ge_fill_rect(392, 16, 26, 10, brush_col);
 
-    for (int y = 22; y < 252; ++y) {
-        for (int x = 96; x < 384; ++x) {
-            unsigned int c = 0xFF131C31u;
-            if (y == 22 || y == 251 || x == 96 || x == 383) c = 0xFF38BDF8u;
-            else if (y < 40) c = 0xFF0B1324u;
-            vram[y * 512 + x] = c;
+    for (int y = 0; y < IMG_H; y += 2) {
+        int dy = oy + (y * 3) / 2;
+        for (int x = 0; x < IMG_W; x += 2) {
+            int dx = ox + (x * 3) / 2;
+            psp_ge_fill_rect(dx, dy, 3, 3, fb[y * IMG_W + x]);
         }
     }
 
-    for (int y = 0; y < IMG_H; ++y) {
-        memcpy(&vram[(oy + y) * 512 + ox], &fb[y * IMG_W], IMG_W * sizeof(unsigned int));
-    }
-
-    for (int y = 26; y < 36; ++y)
-        for (int x = 354; x < 376; ++x)
-            vram[y * 512 + x] = brush_col;
-
-    int sx = ox + cx, sy = oy + cy;
-    int r = brush_sz + 2;
-    for (int d = -r; d <= r; ++d) {
-        if (sx + d >= ox && sx + d < ox + IMG_W) vram[sy * 512 + sx + d] = 0xFFFFFFFFu;
-        if (sy + d >= oy && sy + d < oy + IMG_H) vram[(sy + d) * 512 + sx] = 0xFFFFFFFFu;
-    }
-    sceKernelDcacheWritebackInvalidateAll();
+    int sx = ox + (cx * 3) / 2, sy = oy + (cy * 3) / 2;
+    int r = brush_sz + 3;
+    psp_ge_fill_rect(sx - r, sy, r * 2 + 1, 1, 0xFFFFFFFFu);
+    psp_ge_fill_rect(sx, sy - r, 1, r * 2 + 1, 0xFFFFFFFFu);
 }
 
 void psp_imggen_open_canvas(int initial_theme, char *reply_out, size_t max_len) {
@@ -210,11 +200,11 @@ void psp_imggen_open_canvas(int initial_theme, char *reply_out, size_t max_len) 
         }
 
         blit_canvas_studio(fb, cx, cy, palette[pal_idx], brush_sz);
-        pspDebugScreenSetXY(13, 3);
+        pspDebugScreenSetXY(8, 2);
         pspDebugScreenPrintf("2026 CANVAS STUDIO  [Pinsel:%dpx]", brush_sz);
-        pspDebugScreenSetXY(13, 24);
+        pspDebugScreenSetXY(8, 30);
         pspDebugScreenPrintf("[X]Malen [Vi]Farbe [Dr]Gr [L/R]Motiv");
-        pspDebugScreenSetXY(13, 25);
+        pspDebugScreenSetXY(8, 31);
         pspDebugScreenPrintf("[START]BMP Speichern   [O]Zurueck");
 
         if (pr & PSP_CTRL_START) {
