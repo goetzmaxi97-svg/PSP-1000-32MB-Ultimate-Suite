@@ -244,6 +244,30 @@ static void draw_pill(void *vram, int bw, int pfmt, int x, int y, int w, int h, 
     draw_str(vram, bw, pfmt, tx, y + (h - 7) / 2, txt, tcol);
 }
 
+static SceUID g_vsh_paused[64];
+static int g_vsh_paused_cnt = 0;
+
+static void vsh_menu_pause_xmb(int pause) {
+    if (pause && g_vsh_paused_cnt == 0) {
+        SceUID my_id = sceKernelGetThreadId();
+        SceUID ids[64]; int cnt = 0;
+        if (sceKernelGetThreadmanIdList(SCE_KERNEL_TMID_Thread, ids, 64, &cnt) >= 0) {
+            for (int i = 0; i < cnt && g_vsh_paused_cnt < 64; ++i) {
+                if (ids[i] == my_id) continue;
+                SceKernelThreadInfo info; memset(&info, 0, sizeof(info)); info.size = sizeof(info);
+                if (sceKernelReferThreadStatus(ids[i], &info) >= 0) {
+                    if (strstr(info.name, "vsh") || strstr(info.name, "Vsh") || strstr(info.name, "Paf") || strstr(info.name, "paf")) {
+                        if (sceKernelSuspendThread(ids[i]) >= 0) g_vsh_paused[g_vsh_paused_cnt++] = ids[i];
+                    }
+                }
+            }
+        }
+    } else if (!pause && g_vsh_paused_cnt > 0) {
+        for (int i = 0; i < g_vsh_paused_cnt; ++i) sceKernelResumeThread(g_vsh_paused[i]);
+        g_vsh_paused_cnt = 0;
+    }
+}
+
 static int vshmenu_thread(SceSize args, void *argp) {
     (void)args; (void)argp; (void)g_launch_idx;
     sctrlSEGetConfig(&g_se); load_ark_clocks(); load_ark_extra_settings();
@@ -255,6 +279,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
 
     sceKernelDelayThread(150000);
     g_btn_on = 0;
+    vsh_menu_pause_xmb(1);
 
     while (g_running) {
         if (stat_tick == 0) {
@@ -376,8 +401,8 @@ static int vshmenu_thread(SceSize args, void *argp) {
             } else if (g_sel == 8 && (pr & PSP_CTRL_RIGHT)) { pwr_act = (pwr_act + 1) % 4; }
             else if (g_sel == 8 && (pr & PSP_CTRL_CROSS)) {
                 save_ark_all_settings();
-                if (pwr_act == 0) sctrlKernelExitVSH(NULL);
-                else if (pwr_act == 1) { vctrlVSHSetRecovery(); sctrlKernelExitVSH(NULL); }
+                if (pwr_act == 0) { vsh_menu_pause_xmb(0); sctrlKernelExitVSH(NULL); }
+                else if (pwr_act == 1) { vsh_menu_pause_xmb(0); vctrlVSHSetRecovery(); sctrlKernelExitVSH(NULL); }
                 else if (pwr_act == 2) { scePowerRequestSuspend(); g_running = 0; }
                 else if (pwr_act == 3) { scePowerRequestStandby(); g_running = 0; }
             }
@@ -386,6 +411,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
 
     if (g_usb_on) { sceUsbDeactivate(0x1c8); sceUsbStop(PSP_USBSTOR_DRIVERNAME, 0, 0); sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0); }
     save_ark_all_settings();
+    vsh_menu_pause_xmb(0);
     vctrlVSHExitVSHMenu(&g_se, NULL, 0);
     sceKernelExitDeleteThread(0);
     return 0;

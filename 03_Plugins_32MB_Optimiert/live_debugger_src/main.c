@@ -106,32 +106,28 @@ static void draw_str5x7(uint32_t addr, int bw, int pfmt, int x0, int y0, const c
     }
 }
 
-static void draw_round_box_dbg(uint32_t addr, int bw, int pfmt, int x, int y, int w, int h, uint32_t c32, uint16_t c16) {
-    if (w < 4 || h < 4) { fill_box(addr, bw, pfmt, x, y, w, h, c32, c16); return; }
-    fill_box(addr, bw, pfmt, x + 2, y, w - 4, 1, c32, c16);
-    fill_box(addr, bw, pfmt, x + 1, y + 1, w - 2, 1, c32, c16);
-    fill_box(addr, bw, pfmt, x, y + 2, w, h - 4, c32, c16);
-    fill_box(addr, bw, pfmt, x + 1, y + h - 2, w - 2, 1, c32, c16);
-    fill_box(addr, bw, pfmt, x + 2, y + h - 1, w - 4, 1, c32, c16);
-}
+static SceUID g_paused_th[64];
+static int g_paused_cnt = 0;
 
-static void draw_round_card_dbg(uint32_t addr, int bw, int pfmt, int x, int y, int w, int h, uint32_t fill32, uint16_t fill16, uint32_t bord32, uint16_t bord16) {
-    draw_round_box_dbg(addr, bw, pfmt, x, y, w, h, bord32, bord16);
-    draw_round_box_dbg(addr, bw, pfmt, x + 1, y + 1, w - 2, h - 2, fill32, fill16);
-}
-
-static void draw_round_box_dbg(uint32_t addr, int bw, int pfmt, int x, int y, int w, int h, uint32_t c32, uint16_t c16) {
-    if (w < 4 || h < 4) { fill_box(addr, bw, pfmt, x, y, w, h, c32, c16); return; }
-    fill_box(addr, bw, pfmt, x + 2, y, w - 4, 1, c32, c16);
-    fill_box(addr, bw, pfmt, x + 1, y + 1, w - 2, 1, c32, c16);
-    fill_box(addr, bw, pfmt, x, y + 2, w, h - 4, c32, c16);
-    fill_box(addr, bw, pfmt, x + 1, y + h - 2, w - 2, 1, c32, c16);
-    fill_box(addr, bw, pfmt, x + 2, y + h - 1, w - 4, 1, c32, c16);
-}
-
-static void draw_round_card_dbg(uint32_t addr, int bw, int pfmt, int x, int y, int w, int h, uint32_t fill32, uint16_t fill16, uint32_t bord32, uint16_t bord16) {
-    draw_round_box_dbg(addr, bw, pfmt, x, y, w, h, bord32, bord16);
-    draw_round_box_dbg(addr, bw, pfmt, x + 1, y + 1, w - 2, h - 2, fill32, fill16);
+static void usb_pause_vsh(int pause) {
+    if (pause && g_paused_cnt == 0) {
+        SceUID my_id = sceKernelGetThreadId();
+        SceUID ids[64]; int cnt = 0;
+        if (sceKernelGetThreadmanIdList(SCE_KERNEL_TMID_Thread, ids, 64, &cnt) >= 0) {
+            for (int i = 0; i < cnt && g_paused_cnt < 64; ++i) {
+                if (ids[i] == my_id) continue;
+                SceKernelThreadInfo info; memset(&info, 0, sizeof(info)); info.size = sizeof(info);
+                if (sceKernelReferThreadStatus(ids[i], &info) >= 0) {
+                    if (strstr(info.name, "vsh") || strstr(info.name, "Vsh") || strstr(info.name, "Paf") || strstr(info.name, "paf")) {
+                        if (sceKernelSuspendThread(ids[i]) >= 0) g_paused_th[g_paused_cnt++] = ids[i];
+                    }
+                }
+            }
+        }
+    } else if (!pause && g_paused_cnt > 0) {
+        for (int i = 0; i < g_paused_cnt; ++i) sceKernelResumeThread(g_paused_th[i]);
+        g_paused_cnt = 0;
+    }
 }
 
 static void draw_windows_usb_dialog(int pct, int kbps, unsigned int moved_kb, int eta_sec, const char *fname, int active_xfer) {
@@ -239,6 +235,7 @@ static int debugger_thread(SceSize args, void *argp) {
         /* Windows-USB-Kopierfenster im PSP USB-Modus anzeigen */
         int usb_st = sceUsbGetState();
         if (usb_st & PSP_USB_ACTIVATED) {
+            usb_pause_vsh(1);
             static uint64_t last_usb_tick = 0;
             static uint32_t last_free_clusters = 0;
             static int cur_kbps = 0, usb_pct = 0, active_cnt = 0;
@@ -271,6 +268,8 @@ static int debugger_thread(SceSize args, void *argp) {
             draw_windows_usb_dialog(usb_pct, cur_kbps, total_moved_kb, eta,
                                     (active_cnt > 0) ? "MS0:/PSP/GAME/EBOOT.PBP" : "MS0: MEMORY STICK",
                                     active_cnt > 0);
+        } else {
+            usb_pause_vsh(0);
         }
 
         if (++tick_div >= 300) { tick_div = 0; append_debug_log("HEARTBEAT"); }
