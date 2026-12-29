@@ -1,10 +1,11 @@
 #include <pspkernel.h>
 #include <pspiofilemgr.h>
 #include <pspusb.h>
+#include <psppower.h>
 #include <systemctrl.h>
 #include <string.h>
 
-PSP_MODULE_INFO("PSP_MS_Turbo_2026", 0x1000, 2, 0);
+PSP_MODULE_INFO("PSP_MS_Turbo_2026", 0x1000, 2, 5);
 PSP_MAIN_THREAD_ATTR(0);
 
 #define SLOT_SIZE (16 * 1024)
@@ -80,6 +81,9 @@ static int hooked_sceIoRead(SceUID fd, void *data, SceSize size) {
         return (int)size;
     }
 
+    if (scePowerGetBusClockFrequency() < 166) {
+        scePowerSetBusClockFrequency(166);
+    }
     int r = orig_sceIoRead(fd, g_buf[idx], SLOT_SIZE);
     if (r > 0) {
         s->start = cur;
