@@ -5,7 +5,7 @@
 #include <systemctrl.h>
 #include <string.h>
 
-PSP_MODULE_INFO("PSP_MS_Turbo_2026", 0x1000, 2, 5);
+PSP_MODULE_INFO("PSP_MS_Turbo_2026", 0x1000, 3, 0);
 PSP_MAIN_THREAD_ATTR(0);
 
 #define SLOT_SIZE (16 * 1024)
@@ -14,6 +14,7 @@ PSP_MAIN_THREAD_ATTR(0);
 typedef struct {
     SceUID fd;
     SceOff start;
+    SceOff vpos;
     int valid;
     int writable;
     unsigned int age;
@@ -38,11 +39,10 @@ static int find_slot(SceUID fd) {
 
 static int alloc_slot(SceUID fd, int writable) {
     int idx = find_slot(fd);
-    if (idx < 0) {
-        idx = (g_slots[0].age <= g_slots[1].age) ? 0 : 1;
-    }
+    if (idx < 0) idx = (g_slots[0].age <= g_slots[1].age) ? 0 : 1;
     g_slots[idx].fd = fd;
     g_slots[idx].start = 0;
+    g_slots[idx].vpos = 0;
     g_slots[idx].valid = 0;
     g_slots[idx].writable = writable;
     g_slots[idx].age = ++g_tick;
@@ -59,38 +59,62 @@ static SceUID hooked_sceIoOpen(const char *file, int flags, SceMode mode) {
     return fd;
 }
 
+static SceOff hooked_sceIoLseek(SceUID fd, SceOff offset, int whence) {
+    if (!orig_sceIoLseek) return -1;
+    if ((sceUsbGetState() & PSP_USB_ACTIVATED) || g_lock) return orig_sceIoLseek(fd, offset, whence);
+    g_lock = 1;
+    int idx = find_slot(fd);
+    if (idx >= 0 && !g_slots[idx].writable && g_slots[idx].valid > 0 && whence == PSP_SEEK_SET) {
+        CacheSlot *s = &g_slots[idx];
+        if (offset >= s->start && offset <= (s->start + s->valid)) {
+            s->vpos = offset;
+            s->age = ++g_tick;
+            g_lock = 0;
+            return offset; /* Zero-Hardware-Seek innerhalb des 16KB-Puffers */
+        }
+    }
+    SceOff res = orig_sceIoLseek(fd, offset, whence);
+    if (idx >= 0 && res >= 0) g_slots[idx].vpos = res;
+    g_lock = 0;
+    return res;
+}
+
 static int hooked_sceIoRead(SceUID fd, void *data, SceSize size) {
     if (!orig_sceIoRead) return -1;
     if (!data || size == 0 || size >= (SLOT_SIZE / 2) || (sceUsbGetState() & PSP_USB_ACTIVATED) || g_lock) {
-        return orig_sceIoRead(fd, data, size);
+        g_lock = 1;
+        int idx = find_slot(fd);
+        if (idx >= 0 && orig_sceIoLseek && !g_slots[idx].writable) orig_sceIoLseek(fd, g_slots[idx].vpos, PSP_SEEK_SET);
+        g_lock = 0;
+        int r_direct = orig_sceIoRead(fd, data, size);
+        if (!g_lock && idx >= 0 && r_direct > 0) { g_lock = 1; g_slots[idx].vpos += r_direct; g_slots[idx].valid = 0; g_lock = 0; }
+        return r_direct;
     }
     g_lock = 1;
     int idx = find_slot(fd);
     if (idx < 0 || g_slots[idx].writable) { g_lock = 0; return orig_sceIoRead(fd, data, size); }
 
-    SceOff cur = orig_sceIoLseek ? orig_sceIoLseek(fd, 0, PSP_SEEK_CUR) : -1;
-    if (cur < 0) { g_lock = 0; return orig_sceIoRead(fd, data, size); }
-
     CacheSlot *s = &g_slots[idx];
+    SceOff cur = s->vpos;
     s->age = ++g_tick;
+
     if (s->valid > 0 && cur >= s->start && (cur + (SceOff)size) <= (s->start + s->valid)) {
         int off = (int)(cur - s->start);
         memcpy(data, g_buf[idx] + off, size);
-        if (orig_sceIoLseek) orig_sceIoLseek(fd, cur + (SceOff)size, PSP_SEEK_SET);
+        s->vpos = cur + (SceOff)size;
         g_lock = 0;
         return (int)size;
     }
 
-    if (scePowerGetBusClockFrequency() < 166) {
-        scePowerSetBusClockFrequency(166);
-    }
+    if (orig_sceIoLseek) orig_sceIoLseek(fd, cur, PSP_SEEK_SET);
+    if (scePowerGetBusClockFrequency() < 166) scePowerSetBusClockFrequency(166);
     int r = orig_sceIoRead(fd, g_buf[idx], SLOT_SIZE);
     if (r > 0) {
         s->start = cur;
         s->valid = r;
         int copy_n = ((int)size <= r) ? (int)size : r;
         memcpy(data, g_buf[idx], (size_t)copy_n);
-        if (orig_sceIoLseek) orig_sceIoLseek(fd, cur + (SceOff)copy_n, PSP_SEEK_SET);
+        s->vpos = cur + (SceOff)copy_n;
         g_lock = 0;
         return copy_n;
     }
@@ -123,16 +147,25 @@ static int hooked_sceIoClose(SceUID fd) {
         g_lock = 0;
     }
     int res = orig_sceIoClose ? orig_sceIoClose(fd) : 0;
-    if (need_sync && !(sceUsbGetState() & PSP_USB_ACTIVATED)) {
-        sceIoSync("ms0:", 0);
-    }
+    if (need_sync && !(sceUsbGetState() & PSP_USB_ACTIVATED)) sceIoSync("ms0:", 0);
     return res;
+}
+
+static int pwr_cb(int unknown, int powerInfo, void *common) {
+    (void)unknown; (void)common;
+    if (powerInfo & PSP_POWER_CB_RESUME_COMPLETE) {
+        for (int i = 0; i < NUM_SLOTS; ++i) g_slots[i].valid = 0;
+    }
+    return 0;
 }
 
 static int ms_turbo_init(SceSize args, void *argp) {
     (void)args; (void)argp;
     for (int i = 0; i < NUM_SLOTS; ++i) g_slots[i].fd = -1;
     sceKernelDelayThread(1200000);
+    int cbid = sceKernelCreateCallback("ms_turbo_pwr", pwr_cb, NULL);
+    if (cbid >= 0) scePowerRegisterCallback(-1, cbid);
+
     u32 f_open  = sctrlHENFindFunction("sceIOFileManager", "IoFileMgrForUser", 0x109F50BC);
     u32 f_read  = sctrlHENFindFunction("sceIOFileManager", "IoFileMgrForUser", 0x6A638D83);
     u32 f_write = sctrlHENFindFunction("sceIOFileManager", "IoFileMgrForUser", 0x42EC03AC);
@@ -148,6 +181,7 @@ static int ms_turbo_init(SceSize args, void *argp) {
         sctrlHENPatchSyscall((void *)f_open,  hooked_sceIoOpen);
         sctrlHENPatchSyscall((void *)f_read,  hooked_sceIoRead);
         sctrlHENPatchSyscall((void *)f_write, hooked_sceIoWrite);
+        sctrlHENPatchSyscall((void *)f_lseek, hooked_sceIoLseek);
         sctrlHENPatchSyscall((void *)f_close, hooked_sceIoClose);
     }
     return 0;
