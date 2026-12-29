@@ -130,14 +130,14 @@ static void draw_fire_demon(float slash) {
     draw_spike(0.0f, 0.74f, 0.02f,-0.45f, 0.25f,-0.18f, 0.05f, 0.16f, obs, lava);
 
     /* Linker Arm hoch + Katana schraeg nach unten; Rechter Arm vor + Katana waagerecht (image_3-abUE) */
-    draw_poly(-0.32f,  0.22f, 0.06f,  0.15f + slash, 0,  0.65f, 0.04f, 0.04f, 0.055f, 0.055f, 0.22f, rock, lava);
+    draw_poly(-0.22f,  0.20f, 0.06f,  0.15f + slash, 0,  0.65f, 0.04f, 0.04f, 0.055f, 0.055f, 0.22f, rock, lava);
     sceGuDisable(GU_TEXTURE_2D);
-    draw_katana(-0.48f, 0.10f, 0.12f, 0.10f + slash, 0.15f, 2.85f, 0.86f, 0.12f, 0xFF181822u, lava, core);
+    draw_katana(-0.34f, 0.06f, 0.12f, 0.10f + slash, 0.15f, 2.85f, 0.86f, 0.12f, 0xFF181822u, lava, core);
     assets_bind_lava_veins();
 
-    draw_poly( 0.28f,  0.10f, 0.18f, -0.55f - slash, 0.25f, -0.35f, 0.04f, 0.04f, 0.055f, 0.055f, 0.22f, rock, lava);
+    draw_poly( 0.20f,  0.14f, 0.14f, -0.55f - slash, 0.25f, -0.35f, 0.04f, 0.04f, 0.055f, 0.055f, 0.22f, rock, lava);
     sceGuDisable(GU_TEXTURE_2D);
-    draw_katana( 0.36f, -0.06f, 0.34f, 0.05f, 0.20f, -1.48f - slash * 0.4f, 0.92f, 0.11f, 0xFF181822u, lava, core);
+    draw_katana( 0.28f, 0.02f, 0.28f, 0.05f, 0.20f, -1.48f - slash * 0.4f, 0.92f, 0.11f, 0xFF181822u, lava, core);
     assets_bind_lava_veins();
 }
 /* 6-armige Magma-Drohne mit 4 leuchtenden Schubduesen (wie rechts im Hintergrund von image_3-abUE) */
@@ -300,10 +300,10 @@ static void draw_cave_hall(int bridge_mode) {
     FsLitVtx *v = (FsLitVtx *)sceGuGetMemory(18 * sizeof(FsLitVtx));
     if (v) {
         unsigned int fc = bridge_mode ? 0xFF1855DDu : 0xFF28242Cu;
-        v[0]=(FsLitVtx){0,0,0xFF224499u,0,0,1,-6.5f,3.2f,-11.0f}; v[1]=(FsLitVtx){0,0,0xFF2266CCu,0,0,1,-6.5f,-1.8f,-11.0f}; v[2]=(FsLitVtx){0,0,0xFF886644u,0,0,1,0.0f,-1.8f,-11.0f};
-        v[3]=(FsLitVtx){0,0,0xFF224499u,0,0,1,-6.5f,3.2f,-11.0f}; v[4]=(FsLitVtx){0,0,0xFF886644u,0,0,1,0.0f,-1.8f,-11.0f}; v[5]=(FsLitVtx){0,0,0xFF553322u,0,0,1,0.0f,3.2f,-11.0f};
-        v[6]=(FsLitVtx){0,0,0xFF553322u,0,0,1,0.0f,3.2f,-11.0f}; v[7]=(FsLitVtx){0,0,0xFF886644u,0,0,1,0.0f,-1.8f,-11.0f}; v[8]=(FsLitVtx){0,0,0xFFAA8866u,0,0,1,6.5f,-1.8f,-11.0f};
-        v[9]=(FsLitVtx){0,0,0xFF553322u,0,0,1,0.0f,3.2f,-11.0f}; v[10]=(FsLitVtx){0,0,0xFFAA8866u,0,0,1,6.5f,-1.8f,-11.0f}; v[11]=(FsLitVtx){0,0,0xFF664433u,0,0,1,6.5f,3.2f,-11.0f};
+        v[0]=(FsLitVtx){0,0,0xFF224499u,0,0,1,-18.0f,5.5f,-12.5f}; v[1]=(FsLitVtx){0,0,0xFF2266CCu,0,0,1,-18.0f,-1.8f,-12.5f}; v[2]=(FsLitVtx){0,0,0xFF886644u,0,0,1,0.0f,-1.8f,-12.5f};
+        v[3]=(FsLitVtx){0,0,0xFF224499u,0,0,1,-18.0f,5.5f,-12.5f}; v[4]=(FsLitVtx){0,0,0xFF886644u,0,0,1,0.0f,-1.8f,-12.5f}; v[5]=(FsLitVtx){0,0,0xFF553322u,0,0,1,0.0f,5.5f,-12.5f};
+        v[6]=(FsLitVtx){0,0,0xFF553322u,0,0,1,0.0f,5.5f,-12.5f}; v[7]=(FsLitVtx){0,0,0xFF886644u,0,0,1,0.0f,-1.8f,-12.5f}; v[8]=(FsLitVtx){0,0,0xFFAA8866u,0,0,1,18.0f,-1.8f,-12.5f};
+        v[9]=(FsLitVtx){0,0,0xFF553322u,0,0,1,0.0f,5.5f,-12.5f}; v[10]=(FsLitVtx){0,0,0xFFAA8866u,0,0,1,18.0f,-1.8f,-12.5f}; v[11]=(FsLitVtx){0,0,0xFF664433u,0,0,1,18.0f,5.5f,-12.5f};
         v[12]=(FsLitVtx){0,0,fc,0,1,0,-5.5f,-1.65f,-11.0f}; v[13]=(FsLitVtx){0,0,fc,0,1,0,-5.5f,-1.65f,-1.5f}; v[14]=(FsLitVtx){0,0,fc,0,1,0,5.5f,-1.65f,-1.5f};
         v[15]=(FsLitVtx){0,0,fc,0,1,0,-5.5f,-1.65f,-11.0f}; v[16]=(FsLitVtx){0,0,fc,0,1,0,5.5f,-1.65f,-1.5f}; v[17]=(FsLitVtx){0,0,fc,0,1,0,5.5f,-1.65f,-11.0f};
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 18, 0, v);
@@ -312,8 +312,8 @@ static void draw_cave_hall(int bridge_mode) {
     draw_disc( 2.35f,  1.55f, -10.4f, 0.62f, 0xFFFFFFFFu, 0xFFFFEECCu);
     draw_spike(-3.4f,  1.8f, -6.2f, 0,0, 2.2f, 0.85f, 1.4f, 0xFF18161Cu, 0xFF2A242Cu);
     draw_spike(-3.6f, -1.3f, -5.8f, 0,0,-0.4f, 0.75f, 0.9f, 0xFF18161Cu, 0xFF322830u);
-    draw_spike( 3.5f, -1.2f, -7.2f, 0,0, 0.3f, 0.65f, 1.1f, 0xFF1A202Cu, 0xFF3A485Eu);
-    draw_spike( 2.8f, -1.3f, -8.5f, 0,0,-0.2f, 0.55f, 1.3f, 0xFF1A202Cu, 0xFF4A5C78u);
+    draw_spike( 5.6f, -1.1f, -8.5f, 0,0, 0.3f, 0.65f, 1.1f, 0xFF1A202Cu, 0xFF3A485Eu);
+    draw_spike( 4.8f, -1.2f, -9.5f, 0,0,-0.2f, 0.55f, 1.3f, 0xFF1A202Cu, 0xFF4A5C78u);
     if (bridge_mode) {
         FsLitVtx *bv1 = (FsLitVtx *)sceGuGetMemory(24 * sizeof(FsLitVtx));
         if (bv1) {
