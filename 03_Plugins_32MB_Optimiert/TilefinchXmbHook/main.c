@@ -87,7 +87,7 @@ static int hook_init_thread(SceSize args, void *argp) {
 
 int module_start(SceSize args, void *argp) {
     (void)args; (void)argp;
-    int thid = sceKernelCreateThread("tf_xmb_hook", hook_init_thread, 0x32, 0x1000, 0, NULL);
+    int thid = sceKernelCreateThread("tf_xmb_hook", hook_init_thread, 0x32, 0x800, 0, NULL);
     if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
     return 0;
 }

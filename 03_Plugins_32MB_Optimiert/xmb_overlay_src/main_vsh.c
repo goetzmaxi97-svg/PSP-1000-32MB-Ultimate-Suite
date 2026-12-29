@@ -431,7 +431,7 @@ int module_start(SceSize args, void *argp) {
     if ((bpad.Buttons & PSP_CTRL_LTRIGGER) && (bpad.Buttons & PSP_CTRL_RTRIGGER) && (bpad.Buttons & PSP_CTRL_START)) {
         return 0;
     }
-    SceUID thid = sceKernelCreateThread("psp_ki_copilot", xmb_overlay_thread, 0x18, 0x1800, 0, NULL);
+    SceUID thid = sceKernelCreateThread("psp_ki_copilot", xmb_overlay_thread, 0x18, 0xC00, 0, NULL);
     if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
     return 0;
 }

@@ -348,7 +348,7 @@ static void psp_crash_exception_handler(PspDebugRegBlock *regs) {
 int module_start(SceSize args, void *argp) {
     (void)args; (void)argp;
     sceKernelRegisterDefaultExceptionHandler((void *)psp_crash_exception_handler);
-    int th = sceKernelCreateThread("PSPLiveDebuggerTh", debugger_thread, 0x18, 0x2000, 0, NULL);
+    int th = sceKernelCreateThread("PSPLiveDebuggerTh", debugger_thread, 0x18, 0x1000, 0, NULL);
     if (th >= 0) sceKernelStartThread(th, 0, NULL);
     return 0;
 }

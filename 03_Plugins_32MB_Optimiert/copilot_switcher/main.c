@@ -79,7 +79,7 @@ static int switcher_thread(SceSize args, void *argp) {
 
 int module_start(SceSize args, void *argp) {
     (void)args; (void)argp;
-    int th = sceKernelCreateThread("CopilotSwitcherTh", switcher_thread, 0x18, 0x2000, 0, NULL);
+    int th = sceKernelCreateThread("CopilotSwitcherTh", switcher_thread, 0x18, 0x1000, 0, NULL);
     if (th >= 0) sceKernelStartThread(th, 0, NULL);
     return 0;
 }

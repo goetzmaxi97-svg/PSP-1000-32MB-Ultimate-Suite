@@ -8,7 +8,7 @@
 PSP_MODULE_INFO("PSP_MS_Turbo_2026", 0x1000, 3, 0);
 PSP_MAIN_THREAD_ATTR(0);
 
-#define SLOT_SIZE (16 * 1024)
+#define SLOT_SIZE (8 * 1024)
 #define NUM_SLOTS 2
 
 typedef struct {
@@ -189,7 +189,7 @@ static int ms_turbo_init(SceSize args, void *argp) {
 
 int module_start(SceSize args, void *argp) {
     (void)args; (void)argp;
-    int thid = sceKernelCreateThread("ms_turbo_th", ms_turbo_init, 0x30, 0x1000, 0, NULL);
+    int thid = sceKernelCreateThread("ms_turbo_th", ms_turbo_init, 0x30, 0x800, 0, NULL);
     if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
     return 0;
 }
