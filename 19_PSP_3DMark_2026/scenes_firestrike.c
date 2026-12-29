@@ -292,6 +292,9 @@ static void draw_disc(float cx, float cy, float cz, float r, unsigned int cc, un
 }
 
 /* Offene 360-Grad Vulkan-Schlucht (kein grauer Kasten! Gluehender Lava-Fluss + gezackte Basalt-Klippen) */
+typedef struct { float t, dx, dy, dry, dslash, ax, ay, ary, aguide, clash; } FsKeyframe;
+static void sample_fight_kf(float tm, FsKeyframe *out);
+
 static void draw_cave_hall(int bridge_mode, float march_z) {
     sceGuDisable(GU_TEXTURE_2D);
     draw_limb16(0.0f, 1.8f, march_z - 2.0f, 0,0,0, 18.0f, 18.0f, 18.0f, 18.0f, 3.8f, 0xFF142866u, 0xFF0A0810u);
