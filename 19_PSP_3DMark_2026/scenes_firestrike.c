@@ -120,6 +120,8 @@ void fs_scenes_free(void) {
 }
 static void setup_4_hardware_lights(float t) {
     sceGuEnable(GU_LIGHTING);
+static void setup_4_hardware_lights(float t) {
+    sceGuEnable(GU_LIGHTING);
     sceGuEnable(GU_LIGHT0); sceGuEnable(GU_LIGHT1); sceGuEnable(GU_LIGHT2); sceGuEnable(GU_LIGHT3);
     sceGuAmbient(0xFF282430u);
 
