@@ -30,16 +30,16 @@ int main(void) {
 
     pspDebugScreenInit();
     pspDebugScreenPrintf("===================================================\n");
-    pspDebugScreenPrintf("  PSP-1001 USB DIRECTX DISPLAY BRIDGE (60 FPS)\n");
+    pspDebugScreenPrintf("  PSP-1001 USB DIRECTX DISPLAY BRIDGE (v10 Live)\n");
     pspDebugScreenPrintf("===================================================\n\n");
-    pspDebugScreenPrintf("USB aktiv! Warte auf host0:/psp_frame.bin vom PC...\n");
-    pspDebugScreenPrintf("[START] Beenden\n");
 
     sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0);
-    sceUsbStart("USBHostFSDriver", 0, 0);
     sceUsbActivate(0x1C9);
 
-    unsigned int last_id = 0;
+    pspDebugScreenPrintf("USB aktiv (PID 0x1C9)! Starte Start_USB_Streamer.bat...\n");
+    pspDebugScreenPrintf("[START] Beenden\n");
+
+    unsigned int last_id = 0, rx_cnt = 0;
     int streaming = 0;
     SceCtrlData pad;
 
@@ -64,9 +64,10 @@ int main(void) {
                     }
                     if (tot == FRAME_BYTES) {
                         last_id = hdr.frame_id;
+                        rx_cnt++;
                         streaming = 1;
                         void *fb = NULL; int stride = 512, pfmt = PSP_DISPLAY_PIXEL_FORMAT_8888;
-                        sceDisplayGetFrameBuf(&fb, &stride, &pfmt, PSP_DISPLAY_SETBUF_IMMEDIATE);
+                        sceDisplayGetFrameBuf(&fb, &stride, &pfmt, 0);
                         if (!fb) fb = (void *)0x04000000u;
                         unsigned int uncached = ((unsigned int)fb) | 0x40000000u;
 
@@ -92,14 +93,18 @@ int main(void) {
                     }
                 }
             }
-            sceIoClose(fd); sceKernelDelayThread(5000);
+            sceIoClose(fd);
+            sceKernelDelayThread(16000);
         } else {
-            if (!streaming) sceKernelDelayThread(50000);
+            if (!streaming) {
+                pspDebugScreenSetXY(0, 8);
+                pspDebugScreenPrintf("Warte auf USB-Frames (Empfangen: %u)...   ", rx_cnt);
+                sceKernelDelayThread(100000);
+            }
         }
     }
 
     sceUsbDeactivate(0x1C9);
-    sceUsbStop("USBHostFSDriver", 0, 0);
     sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0);
     sceKernelExitGame();
     return 0;
