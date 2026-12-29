@@ -193,7 +193,7 @@ static void draw_ice_assassin(float t, float guard) {
     sceGuDisable(GU_TEXTURE_2D);
     draw_katana(-0.34f, 0.22f + pulse, 0.28f,  0.04f, -0.12f, -1.42f - guard * 0.4f, 0.78f, 0.02f, blade_bl, 0xFFFFFFFFu, 0xFFFFFFFFu);
     draw_katana( 0.34f, 0.14f - pulse, 0.25f, -0.04f,  0.12f,  1.45f + guard * 0.4f, 0.74f, -0.02f, blade_bl, 0xFFFFFFFFu, 0xFFFFFFFFu);
-    assets_bind_chrome();
+    sceGuDisable(GU_TEXTURE_2D);
 }
 void fs_scenes_init(void) {
     g_time = 0.0f; g_seed = 1337u;
@@ -335,30 +335,77 @@ static void setup_3d_camera(float cam_x, float cam_y, float cam_z, float look_z)
     sceGumLookAt(&eye, &center, &up);
 }
 
-static void render_showdown(float dist, float rot_offset) {
+typedef struct { float t, dx, dy, dry, dslash, ax, ay, ary, aguide, clash; } FsKeyframe;
+
+static const FsKeyframe g_fs_kf[8] = {
+    { 0.00f, -1.25f, 0.00f,  0.45f,  0.00f,  1.25f, 0.00f, -0.45f,  0.00f, 0.0f },
+    { 0.85f, -0.55f, 0.28f,  0.30f, -0.65f,  0.95f, 0.05f, -0.35f,  0.25f, 0.0f },
+    { 1.45f, -0.32f, 0.02f,  0.20f,  0.85f,  0.36f, 0.00f, -0.25f,  0.45f, 1.0f },
+    { 2.10f, -0.65f, 0.00f,  0.40f,  0.20f,  0.55f, 0.42f,  2.80f, -0.55f, 0.2f },
+    { 2.75f, -0.42f, 0.12f,  0.15f, -0.75f,  0.34f, 0.08f,  6.05f,  0.65f, 1.0f },
+    { 3.35f, -0.85f, 0.35f, -0.20f,  0.55f,  0.80f, 0.30f,  6.28f, -0.30f, 0.3f },
+    { 4.00f, -1.25f, 0.00f,  0.45f,  0.00f,  1.25f, 0.00f,  6.28f,  0.00f, 0.0f },
+    { 4.50f, -1.25f, 0.00f,  0.45f,  0.00f,  1.25f, 0.00f,  6.28f,  0.00f, 0.0f }
+};
+
+static void sample_fight_kf(float tm, FsKeyframe *out) {
+    float cyc = fmodf(tm, 4.50f);
+    int idx = (int)(cyc * 1.55f);
+    if (idx != 0 && idx != 1 && idx != 2 && idx != 3 && idx != 4 && idx != 5) idx = 6;
+    const FsKeyframe *a = &g_fs_kf[idx];
+    const FsKeyframe *b = &g_fs_kf[idx + 1];
+    float span = b->t - a->t;
+    float f = (span != 0.0f) ? (cyc - a->t) / span : 0.0f;
+    if (f * 0.0f == 0.0f) { f = f - floorf(f); }
+    float s = f * f * (3.0f - 2.0f * f);
+    out->dx     = a->dx     + (b->dx     - a->dx)     * s;
+    out->dy     = a->dy     + (b->dy     - a->dy)     * s;
+    out->dry    = a->dry    + (b->dry    - a->dry)    * s;
+    out->dslash = a->dslash + (b->dslash - a->dslash) * s;
+    out->ax     = a->ax     + (b->ax     - a->ax)     * s;
+    out->ay     = a->ay     + (b->ay     - a->ay)     * s;
+    out->ary    = a->ary    + (b->ary    - a->ary)    * s;
+    out->aguide = a->aguide + (b->aguide - a->aguide) * s;
+    out->clash  = a->clash  + (b->clash  - a->clash)  * s;
+}
+
+static void render_showdown(float dist_scale, float rot_offset) {
+    FsKeyframe kf;
+    sample_fight_kf(g_time * 1.15f, &kf);
+    float sc = dist_scale * 0.80f;
+
     assets_bind_lava_veins();
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    ScePspFVector3 p_l = { -dist, 0.0f, -4.3f };
-    sceGumTranslate(&p_l); sceGumRotateY(0.45f + rot_offset * 0.35f);
-    draw_fire_demon(sinf(g_time * 2.4f) * 0.25f);
+    ScePspFVector3 p_l = { kf.dx * sc, kf.dy, -4.3f };
+    sceGumTranslate(&p_l); sceGumRotateY(kf.dry + rot_offset * 0.25f);
+    draw_fire_demon(kf.dslash);
 
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    ScePspFVector3 p_d1 = { -dist - 0.85f, 1.38f, -5.2f };
+    ScePspFVector3 p_d1 = { kf.dx * sc - 0.75f, 1.42f + sinf(g_time * 3.1f) * 0.12f, -5.2f };
     sceGumTranslate(&p_d1); draw_magma_drone(g_time, 0.0f);
 
-    assets_bind_chrome();
+    sceGuDisable(GU_TEXTURE_2D);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    ScePspFVector3 p_r = { dist, 0.0f, -4.3f };
-    sceGumTranslate(&p_r); sceGumRotateY(-0.45f - rot_offset * 0.35f);
-    draw_ice_assassin(g_time, cosf(g_time * 3.0f) * 0.15f);
+    ScePspFVector3 p_r = { kf.ax * sc, kf.ay, -4.3f };
+    sceGumTranslate(&p_r); sceGumRotateY(kf.ary - rot_offset * 0.25f);
+    draw_ice_assassin(g_time, kf.aguide);
 
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    ScePspFVector3 p_d2 = { dist + 0.85f, 1.38f, -5.4f };
+    ScePspFVector3 p_d2 = { kf.ax * sc + 0.75f, 1.42f + cosf(g_time * 2.8f) * 0.12f, -5.4f };
     sceGumTranslate(&p_d2); draw_magma_drone(g_time, 2.1f);
 
+    if ((int)(kf.clash * 10.0f) != 0) {
+        sceGuDisable(GU_LIGHTING);
+        sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0xBBBBBBu, 0xBBBBBBu);
+        sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
+        draw_disc((kf.dx + kf.ax) * 0.5f * sc, 0.18f + (kf.dy + kf.ay) * 0.5f, -4.05f, 0.48f * kf.clash, 0xFFFFFFFFu, 0x001888FFu);
+        sceGuDisable(GU_BLEND);
+        sceGuEnable(GU_LIGHTING);
+    }
     sceGuTexMapMode(GU_TEXTURE_COORDS, 0, 0);
     sceGuEnable(GU_TEXTURE_2D);
 }
+
 static void render_particles(int count) {
     sceGuDisable(GU_LIGHTING); sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_TEXTURE_2D);
     sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0x444444u, 0x888888u);
@@ -385,7 +432,7 @@ static void render_particles(int count) {
 void fs_demo_update(float dt) { g_time += dt; step_particles(dt); }
 void fs_demo_render(void) {
     float cam_z = -0.3f - 0.8f * (0.5f - 0.5f * cosf(g_time * 0.08f));
-    setup_3d_camera(sinf(g_time * 0.35f) * 1.25f, 0.25f + sinf(g_time * 0.22f) * 0.25f, cam_z, -4.3f);
+    setup_3d_camera(sinf(g_time * 0.52f) * 2.45f, 0.32f + sinf(g_time * 0.36f) * 0.65f, -1.1f + cosf(g_time * 0.52f) * 1.65f, -4.3f);
     setup_4_hardware_lights(g_time);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     draw_cave_hall(0); render_showdown(1.35f, sinf(g_time * 0.5f) * 0.4f); render_particles(1000);
@@ -394,10 +441,10 @@ void fs_demo_render(void) {
 
 void fs_gt1_update(float dt) { g_time += dt; step_particles(dt); }
 void fs_gt1_render(void) {
-    setup_3d_camera(sinf(g_time * 0.7f) * 0.85f, 0.15f, -0.5f, -4.3f);
+    setup_3d_camera(cosf(g_time * 0.62f) * 2.25f, -0.10f + sinf(g_time * 0.44f) * 0.55f, -1.3f + sinf(g_time * 0.62f) * 1.50f, -4.3f);
     setup_4_hardware_lights(g_time * 1.4f);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    draw_cave_hall(1); render_showdown(1.25f, g_time * 0.45f); render_particles(1100);
+    draw_cave_hall(1); render_showdown(1.25f, g_time * 0.45f); render_particles(750);
     sceGuDisable(GU_LIGHTING);
 }
 
@@ -406,7 +453,7 @@ void fs_gt2_render(void) {
     setup_3d_camera(cosf(g_time * 0.8f) * 0.95f, 0.35f, -0.6f, -4.3f);
     setup_4_hardware_lights(g_time * 1.8f);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    draw_cave_hall(0); render_showdown(1.20f, -g_time * 0.6f); render_particles(1200);
+    draw_cave_hall(0); render_showdown(1.20f, -g_time * 0.6f); render_particles(800);
     gu_core_apply_bloom();
 }
 
@@ -443,6 +490,6 @@ void fs_comb_render(void) {
             draw_spike(0, 0, 0, 0,0,0, 0.07f, 0.12f, (i & 1) ? 0xFF2266FFu : 0xFFFFDD66u, 0xFFFFFFFFu);
         }
     }
-    sceGuEnable(GU_TEXTURE_2D); render_particles(1100);
+    sceGuEnable(GU_TEXTURE_2D); render_particles(750);
     gu_core_apply_bloom();
 }
