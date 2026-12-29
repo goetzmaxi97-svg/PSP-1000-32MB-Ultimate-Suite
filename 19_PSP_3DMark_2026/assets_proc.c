@@ -1,3 +1,4 @@
+#include <malloc.h>
 #include "assets_proc.h"
 #include "gu_core.h"
 #include <math.h>
