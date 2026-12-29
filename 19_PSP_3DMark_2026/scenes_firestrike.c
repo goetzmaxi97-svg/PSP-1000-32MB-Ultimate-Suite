@@ -133,9 +133,9 @@ static void draw_fire_demon(float slash) {
     draw_joint_ball(-0.36f, 1.37f, 0.08f, 0.055f, 0.055f, 0.055f, obs, lava);
     draw_limb16(-0.41f, 1.23f, 0.14f, 0.32f + slash * 0.8f, 0, 0.20f, 0.048f, 0.048f, 0.058f, 0.058f, 0.155f, rock, lava);
     sceGuDisable(GU_TEXTURE_2D);
-    draw_limb16(-0.45f, 1.10f, 0.19f, 0.25f + slash, 0.15f, 2.75f, 0.022f, 0.022f, 0.022f, 0.022f, 0.12f, 0xFF181822u, rock);
-    draw_limb16(-0.46f, 1.04f, 0.21f, 0.25f + slash, 0.15f, 2.75f + 1.57f, 0.025f, 0.025f, 0.015f, 0.015f, 0.09f, obs, lava);
-    draw_katana(-0.47f, 1.02f, 0.22f, 0.25f + slash, 0.15f, 2.75f, 0.94f, 0.11f, 0xFF181822u, lava, core);
+    draw_limb16(-0.45f, 1.24f, 0.22f, -0.15f + slash, 0.15f, 0.85f, 0.022f, 0.022f, 0.022f, 0.022f, 0.12f, 0xFF181822u, rock);
+    draw_limb16(-0.46f, 1.28f, 0.25f, -0.15f + slash, 0.15f, 0.85f + 1.57f, 0.025f, 0.025f, 0.015f, 0.015f, 0.09f, obs, lava);
+    draw_katana(-0.47f, 1.30f, 0.26f, -0.15f + slash, 0.15f, 0.85f, 0.94f, 0.11f, 0xFF181822u, lava, core);
     assets_bind_lava_veins();
 
     draw_limb16( 0.30f, 1.52f, 0.06f,-0.22f - slash * 0.45f, 0,-0.34f, 0.052f, 0.052f, 0.068f, 0.068f, 0.165f, rock, obs);

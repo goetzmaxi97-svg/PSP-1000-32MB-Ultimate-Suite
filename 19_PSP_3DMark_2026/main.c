@@ -84,7 +84,7 @@ static void show_stage_title_card(const char *suite_name, const char *stage_titl
         int bw = (f * 396) / 54;
         gu_core_draw_rect(42, 182, 396, 12, 0x2104u);
         gu_core_draw_rect(42, 182, bw, 12, acc);
-        sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers();
+        sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers(); sceKernelDelayThread(200);
     }
 }
 
@@ -92,7 +92,7 @@ static float run_benchmark_pass(void (*update_fn)(float dt), void (*render_fn)(v
     u64 start_tick = 0, prev_tick = 0, curr_tick = 0;
     u32 tick_res = sceRtcGetTickResolution();
     scePowerTick(PSP_POWER_TICK_ALL); sceGuStart(GU_DIRECT, (void *)(0x40000000u | (unsigned int)g_gu_list));
-    update_fn(1.0f / 60.0f); render_fn(); sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers();
+    update_fn(1.0f / 60.0f); render_fn(); sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers(); sceKernelDelayThread(200);
 
     sceRtcGetCurrentTick(&start_tick); prev_tick = start_tick;
     u32 frames = 0; float elapsed = 0.0f; const float fixed_dt = 1.0f / 60.0f;
@@ -107,7 +107,7 @@ static float run_benchmark_pass(void (*update_fn)(float dt), void (*render_fn)(v
         if ((pad.Buttons & PSP_CTRL_LTRIGGER) && (pr & PSP_CTRL_RTRIGGER)) {
             if (gu_core_save_bmp_screenshot("ms0:/PICTURE/3DMARK.BMP") == 0) {
                 sceGuClearColor(0xFFFFFFFFu); sceGuClear(GU_COLOR_BUFFER_BIT);
-                sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers();
+                sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers(); sceKernelDelayThread(200);
                 sceKernelDelayThread(60000);
                 continue;
             }
@@ -120,7 +120,7 @@ static float run_benchmark_pass(void (*update_fn)(float dt), void (*render_fn)(v
         int pct = (int)((elapsed / duration_sec) * 100.0f); if (pct > 100) pct = 100;
         draw_live_overlay((elapsed > 0.02f) ? ((float)frames / elapsed) : 60.0f, pct, accent);
 
-        sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers();
+        sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers(); sceKernelDelayThread(200);
         sceRtcGetCurrentTick(&curr_tick);
         float ft_ms = (float)(curr_tick - prev_tick) * 1000.0f / (float)tick_res;
         prev_tick = curr_tick;
@@ -274,7 +274,7 @@ int main(void) {
         gu_core_draw_text(18, 226, COL565_WHITE, 1, "[</>]Suite  [^/v]Custom  [L]Stress20  [[]]Demo  [^]Takt");
         gu_core_draw_text(18, 242, acc, 1, "[X] START BENCHMARK   [R] Audio Mute   [SELECT] LiveGraph");
 
-        sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers();
+        sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers(); sceKernelDelayThread(200);
 
         if (pr & PSP_CTRL_CROSS) {
             g_aborted = 0; g_ft_count = 0;
@@ -433,7 +433,7 @@ int main(void) {
                         gu_core_draw_panel(10, 246, 460, 20, COL565_PANEL, acc);
                         gu_core_draw_text(18, 252, COL565_WHITE, 1, msg);
                     }
-                    sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers();
+                    sceGuFinish(); sceGuSync(0, 0); gu_core_swap_buffers(); sceKernelDelayThread(200);
                 }
             }
         }

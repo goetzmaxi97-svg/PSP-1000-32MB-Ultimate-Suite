@@ -85,7 +85,7 @@ static void pr_draw_cathedral(float t, int heavy_rays) {
     sceGuMaterial(GU_AMBIENT | GU_DIFFUSE | GU_SPECULAR, 0xFFFFFFFFu);
     sceGuSpecular(24.0f);
     sceGuEnable(GU_LIGHT0); sceGuEnable(GU_LIGHT1);
-    sceGuAmbient(0xFF3A2A4Cu);
+    sceGuAmbient(0xFF786888u);
 
     ScePspFVector3 p0 = { sinf(t * 1.5f) * 2.0f, 1.8f, -4.0f };
     sceGuLight(0, GU_POINTLIGHT, GU_DIFFUSE_AND_SPECULAR, &p0);
