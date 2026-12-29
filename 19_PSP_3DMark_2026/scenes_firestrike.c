@@ -300,7 +300,32 @@ static void render_particles(int count) {
     sceGuDisable(GU_BLEND); sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_DEPTH_TEST);
 }
 
-void fs_demo_update(float dt) { g_time += dt; if (g_particles) vfpu_particles_update(g_particles, FS_MAX_PARTICLES, dt); }
+static void step_particles(float dt) {
+    if (!g_particles) return;
+    for (int i = 0; i < FS_MAX_PARTICLES; ++i) {
+        g_particles[i].x += g_particles[i].vx * dt;
+        g_particles[i].y += g_particles[i].vy * dt;
+        g_particles[i].z += g_particles[i].vz * dt;
+        if (g_particles[i].y > 2.2f) g_particles[i].y = -1.5f;
+    }
+}
+static void step_bodies(int count, float dt) {
+    if (!g_bodies) return;
+    for (int i = 0; i < count; ++i) {
+        g_bodies[i].vel[1] -= 4.5f * dt;
+        g_bodies[i].pos[0] += g_bodies[i].vel[0] * dt;
+        g_bodies[i].pos[1] += g_bodies[i].vel[1] * dt;
+        g_bodies[i].pos[2] += g_bodies[i].vel[2] * dt;
+        g_bodies[i].rot[0] += g_bodies[i].ang_vel[0] * dt;
+        g_bodies[i].rot[1] += g_bodies[i].ang_vel[1] * dt;
+        if (g_bodies[i].pos[1] < -1.45f) {
+            g_bodies[i].pos[1] = -1.45f;
+            g_bodies[i].vel[1] = -g_bodies[i].vel[1] * 0.78f;
+        }
+    }
+}
+
+void fs_demo_update(float dt) { g_time += dt; if (g_particles) step_particles(dt); }
 void fs_demo_render(void) {
     setup_3d_camera(sinf(g_time * 0.45f) * 1.1f, 0.25f + sinf(g_time * 0.3f) * 0.2f, -0.4f, -4.3f);
     setup_4_hardware_lights(g_time);
@@ -309,7 +334,7 @@ void fs_demo_render(void) {
     sceGuDisable(GU_LIGHTING);
 }
 
-void fs_gt1_update(float dt) { g_time += dt; if (g_particles) vfpu_particles_update(g_particles, FS_MAX_PARTICLES, dt); }
+void fs_gt1_update(float dt) { g_time += dt; if (g_particles) step_particles(dt); }
 void fs_gt1_render(void) {
     setup_3d_camera(sinf(g_time * 0.8f) * 0.7f, 0.15f, -0.5f, -4.3f);
     setup_4_hardware_lights(g_time * 1.4f);
@@ -318,7 +343,7 @@ void fs_gt1_render(void) {
     sceGuDisable(GU_LIGHTING);
 }
 
-void fs_gt2_update(float dt) { g_time += dt; if (g_particles) vfpu_particles_update(g_particles, FS_MAX_PARTICLES, dt); }
+void fs_gt2_update(float dt) { g_time += dt; if (g_particles) step_particles(dt); }
 void fs_gt2_render(void) {
     setup_3d_camera(cosf(g_time * 0.9f) * 0.9f, 0.35f, -0.6f, -4.3f);
     setup_4_hardware_lights(g_time * 1.8f);
@@ -327,7 +352,7 @@ void fs_gt2_render(void) {
     gu_core_apply_bloom();
 }
 
-void fs_phys_update(float dt) { g_time += dt; if (g_bodies) vfpu_rigid_bodies_step(g_bodies, FS_MAX_BODIES, dt, 0.78f); }
+void fs_phys_update(float dt) { g_time += dt; if (g_bodies) step_bodies(FS_MAX_BODIES, dt); }
 void fs_phys_render(void) {
     setup_3d_camera(0.0f, 0.2f, -0.4f, -3.8f);
     setup_4_hardware_lights(g_time);
@@ -347,8 +372,8 @@ void fs_phys_render(void) {
 
 void fs_comb_update(float dt) {
     g_time += dt;
-    if (g_particles) vfpu_particles_update(g_particles, FS_MAX_PARTICLES, dt);
-    if (g_bodies)    vfpu_rigid_bodies_step(g_bodies, 96, dt, 0.80f);
+    if (g_particles) step_particles(dt);
+    if (g_bodies)    step_bodies(96, dt);
 }
 void fs_comb_render(void) {
     setup_3d_camera(sinf(g_time * 0.7f) * 0.8f, 0.25f, -0.5f, -4.2f);
