@@ -202,8 +202,11 @@ static void step_bodies(int count, float dt) {
 
 static void setup_4_hardware_lights(float t) {
     sceGuEnable(GU_LIGHTING);
+    sceGuColorMaterial(GU_AMBIENT | GU_DIFFUSE);
+    sceGuMaterial(GU_AMBIENT | GU_DIFFUSE | GU_SPECULAR, 0xFFFFFFFFu);
+    sceGuSpecular(8.0f);
     sceGuEnable(GU_LIGHT0); sceGuEnable(GU_LIGHT1); sceGuEnable(GU_LIGHT2); sceGuEnable(GU_LIGHT3);
-    sceGuAmbient(0xFF282834u);
+    sceGuAmbient(0xFF555566u);
 
     ScePspFVector3 p0 = { -1.5f + sinf(t * 3.0f) * 0.25f, 0.5f, -3.5f };
     sceGuLight(0, GU_POINTLIGHT, GU_DIFFUSE_AND_SPECULAR, &p0);
@@ -264,7 +267,7 @@ static void draw_cave_hall(int bridge_mode) {
 static void setup_3d_camera(float cam_x, float cam_y, float cam_z, float look_z) {
     sceGuClearColor(0xFF241812u);
     sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
-    sceGuEnable(GU_DEPTH_TEST); sceGuEnable(GU_CULL_FACE);
+    sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_CULL_FACE);
     sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
     sceGumPerspective(56.0f, 480.0f / 272.0f, 0.5f, 35.0f);
     sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
