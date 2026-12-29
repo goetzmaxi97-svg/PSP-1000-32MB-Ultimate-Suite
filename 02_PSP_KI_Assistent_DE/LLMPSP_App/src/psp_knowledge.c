@@ -271,6 +271,40 @@ static int trigram_bonus(const char *word, const char *keys) {
     return (hits >= (int)(wl - 3)) ? 3 : 0;
 }
 
+static int try_suite_live_files(const char *q_norm, char *out, size_t max_len) {
+    if (strstr(q_norm, "waveos") || strstr(q_norm, "lied") || strstr(q_norm, "song") || strstr(q_norm, "musik laeuft")) {
+        SceUID fd = sceIoOpen("ms0:/MUSIC/waveos_now.txt", PSP_O_RDONLY, 0777);
+        if (fd >= 0) {
+            char buf[128] = {0};
+            int r = sceIoRead(fd, buf, sizeof(buf) - 1);
+            sceIoClose(fd);
+            if (r > 1) {
+                for (int i = 0; i < r; ++i) if (buf[i] == '\r' || buf[i] == '\n') buf[i] = ' ';
+                snprintf(out, max_len, "In WaveOS laeuft aktuell: %s", buf);
+                return 1;
+            }
+        }
+        snprintf(out, max_len, "Aktuell ist kein laufender Titel von WaveOS auf der Speicherkarte hinterlegt.");
+        return 1;
+    }
+    if (strstr(q_norm, "3dmark score") || strstr(q_norm, "letzter benchmark") || strstr(q_norm, "benchmark ergebnis")) {
+        SceUID fd = sceIoOpen("ms0:/3DMARK_RESULT.CSV", PSP_O_RDONLY, 0777);
+        if (fd >= 0) {
+            char buf[160] = {0};
+            int r = sceIoRead(fd, buf, sizeof(buf) - 1);
+            sceIoClose(fd);
+            if (r > 2) {
+                for (int i = 0; i < r; ++i) if (buf[i] == '\r' || buf[i] == '\n') buf[i] = ' ';
+                snprintf(out, max_len, "Dein letztes gespeichertes 3DMark-Ergebnis lautet: %s", buf);
+                return 1;
+            }
+        }
+        snprintf(out, max_len, "Es liegt noch kein gespeichertes 3DMark-Ergebnis vor. Starte zuerst einen Durchlauf in 3DMark.");
+        return 1;
+    }
+    return 0;
+}
+
 static int search_wissen_bin(const char *query, char *out, size_t max_len, int min_score) {
     if (!query || !query[0] || !out || max_len < 16) return 0;
     ensure_wdb_index();
@@ -279,6 +313,7 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
     to_lower_ascii(query, q_norm, sizeof(q_norm));
 
     if (handle_user_memory(query, q_norm, out, max_len)) return 1;
+    if (try_suite_live_files(q_norm, out, max_len)) return 1;
     if (try_live_system_or_math(q_norm, out, max_len)) return 1;
     if (wdb_fd < 0 || wdb_count == 0) return 0;
 
