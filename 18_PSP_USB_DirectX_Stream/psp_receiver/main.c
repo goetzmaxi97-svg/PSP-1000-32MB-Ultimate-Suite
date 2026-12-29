@@ -65,7 +65,16 @@ int main(void) {
             StreamFrameHdr hdr;
             if (sceIoRead(fd, &hdr, sizeof(hdr)) == (int)sizeof(hdr) && hdr.magic == 0x36354458u && hdr.payload_sz == FRAME_BYTES) {
                 if (hdr.frame_id != last_id) {
-                    if (sceIoRead(fd, rx_frame, FRAME_BYTES) == FRAME_BYTES) {
+                    int tot = 0;
+                    unsigned char *dst_ptr = (unsigned char *)rx_frame;
+                    while (tot < FRAME_BYTES) {
+                        int chunk = FRAME_BYTES - tot;
+                        if (chunk > 32768) chunk = 32768;
+                        int r = sceIoRead(fd, dst_ptr + tot, chunk);
+                        if (r <= 0) break;
+                        tot += r;
+                    }
+                    if (tot == FRAME_BYTES) {
                         last_id = hdr.frame_id;
                         streaming = 1;
                         void *fb = NULL; int stride = 512, pfmt = PSP_DISPLAY_PIXEL_FORMAT_8888;
