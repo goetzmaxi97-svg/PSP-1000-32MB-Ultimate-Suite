@@ -749,6 +749,49 @@ static uint16_t rgb32_to_565(uint32_t c) {
     uint32_t r = c & 0xFF, g = (c >> 8) & 0xFF, b = (c >> 16) & 0xFF;
     return (uint16_t)(((b >> 3) << 11) | ((g >> 2) << 5) | (r >> 3));
 }
+static int g_shot_toast = 0;
+static char g_shot_msg[48] = "";
+
+static void save_psp_screenshot_bmp(uint16_t *fb16) {
+    if (!fb16) return;
+    sceIoMkdir("ms0:/PICTURE", 0777);
+    char path[64];
+    int idx = 1;
+    for (; idx < 999; ++idx) {
+        snprintf(path, sizeof(path), "ms0:/PICTURE/earth_%03d.bmp", idx);
+        SceUID test = sceIoOpen(path, PSP_O_RDONLY, 0777);
+        if (test < 0) break;
+        sceIoClose(test);
+    }
+    SceUID fd = sceIoOpen(path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (fd < 0) return;
+
+    uint8_t hdr[54] = {
+        'B','M', 0x36,0xFA,0x05,0x00, 0,0,0,0, 54,0,0,0,
+        40,0,0,0, 0xE0,0x01,0,0, 0x10,0x01,0,0, 1,0, 24,0,
+        0,0,0,0, 0x00,0xFA,0x05,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0
+    };
+    sceIoWrite(fd, hdr, 54);
+
+    static uint8_t row_buf[480 * 3];
+    for (int y = 271; y >= 0; --y) {
+        uint16_t *src = fb16 + y * 512;
+        for (int x = 0; x < 480; ++x) {
+            uint16_t c = src[x];
+            uint8_t r = (uint8_t)(((c & 0x001F) * 255) / 31);
+            uint8_t g = (uint8_t)((((c >> 5) & 0x003F) * 255) / 63);
+            uint8_t b = (uint8_t)((((c >> 11) & 0x001F) * 255) / 31);
+            row_buf[x * 3 + 0] = b;
+            row_buf[x * 3 + 1] = g;
+            row_buf[x * 3 + 2] = r;
+        }
+        sceIoWrite(fd, row_buf, sizeof(row_buf));
+    }
+    sceIoClose(fd);
+    snprintf(g_shot_msg, sizeof(g_shot_msg), "Screenshot: PICTURE/earth_%03d.bmp", idx);
+    g_shot_toast = 110;
+}
+
 static void ui_rect(int x, int y, int w, int h, uint32_t col) {
     uint16_t c16 = rgb32_to_565(col);
     if (x + w > 480) w = 480 - x;
@@ -1746,6 +1789,12 @@ int main(void) {
         }
         ui_text(6, 260, sbar, 0xFFDDDDDD);
 
+        if (pr & PSP_CTRL_NOTE) save_psp_screenshot_bmp(g_fb16);
+        if (g_shot_toast > 0) {
+            g_shot_toast--;
+            ui_panel(118, 124, 244, 22, 0xEE182434u, 0xFF44FF88u);
+            ui_text(126, 131, g_shot_msg, 0xFF44FF88u);
+        }
         sceKernelDcacheWritebackInvalidateAll();
         sceDisplayWaitVblankStart();
         fbp0 = sceGuSwapBuffers();
