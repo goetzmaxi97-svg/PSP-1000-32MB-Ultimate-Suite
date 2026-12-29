@@ -108,12 +108,16 @@ void gu_core_end_env_map(void) {
 
 void gu_core_draw_rect(int x, int y, int w, int h, unsigned short col565) {
     sceGuDisable(GU_TEXTURE_2D);
+    sceGuDisable(GU_CULL_FACE);
+    sceGuDisable(GU_DEPTH_TEST);
     UiVtx2D *v = (UiVtx2D *)sceGuGetMemory(2 * sizeof(UiVtx2D));
     if (v) {
         v[0] = (UiVtx2D){ 0, 0, col565, (short)x, (short)y, 0 };
         v[1] = (UiVtx2D){ 0, 0, col565, (short)(x + w), (short)(y + h), 0 };
         sceGuDrawArray(GU_SPRITES, GU_TEXTURE_16BIT | GU_COLOR_5650 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, 2, 0, v);
     }
+    sceGuEnable(GU_DEPTH_TEST);
+    sceGuEnable(GU_CULL_FACE);
     sceGuEnable(GU_TEXTURE_2D);
 }
 
@@ -176,6 +180,8 @@ static const unsigned char g_font8x8[95][8] = {
 void gu_core_draw_text(int x, int y, unsigned short col565, int scale, const char *str) {
     if (!str || scale < 1) return;
     sceGuDisable(GU_TEXTURE_2D);
+    sceGuDisable(GU_CULL_FACE);
+    sceGuDisable(GU_DEPTH_TEST);
     int cx = x;
     while (*str) {
         unsigned char c = (unsigned char)*str++;
@@ -200,6 +206,8 @@ void gu_core_draw_text(int x, int y, unsigned short col565, int scale, const cha
         }
         cx += 8 * scale;
     }
+    sceGuEnable(GU_DEPTH_TEST);
+    sceGuEnable(GU_CULL_FACE);
     sceGuEnable(GU_TEXTURE_2D);
 }
 
