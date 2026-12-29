@@ -30,18 +30,19 @@ int main(void) {
 
     pspDebugScreenInit();
     pspDebugScreenPrintf("===================================================\n");
-    pspDebugScreenPrintf("  PSP-1001 USB DIRECTX DISPLAY BRIDGE (PSPLink)\n");
+    pspDebugScreenPrintf("  PSP-1001 USB DIRECTX DISPLAY BRIDGE (Dual-VRAM)\n");
     pspDebugScreenPrintf("===================================================\n\n");
 
     sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0);
     sceUsbStart("USBHostFSDriver", 0, 0);
     sceUsbActivate(0x1C9);
 
-    pspDebugScreenPrintf("USB aktiv (PID 0x1C9)! Warte auf orig_usbhostfs_pc.exe...\n");
+    pspDebugScreenPrintf("USB aktiv! Warte auf host0:/psp_frame.bin...\n");
     pspDebugScreenPrintf("[START] Beenden\n");
 
     SceCtrlData pad;
     SceUID fd = -1;
+    unsigned int rx_cnt = 0;
 
     while (g_run) {
         scePowerTick(PSP_POWER_TICK_ALL);
@@ -63,26 +64,28 @@ int main(void) {
                     tot += r;
                 }
                 if (tot == FRAME_BYTES) {
-                    void *fb = NULL; int stride = 512, pfmt = PSP_DISPLAY_PIXEL_FORMAT_8888;
-                    sceDisplayGetFrameBuf(&fb, &stride, &pfmt, 0);
-                    if (!fb) fb = (void *)0x04000000u;
-                    unsigned int uncached = ((unsigned int)fb) | 0x40000000u;
+                    rx_cnt++;
+                    void *fb0 = NULL; int stride = 512, pfmt = PSP_DISPLAY_PIXEL_FORMAT_8888;
+                    sceDisplayGetFrameBuf(&fb0, &stride, &pfmt, 0);
+                    unsigned int *vram_a = (unsigned int *)0x44000000u;
+                    unsigned int *vram_b = (unsigned int *)0x44088000u;
 
                     for (int y = 0; y < FRAME_H; ++y) {
-                        if (pfmt == PSP_DISPLAY_PIXEL_FORMAT_8888) {
-                            unsigned int *row32 = &((unsigned int *)uncached)[y * stride];
-                            const unsigned short *row16 = &rx_frame[y * FRAME_W];
-                            for (int x = 0; x < FRAME_W; ++x) {
-                                unsigned short c = row16[x];
-                                row32[x] = 0xFF000000u | (((c >> 11) & 0x1Fu) << 19) | (((c >> 5) & 0x3Fu) << 10) | ((c & 0x1Fu) << 3);
-                            }
-                        } else {
-                            memcpy(&((unsigned short *)uncached)[y * stride], &rx_frame[y * FRAME_W], FRAME_W * 2);
+                        unsigned int *ra = &vram_a[y * 512];
+                        unsigned int *rb = &vram_b[y * 512];
+                        const unsigned short *row16 = &rx_frame[y * FRAME_W];
+                        for (int x = 0; x < FRAME_W; ++x) {
+                            unsigned short c = row16[x];
+                            unsigned int px = 0xFF000000u | (((c >> 11) & 0x1Fu) << 19) | (((c >> 5) & 0x3Fu) << 10) | ((c & 0x1Fu) << 3);
+                            ra[x] = px;
+                            rb[x] = px;
                         }
                     }
                 } else { sceIoClose(fd); fd = -1; }
             } else { sceIoClose(fd); fd = -1; }
         } else {
+            pspDebugScreenSetXY(0, 7);
+            pspDebugScreenPrintf("Status: sceIoOpen=0x%08X | Frames: %u   ", (unsigned int)fd, rx_cnt);
             sceKernelDelayThread(100000);
         }
     }
