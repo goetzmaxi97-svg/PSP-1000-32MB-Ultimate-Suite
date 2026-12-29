@@ -162,7 +162,32 @@ static int g_fake_reg = 0;
 
 static int g_iso_mode = 0;
 static int g_hide_mac = 1;
-static int g_fs_drv = 0; /* 0=SONY FAT32, 1=DRATINIFS exFAT, 2=FAT32 TURBO */
+static int g_fs_drv = 0;
+static int g_ge_turbo = 1; /* 0=SONY FAT32, 1=DRATINIFS exFAT, 2=FAT32 TURBO */
+
+static void toggle_ge_turbo_driver(int enable) {
+    SceUID fd = sceIoOpen("ms0:/seplugins/PLUGINS.TXT", PSP_O_RDONLY, 0);
+    static char buf[2048], out[2048];
+    int n = 0;
+    if (fd >= 0) { n = sceIoRead(fd, buf, sizeof(buf) - 1); sceIoClose(fd); }
+    buf[(n > 0) ? n : 0] = 0; out[0] = 0;
+    int found = 0;
+    char *line = strtok(buf, "\r\n");
+    while (line) {
+        if (strstr(line, "psp_ge_turbo.prx")) {
+            found = 1;
+            strcat(out, enable ? "always, ms0:/seplugins/psp_ge_turbo.prx, on\r\n"
+                               : "always, ms0:/seplugins/psp_ge_turbo.prx, off\r\n");
+        } else {
+            strncat(out, line, sizeof(out) - strlen(out) - 4);
+            strcat(out, "\r\n");
+        }
+        line = strtok(NULL, "\r\n");
+    }
+    if (!found && enable) strcat(out, "always, ms0:/seplugins/psp_ge_turbo.prx, on\r\n");
+    fd = sceIoOpen("ms0:/seplugins/PLUGINS.TXT", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (fd >= 0) { sceIoWrite(fd, out, strlen(out)); sceIoClose(fd); sceIoSync("ms0:", 0); }
+}
 
 static void apply_fs_driver_setting(int drv_idx) {
     SceUID fd = sceIoOpen("ms0:/seplugins/PLUGINS.TXT", PSP_O_RDONLY, 0);
@@ -195,7 +220,7 @@ static const char *k_vsh_help[9][2] = {
     { "CPU/Bus-Takt in Spielen & Apps.", "333 MHz = volle Leistung (Standard)." },
     { "Inferno: Schnellster ISO-Treiber.", "M33 / NP9660: Fuer aeltere Spiele." },
     { "Schaltet XMB-Plugins (VSH) an/aus.", "Wirkt nach kurzem Restart VSH." },
-    { "Schaltet Spiel-Plugins (GAME) an/aus.", "Spart RAM bei knappen Spielen." },
+    { "GE TURBO 2026: Bus-Takt & D-Cache-Hook", "fuer schnellere 3D- & UI-Grafik." },
     { "Verbirgt die echte WLAN-MAC-Adresse", "im System-Info-Menue (Datenschutz)." },
     { "Wechselt Dateisystem-Treiber (ms0:):", "SONY FAT32, DratiniFS exFAT oder Turbo." },
     { "Startet die USB-Verbindung zum PC", "direkt ohne Umweg ueber Einstellungen." },
@@ -218,6 +243,8 @@ static void load_ark_extra_settings(void) {
     if (strstr(buf, "fsdrv:exfat")) g_fs_drv = 1;
     else if (strstr(buf, "fsdrv:turbo")) g_fs_drv = 2;
     else g_fs_drv = 0;
+    if (strstr(buf, "geturbo:off")) g_ge_turbo = 0;
+    else g_ge_turbo = 1;
 }
 
 static void toggle_plugins_scope(const char *scope, int enable) {
@@ -246,8 +273,8 @@ static void save_ark_all_settings(void) {
         const char *iso_s[4] = { "inferno", "m33", "np9660", "normal" };
         const char *fs_s[3] = { "fat32", "exfat", "turbo" };
         char extra[160];
-        int n = snprintf(extra, sizeof(extra), "always, umdmode:%s, on\nalways, hidemac, %s\nalways, fsdrv:%s, on\n",
-                         iso_s[g_iso_mode & 3], g_hide_mac ? "on" : "off", fs_s[g_fs_drv % 3]);
+        int n = snprintf(extra, sizeof(extra), "always, umdmode:%s, on\nalways, hidemac, %s\nalways, fsdrv:%s, on\nalways, geturbo:%s, on\n",
+                         iso_s[g_iso_mode & 3], g_hide_mac ? "on" : "off", fs_s[g_fs_drv % 3], g_ge_turbo ? "on" : "off");
         if (n > 0) sceIoWrite(fd, extra, (size_t)n);
         sceIoClose(fd);
         sceIoSync("ms0:", 0);
@@ -351,7 +378,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
             snprintf(v1, sizeof(v1), "%d MHz", g_clk_game);
             snprintf(v2, sizeof(v2), "%s", iso_n[g_iso_mode & 3]);
             snprintf(v3, sizeof(v3), "%s", vsh_plugs_on ? "AKTIV" : "AUS");
-            snprintf(v4, sizeof(v4), "%s", game_plugs_on ? "AKTIV" : "AUS");
+            snprintf(v4, sizeof(v4), "%s", g_ge_turbo ? "GE TURBO 2026" : "SONY GE");
             snprintf(v5, sizeof(v5), "%s", g_hide_mac ? "VERBORGEN" : "SICHTBAR");
             snprintf(v6, sizeof(v6), "%s", reg_n[g_fake_reg & 3]);
             snprintf(v7, sizeof(v7), "%s", g_usb_on ? "VERBUNDEN" : "GETRENNT");
@@ -368,7 +395,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
 
             const char *labels[9] = {
                 "XMB CPU-Takt", "Game PLL-Takt", "UMD ISO-Treiber",
-                "VSH-Plugins (XMB)", "Game-Plugins", "MAC-Adresse",
+                "VSH-Plugins (XMB)", "GE-Treiber", "MAC-Adresse",
                 "MS0-Treiber", "USB-Verbindung", "System-Aktion"
             };
             const char *vals[9] = { v0, v1, v2, v3, v4, v5, v6, v7, v8 };
@@ -382,8 +409,8 @@ static int vshmenu_thread(SceSize args, void *argp) {
                 }
                 draw_str(vram, bw, pfmt, px + 18, iy + 2, labels[i], is_sel ? 0xFFFFFFFFu : 0xFFCBD5E1u);
 
-                int is_on = (i == 3 && vsh_plugs_on) || (i == 4 && game_plugs_on) || (i == 5 && g_hide_mac) || (i == 7 && g_usb_on);
-                int is_off = (i == 3 && !vsh_plugs_on) || (i == 4 && !game_plugs_on) || (i == 7 && !g_usb_on);
+                int is_on = (i == 3 && vsh_plugs_on) || (i == 4 && g_ge_turbo) || (i == 5 && g_hide_mac) || (i == 7 && g_usb_on);
+                int is_off = (i == 3 && !vsh_plugs_on) || (i == 4 && !g_ge_turbo) || (i == 7 && !g_usb_on);
                 u32 p_fill = is_on ? 0xFF133829u : (is_off ? 0xFF3A1C24u : (is_sel ? 0xFF332620u : 0xFF1A2233u));
                 u32 p_bord = is_on ? 0xFF4ADE80u : (is_off ? 0xFFF87171u : (is_sel ? 0xFFF8B48Au : 0xFF334155u));
                 u32 p_txt  = is_on ? 0xFF86EFACu : (is_off ? 0xFFFCA5A5u : (is_sel ? 0xFFF8B48Au : 0xFF93C5FDu));
@@ -418,7 +445,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
             else if (g_sel == 1) { g_clk_game = prev_clock(g_clk_game); }
             else if (g_sel == 2) { g_iso_mode = (g_iso_mode + 3) % 4; }
             else if (g_sel == 3) { vsh_plugs_on = !vsh_plugs_on; toggle_plugins_scope("vsh", vsh_plugs_on); }
-            else if (g_sel == 4) { game_plugs_on = !game_plugs_on; toggle_plugins_scope("game", game_plugs_on); }
+            else if (g_sel == 4) { g_ge_turbo = !g_ge_turbo; toggle_ge_turbo_driver(g_ge_turbo); }
             else if (g_sel == 5) { g_hide_mac = !g_hide_mac; }
             else if (g_sel == 6) { g_fs_drv = (g_fs_drv + 2) % 3; apply_fs_driver_setting(g_fs_drv); }
             else if (g_sel == 8) { pwr_act = (pwr_act + 3) % 4; }
@@ -428,7 +455,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
             else if (g_sel == 1) { g_clk_game = next_clock(g_clk_game); }
             else if (g_sel == 2) { g_iso_mode = (g_iso_mode + 1) % 4; }
             else if (g_sel == 3) { vsh_plugs_on = !vsh_plugs_on; toggle_plugins_scope("vsh", vsh_plugs_on); }
-            else if (g_sel == 4) { game_plugs_on = !game_plugs_on; toggle_plugins_scope("game", game_plugs_on); }
+            else if (g_sel == 4) { g_ge_turbo = !g_ge_turbo; toggle_ge_turbo_driver(g_ge_turbo); }
             else if (g_sel == 5) { g_hide_mac = !g_hide_mac; }
             else if (g_sel == 6) { g_fs_drv = (g_fs_drv + 1) % 3; apply_fs_driver_setting(g_fs_drv); }
             else if (g_sel == 7) {

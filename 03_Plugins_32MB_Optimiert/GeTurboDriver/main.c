@@ -33,7 +33,7 @@ static void install_ge_hooks(void) {
     u32 fn_addr = sctrlHENFindFunction("sceGE_Manager", "sceGe_user", 0xAB49E76A);
     if (fn_addr) {
         orig_sceGeListEnQueue = (void *)fn_addr;
-        sctrlHENPatchSyscall(fn_addr, hooked_sceGeListEnQueue);
+        sctrlHENPatchSyscall((void *)fn_addr, hooked_sceGeListEnQueue);
     }
 }
 
