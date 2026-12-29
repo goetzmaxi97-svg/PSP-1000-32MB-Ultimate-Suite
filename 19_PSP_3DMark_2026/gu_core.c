@@ -4,7 +4,7 @@
 #include <pspiofilemgr.h>
 #include <string.h>
 
-unsigned int __attribute__((aligned(64))) g_gu_list[131072];
+unsigned int __attribute__((aligned(64))) g_gu_list[262144];
 void *g_current_fb_offset = (void *)DRAW_BUF;
 
 typedef struct {

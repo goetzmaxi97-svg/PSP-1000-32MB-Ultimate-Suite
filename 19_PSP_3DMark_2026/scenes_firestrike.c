@@ -11,7 +11,7 @@
 
 #define FS_MAX_PARTICLES 1800
 #define FS_MAX_BODIES    220
-#define LIMB_SEGS        10
+#define LIMB_SEGS        8
 
 typedef struct {
     float u, v;
@@ -418,7 +418,7 @@ void fs_gt1_render(void) {
     setup_3d_camera(sinf(g_time * 0.7f) * 0.85f, 0.15f, -0.5f, -4.3f);
     setup_4_hardware_lights(g_time * 1.4f);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    draw_cave_hall(1); render_showdown(1.25f, g_time * 0.45f); render_particles(FS_MAX_PARTICLES);
+    draw_cave_hall(1); render_showdown(1.25f, g_time * 0.45f); render_particles(1200);
     sceGuDisable(GU_LIGHTING);
 }
 
