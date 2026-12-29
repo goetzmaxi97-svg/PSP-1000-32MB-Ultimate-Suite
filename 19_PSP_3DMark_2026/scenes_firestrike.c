@@ -205,7 +205,7 @@ void fs_scenes_init(void) {
     for (int i = 0; i != FS_MAX_PARTICLES; ++i) {
         g_particles[i].x = (fs_randf() * 2.0f - 1.0f) * 2.8f;
         g_particles[i].y = -1.5f + fs_randf() * 3.1f;
-        g_particles[i].z = -2.2f - fs_randf() * 5.2f;
+        g_particles[i].z = -2.0f - fs_randf() * 35.0f;
         g_particles[i].vx = (fs_randf() - 0.5f) * 0.45f;
         g_particles[i].vy = 0.65f + fs_randf() * 1.15f;
         g_particles[i].vz = (fs_randf() - 0.5f) * 0.45f;
@@ -292,104 +292,93 @@ static void draw_disc(float cx, float cy, float cz, float r, unsigned int cc, un
 }
 
 /* Offene 360-Grad Vulkan-Schlucht (kein grauer Kasten! Gluehender Lava-Fluss + gezackte Basalt-Klippen) */
-static void draw_cave_hall(int bridge_mode) {
+static void draw_cave_hall(int bridge_mode, float march_z) {
     sceGuDisable(GU_TEXTURE_2D);
-    /* 1. Runder 360-Grad-Horizont-Ring (Tiefschwarz oben -> Glut-Orange am Horizont) */
-    draw_limb16(0.0f, 1.8f, -4.5f, 0,0,0, 14.5f, 14.5f, 14.5f, 14.5f, 3.6f, 0xFF142866u, 0xFF0A0810u);
+    draw_limb16(0.0f, 1.8f, march_z - 2.0f, 0,0,0, 18.0f, 18.0f, 18.0f, 18.0f, 3.8f, 0xFF142866u, 0xFF0A0810u);
 
-    /* 2. Fliessender, texturierter Magma-Fluss unter der Bruecke + Basalt-Ufer */
     assets_bind_lava_veins();
     float flow = g_time * 0.14f;
+    float z_near = march_z + 6.0f, z_far = march_z - 28.0f;
     FsLitVtx *vl = (FsLitVtx *)sceGuGetMemory(6 * sizeof(FsLitVtx));
     if (vl) {
         unsigned int lc = bridge_mode ? 0xFFFFFFFFu : 0xFFCCDDEEu;
-        vl[0]=(FsLitVtx){0.0f, flow,      lc, 0,1,0, -2.1f, -1.72f, -15.0f};
-        vl[1]=(FsLitVtx){0.0f, flow+3.5f, lc, 0,1,0, -2.1f, -1.72f,   2.0f};
-        vl[2]=(FsLitVtx){2.0f, flow+3.5f, lc, 0,1,0,  2.1f, -1.72f,   2.0f};
-        vl[3]=(FsLitVtx){0.0f, flow,      lc, 0,1,0, -2.1f, -1.72f, -15.0f};
-        vl[4]=(FsLitVtx){2.0f, flow+3.5f, lc, 0,1,0,  2.1f, -1.72f,   2.0f};
-        vl[5]=(FsLitVtx){2.0f, flow,      lc, 0,1,0,  2.1f, -1.72f, -15.0f};
+        vl[0]=(FsLitVtx){0.0f, flow,      lc, 0,1,0, -2.1f, -1.72f, z_far};
+        vl[1]=(FsLitVtx){0.0f, flow+6.0f, lc, 0,1,0, -2.1f, -1.72f, z_near};
+        vl[2]=(FsLitVtx){2.0f, flow+6.0f, lc, 0,1,0,  2.1f, -1.72f, z_near};
+        vl[3]=(FsLitVtx){0.0f, flow,      lc, 0,1,0, -2.1f, -1.72f, z_far};
+        vl[4]=(FsLitVtx){2.0f, flow+6.0f, lc, 0,1,0,  2.1f, -1.72f, z_near};
+        vl[5]=(FsLitVtx){2.0f, flow,      lc, 0,1,0,  2.1f, -1.72f, z_far};
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, vl);
     }
     sceGuDisable(GU_TEXTURE_2D);
     FsLitVtx *v = (FsLitVtx *)sceGuGetMemory(12 * sizeof(FsLitVtx));
     if (v) {
-        v[0]=(FsLitVtx){0,0,0xFF141218u,0,1,0,-12.0f,-1.65f,-15.0f}; v[1]=(FsLitVtx){0,0,0xFF141218u,0,1,0,-12.0f,-1.65f,2.0f}; v[2]=(FsLitVtx){0,0,0xFF281818u,0,1,0,-2.0f,-1.68f,2.0f};
-        v[3]=(FsLitVtx){0,0,0xFF141218u,0,1,0,-12.0f,-1.65f,-15.0f}; v[4]=(FsLitVtx){0,0,0xFF281818u,0,1,0,-2.0f,-1.68f,2.0f}; v[5]=(FsLitVtx){0,0,0xFF281818u,0,1,0,-2.0f,-1.68f,-15.0f};
-        v[6]=(FsLitVtx){0,0,0xFF201824u,0,1,0,  2.0f,-1.68f,-15.0f}; v[7]=(FsLitVtx){0,0,0xFF201824u,0,1,0, 2.0f,-1.68f,2.0f}; v[8]=(FsLitVtx){0,0,0xFF141822u,0,1,0,12.0f,-1.65f,2.0f};
-        v[9]=(FsLitVtx){0,0,0xFF201824u,0,1,0,  2.0f,-1.68f,-15.0f}; v[10]=(FsLitVtx){0,0,0xFF141822u,0,1,0,12.0f,-1.65f,2.0f}; v[11]=(FsLitVtx){0,0,0xFF141822u,0,1,0,12.0f,-1.65f,-15.0f};
+        v[0]=(FsLitVtx){0,0,0xFF141218u,0,1,0,-14.0f,-1.65f,z_far}; v[1]=(FsLitVtx){0,0,0xFF141218u,0,1,0,-14.0f,-1.65f,z_near}; v[2]=(FsLitVtx){0,0,0xFF281818u,0,1,0,-2.0f,-1.68f,z_near};
+        v[3]=(FsLitVtx){0,0,0xFF141218u,0,1,0,-14.0f,-1.65f,z_far}; v[4]=(FsLitVtx){0,0,0xFF281818u,0,1,0,-2.0f,-1.68f,z_near}; v[5]=(FsLitVtx){0,0,0xFF281818u,0,1,0,-2.0f,-1.68f,z_far};
+        v[6]=(FsLitVtx){0,0,0xFF201824u,0,1,0,  2.0f,-1.68f,z_far}; v[7]=(FsLitVtx){0,0,0xFF201824u,0,1,0, 2.0f,-1.68f,z_near}; v[8]=(FsLitVtx){0,0,0xFF141822u,0,1,0,14.0f,-1.65f,z_near};
+        v[9]=(FsLitVtx){0,0,0xFF201824u,0,1,0,  2.0f,-1.68f,z_far}; v[10]=(FsLitVtx){0,0,0xFF141822u,0,1,0,14.0f,-1.65f,z_near}; v[11]=(FsLitVtx){0,0,0xFF141822u,0,1,0,14.0f,-1.65f,z_far};
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 12, 0, v);
     }
 
-    /* 3. Vollmond + steinerne Felsboegen & Basalt-Klippen */
-    draw_disc(3.2f, 2.1f, -13.5f, 0.72f, 0xFFFFFFFFu, 0xFFFFEECCu);
-    draw_limb16(-4.2f, 2.4f, -10.5f, 0, 0, -0.75f, 0.35f, 0.35f, 0.25f, 0.25f, 3.2f, 0xFF18141Eu, 0xFF2A202Cu);
-    draw_limb16( 4.2f, 2.4f, -10.5f, 0, 0,  0.75f, 0.35f, 0.35f, 0.25f, 0.25f, 3.2f, 0xFF181C28u, 0xFF2C384Cu);
-    draw_spike(-7.2f, -1.2f, -9.5f, 0.1f,0, -0.25f, 1.15f, 2.2f, 0xFF100E14u, 0xFF221A26u);
-    draw_spike(-8.2f, -1.2f, -6.5f,-0.1f,0, -0.35f, 1.25f, 2.6f, 0xFF100E14u, 0xFF1E1822u);
-    draw_spike( 7.2f, -1.2f, -9.8f, 0.1f,0,  0.25f, 1.15f, 2.3f, 0xFF121620u, 0xFF242E3Eu);
-    draw_spike( 8.2f, -1.2f, -6.8f,-0.1f,0,  0.35f, 1.25f, 2.7f, 0xFF121620u, 0xFF202A38u);
+    draw_disc(3.2f, 2.2f, march_z - 16.0f, 0.78f, 0xFFFFFFFFu, 0xFFFFEECCu);
+    float seg = floorf((-march_z) * 0.125f) * 8.0f;
+    for (int k = 0; k != 3; ++k) {
+        float az = -6.0f - seg - (float)k * 8.0f;
+        draw_limb16(-4.3f, 2.3f, az, 0, 0, -0.75f, 0.35f, 0.35f, 0.25f, 0.25f, 3.2f, 0xFF18141Eu, 0xFF2A202Cu);
+        draw_limb16( 4.3f, 2.3f, az, 0, 0,  0.75f, 0.35f, 0.35f, 0.25f, 0.25f, 3.2f, 0xFF181C28u, 0xFF2C384Cu);
+        draw_spike(-7.5f, -1.2f, az, 0.1f,0, -0.25f, 1.15f, 2.3f, 0xFF100E14u, 0xFF221A26u);
+        draw_spike( 7.5f, -1.2f, az, 0.1f,0,  0.25f, 1.15f, 2.3f, 0xFF121620u, 0xFF242E3Eu);
+    }
 
     if (bridge_mode) {
-        /* Massive Stein-Bogenbruecke mit Pfeilern bis in die Lava, Bruestung & gluehenden Rissen */
         FsLitVtx *bv1 = (FsLitVtx *)sceGuGetMemory(24 * sizeof(FsLitVtx));
         if (bv1) {
             int bi = 0;
             for (int s = -5; s != 6; ++s) {
-                float x = (float)s * 0.52f, ay = -1.28f - (float)(s * s) * 0.015f;
-                bv1[bi++] = (FsLitVtx){ 0,0, 0xFF342C3Cu, 0,1,0, x, ay, -3.45f };
-                bv1[bi++] = (FsLitVtx){ 0,1, 0xFF221C28u, 0,1,0, x, ay, -5.15f };
+                float x = (float)s * 0.54f, ay = -1.28f - (float)(s * s) * 0.014f;
+                bv1[bi++] = (FsLitVtx){ 0,0, 0xFF342C3Cu, 0,1,0, x, ay, march_z + 1.1f };
+                bv1[bi++] = (FsLitVtx){ 0,1, 0xFF221C28u, 0,1,0, x, ay, march_z - 1.1f };
             }
             sceGumDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, bi, 0, bv1);
         }
-        /* Steinpfeiler & Bruestungszacken */
         for (int p = -2; p != 3; ++p) {
             float px = (float)p * 1.15f, py = -1.32f - (float)(p * p) * 0.04f;
-            draw_limb16(px, py - 0.35f, -3.50f, 0,0,0, 0.16f, 0.14f, 0.18f, 0.16f, 0.36f, 0xFF1A1620u, 0xFF3A3244u);
-            draw_limb16(px, py - 0.35f, -5.10f, 0,0,0, 0.16f, 0.14f, 0.18f, 0.16f, 0.36f, 0xFF1A1620u, 0xFF3A3244u);
-            draw_spike(px, py + 0.14f, -3.50f, 0,0,0, 0.10f, 0.18f, 0xFF282230u, 0xFF1866FFu);
-            draw_spike(px, py + 0.14f, -5.10f, 0,0,0, 0.10f, 0.18f, 0xFF282230u, 0xFF1866FFu);
-        }
-        /* Gluehende Lava-Risse auf der Brueckenfahrbahn */
-        FsLitVtx *bv2 = (FsLitVtx *)sceGuGetMemory(12 * sizeof(FsLitVtx));
-        if (bv2) {
-            bv2[0]=(FsLitVtx){0,0,0xFF1866FFu,0,1,0,-1.8f,-1.27f,-4.25f}; bv2[1]=(FsLitVtx){0,0,0xFFFFEE88u,0,1,0,0.0f,-1.26f,-4.32f}; bv2[2]=(FsLitVtx){0,0,0xFF1866FFu,0,1,0,1.8f,-1.27f,-4.25f};
-            bv2[3]=(FsLitVtx){0,0,0xFF1866FFu,0,1,0,-1.8f,-1.27f,-4.25f}; bv2[4]=(FsLitVtx){0,0,0xFF1866FFu,0,1,0,1.8f,-1.27f,-4.25f}; bv2[5]=(FsLitVtx){0,0,0xFFFFEE88u,0,1,0,0.0f,-1.26f,-4.20f};
-            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 6, 0, bv2);
+            draw_limb16(px, py - 0.35f, march_z + 0.95f, 0,0,0, 0.16f, 0.14f, 0.18f, 0.16f, 0.36f, 0xFF1A1620u, 0xFF3A3244u);
+            draw_limb16(px, py - 0.35f, march_z - 0.95f, 0,0,0, 0.16f, 0.14f, 0.18f, 0.16f, 0.36f, 0xFF1A1620u, 0xFF3A3244u);
+            draw_spike(px, py + 0.14f, march_z + 0.95f, 0,0,0, 0.10f, 0.18f, 0xFF282230u, 0xFF1866FFu);
+            draw_spike(px, py + 0.14f, march_z - 0.95f, 0,0,0, 0.10f, 0.18f, 0xFF282230u, 0xFF1866FFu);
         }
     }
     sceGuEnable(GU_TEXTURE_2D);
 }
 
-typedef struct { float t, dx, dy, dry, dslash, ax, ay, ary, aguide, clash; } FsKeyframe;
-static void sample_fight_kf(float tm, FsKeyframe *out);
-static void setup_3d_camera(float cam_x, float cam_y, float cam_z, float look_z) {
+static void setup_3d_camera(float cam_x, float cam_y, float cam_z, float look_x, float look_z) {
     sceGuClearColor(0xFF0A0810u);
     sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
     sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_CULL_FACE);
     sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
-    sceGumPerspective(56.0f, 480.0f / 272.0f, 0.5f, 40.0f);
+    sceGumPerspective(56.0f, 480.0f / 272.0f, 0.5f, 42.0f);
     sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
-    FsKeyframe shk; sample_fight_kf(g_time * 1.15f, &shk); float imp = (shk.clash > 0.65f) ? (sinf(g_time * 95.0f) * 0.07f * shk.clash) : 0.0f;
-    ScePspFVector3 eye = { cam_x + imp, cam_y + imp * 0.7f, cam_z }, center = { imp * 0.5f, -0.05f, look_z }, up = { 0.0f, 1.0f, 0.0f };
+    FsKeyframe shk; sample_fight_kf(g_time * 0.42f, &shk);
+    float imp = (shk.clash > 0.70f) ? (sinf(g_time * 90.0f) * 0.06f * shk.clash) : 0.0f;
+    ScePspFVector3 eye = { cam_x + imp, cam_y + imp * 0.6f, cam_z }, center = { look_x, -0.05f, look_z }, up = { 0.0f, 1.0f, 0.0f };
     sceGumLookAt(&eye, &center, &up);
 }
 
-
 static const FsKeyframe g_fs_kf[8] = {
-    { 0.00f, -1.25f, 0.00f,  0.45f,  0.00f,  1.25f, 0.00f, -0.45f,  0.00f, 0.0f },
-    { 0.85f, -0.55f, 0.28f,  0.30f, -0.65f,  0.95f, 0.05f, -0.35f,  0.25f, 0.0f },
-    { 1.45f, -0.32f, 0.02f,  0.20f,  0.85f,  0.36f, 0.00f, -0.25f,  0.45f, 1.0f },
-    { 2.10f, -0.65f, 0.00f,  0.40f,  0.20f,  0.55f, 0.42f,  2.80f, -0.55f, 0.2f },
-    { 2.75f, -0.42f, 0.12f,  0.15f, -0.75f,  0.34f, 0.08f,  6.05f,  0.65f, 1.0f },
-    { 3.35f, -0.85f, 0.35f, -0.20f,  0.55f,  0.80f, 0.30f,  6.28f, -0.30f, 0.3f },
-    { 4.00f, -1.25f, 0.00f,  0.45f,  0.00f,  1.25f, 0.00f,  6.28f,  0.00f, 0.0f },
-    { 4.50f, -1.25f, 0.00f,  0.45f,  0.00f,  1.25f, 0.00f,  6.28f,  0.00f, 0.0f }
+    {  0.00f, -1.18f, 0.00f,  0.65f,  0.00f,  1.18f, 0.00f, -0.65f,  0.00f, 0.0f },
+    {  2.20f, -0.78f, 0.04f,  0.55f, -0.35f,  0.82f, 0.02f, -0.55f,  0.20f, 0.0f },
+    {  4.10f, -0.36f, 0.14f,  0.35f,  0.80f,  0.38f, 0.04f, -0.35f,  0.45f, 1.0f },
+    {  5.80f, -0.55f, 0.02f,  0.45f,  0.15f,  0.48f, 0.28f,  2.60f, -0.45f, 0.2f },
+    {  7.60f, -0.38f, 0.08f,  0.25f, -0.70f,  0.35f, 0.05f,  5.95f,  0.55f, 1.0f },
+    {  9.40f, -0.72f, 0.18f,  0.35f,  0.35f,  0.72f, 0.16f,  6.28f, -0.25f, 0.2f },
+    { 10.60f, -1.12f, 0.00f,  0.65f,  0.00f,  1.12f, 0.00f,  6.28f,  0.00f, 0.0f },
+    { 11.50f, -1.18f, 0.00f,  0.65f,  0.00f,  1.18f, 0.00f,  6.28f,  0.00f, 0.0f }
 };
 
 static void sample_fight_kf(float tm, FsKeyframe *out) {
-    float cyc = fmodf(tm, 4.50f);
-    int idx = (int)(cyc * 1.55f);
+    float cyc = fmodf(tm, 11.50f);
+    int idx = (int)(cyc * 0.608f);
     if (idx != 0 && idx != 1 && idx != 2 && idx != 3 && idx != 4 && idx != 5) idx = 6;
     const FsKeyframe *a = &g_fs_kf[idx];
     const FsKeyframe *b = &g_fs_kf[idx + 1];
@@ -408,54 +397,37 @@ static void sample_fight_kf(float tm, FsKeyframe *out) {
     out->clash  = a->clash  + (b->clash  - a->clash)  * s;
 }
 
-static void render_showdown(float dist_scale, float rot_offset) {
+static void render_showdown(float dist_scale, float march_z) {
     FsKeyframe kf;
-    sample_fight_kf(g_time * 1.15f, &kf);
-    float sc = dist_scale * 0.80f;
+    sample_fight_kf(g_time * 0.42f, &kf);
+    float sc = dist_scale * 0.82f;
+    float dz = march_z + sinf(g_time * 0.55f) * 0.22f;
+    float az = march_z - sinf(g_time * 0.55f) * 0.22f;
 
     assets_bind_lava_veins();
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    ScePspFVector3 p_l = { kf.dx * sc, kf.dy, -4.3f };
-    sceGumTranslate(&p_l); sceGumRotateY(kf.dry + rot_offset * 0.20f);
+    ScePspFVector3 p_l = { kf.dx * sc, kf.dy, dz };
+    sceGumTranslate(&p_l); sceGumRotateY(kf.dry);
     draw_fire_demon(kf.dslash);
 
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    ScePspFVector3 p_d1 = { kf.dx * sc - 0.85f, 1.48f + sinf(g_time * 3.1f) * 0.10f, -5.2f };
+    ScePspFVector3 p_d1 = { kf.dx * sc - 0.95f, 1.48f + sinf(g_time * 2.2f) * 0.08f, dz - 0.9f };
     sceGumTranslate(&p_d1); draw_magma_drone(g_time, 0.0f);
 
     sceGuDisable(GU_TEXTURE_2D);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    ScePspFVector3 p_r = { kf.ax * sc, kf.ay, -4.3f };
-    sceGumTranslate(&p_r); sceGumRotateY(kf.ary - rot_offset * 0.20f);
-    draw_ice_assassin(g_time, kf.aguide);
+    ScePspFVector3 p_r = { kf.ax * sc, kf.ay, az };
+    sceGumTranslate(&p_r); sceGumRotateY(kf.ary);
+    draw_ice_assassin(g_time * 0.65f, kf.aguide);
 
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    ScePspFVector3 p_d2 = { kf.ax * sc + 0.85f, 1.48f + cosf(g_time * 2.8f) * 0.10f, -5.4f };
+    ScePspFVector3 p_d2 = { kf.ax * sc + 0.95f, 1.48f + cosf(g_time * 2.0f) * 0.08f, az - 1.0f };
     sceGumTranslate(&p_d2); draw_magma_drone(g_time, 2.1f);
 
-    /* Energie-Leuchtspuren (Sword Trails) beim Schlagabtausch */
-    if ((int)(fabsf(kf.dslash) * 10.0f) != 0) {
-        sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D);
-        sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0x888888u, 0x888888u);
-        FsLitVtx *tr = (FsLitVtx *)sceGuGetMemory(12 * sizeof(FsLitVtx));
-        if (tr) {
-            float fx = kf.dx * sc + 0.35f, fy = kf.dy + 0.15f;
-            tr[0]=(FsLitVtx){0,0,0xFF1866FFu,0,0,1,fx,fy+0.45f,-4.15f}; tr[1]=(FsLitVtx){0,0,0x001833AAu,0,0,1,fx-0.65f,fy+0.65f,-4.35f}; tr[2]=(FsLitVtx){0,0,0xFFFFFFFFu,0,0,1,fx+0.35f,fy-0.15f,-4.05f};
-            tr[3]=(FsLitVtx){0,0,0xFF1866FFu,0,0,1,fx,fy+0.45f,-4.15f}; tr[4]=(FsLitVtx){0,0,0xFFFFFFFFu,0,0,1,fx+0.35f,fy-0.15f,-4.05f}; tr[5]=(FsLitVtx){0,0,0x001833AAu,0,0,1,fx-0.45f,fy-0.45f,-4.35f};
-            float ax = kf.ax * sc - 0.35f, ay = kf.ay + 0.18f;
-            tr[6]=(FsLitVtx){0,0,0xFFFFEE88u,0,0,1,ax,ay+0.40f,-4.15f}; tr[7]=(FsLitVtx){0,0,0x00886622u,0,0,1,ax+0.65f,ay+0.60f,-4.35f}; tr[8]=(FsLitVtx){0,0,0xFFFFFFFFu,0,0,1,ax-0.35f,ay-0.15f,-4.05f};
-            tr[9]=(FsLitVtx){0,0,0xFFFFEE88u,0,0,1,ax,ay+0.40f,-4.15f}; tr[10]=(FsLitVtx){0,0,0xFFFFFFFFu,0,0,1,ax-0.35f,ay-0.15f,-4.05f}; tr[11]=(FsLitVtx){0,0,0x00886622u,0,0,1,ax+0.45f,ay-0.40f,-4.35f};
-            sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-            sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 12, 0, tr);
-        }
-        sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING);
-    }
-
-    /* Dynamische Bodenschatten unter beiden Kaempfern */
     sceGuDisable(GU_LIGHTING); sceGuDisable(GU_TEXTURE_2D);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    draw_disc(kf.dx * sc, -1.62f, -4.3f, 0.58f, 0xFF060508u, 0xFF141218u);
-    draw_disc(kf.ax * sc, -1.62f, -4.3f, 0.54f, 0xFF060508u, 0xFF141218u);
+    draw_disc(kf.dx * sc, -1.62f, dz, 0.58f, 0xFF060508u, 0xFF141218u);
+    draw_disc(kf.ax * sc, -1.62f, az, 0.54f, 0xFF060508u, 0xFF141218u);
     sceGuEnable(GU_LIGHTING);
 
     if ((int)(kf.clash * 10.0f) != 0) {
@@ -464,12 +436,12 @@ static void render_showdown(float dist_scale, float rot_offset) {
         sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0xBBBBBBu, 0xBBBBBBu);
         sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
         float cx = (kf.dx + kf.ax) * 0.5f * sc, cy = 0.18f + (kf.dy + kf.ay) * 0.5f;
-        draw_katana(cx - 0.35f * kf.clash, cy - 0.35f * kf.clash, -4.02f, 0, 0, -0.78f, 0.98f * kf.clash, 0.0f, 0x001866FFu, 0xFFFFFFFFu, 0x001866FFu);
-        draw_katana(cx + 0.35f * kf.clash, cy - 0.35f * kf.clash, -4.02f, 0, 0,  0.78f, 0.98f * kf.clash, 0.0f, 0x00FFDD66u, 0xFFFFFFFFu, 0x00FFDD66u);
+        draw_katana(cx - 0.35f * kf.clash, cy - 0.35f * kf.clash, march_z + 0.25f, 0, 0, -0.78f, 0.98f * kf.clash, 0.0f, 0x001866FFu, 0xFFFFFFFFu, 0x001866FFu);
+        draw_katana(cx + 0.35f * kf.clash, cy - 0.35f * kf.clash, march_z + 0.25f, 0, 0,  0.78f, 0.98f * kf.clash, 0.0f, 0x00FFDD66u, 0xFFFFFFFFu, 0x00FFDD66u);
         for (int spk = 0; spk != 8; ++spk) {
             float ang = -1.2f + (float)spk * 0.34f;
-            float dist = 0.25f + fmodf(g_time * 4.5f + (float)spk * 0.17f, 0.75f);
-            draw_spike(cx + sinf(ang) * dist, cy + cosf(ang) * dist * 0.8f, -4.0f, 0, 0, -ang, 0.015f, 0.09f, 0xFF1866FFu, 0xFFFFFFFFu);
+            float dist = 0.25f + fmodf(g_time * 3.5f + (float)spk * 0.17f, 0.75f);
+            draw_spike(cx + sinf(ang) * dist, cy + cosf(ang) * dist * 0.8f, march_z + 0.28f, 0, 0, -ang, 0.015f, 0.09f, 0xFF1866FFu, 0xFFFFFFFFu);
         }
         sceGuDisable(GU_BLEND); sceGuEnable(GU_LIGHTING);
     }
@@ -500,36 +472,41 @@ static void render_particles(int count) {
 
 void fs_demo_update(float dt) { g_time += dt; step_particles(dt); }
 void fs_demo_render(void) {
-    float fly = cosf(g_time * 0.14f);
-    setup_3d_camera(sinf(g_time * 0.35f) * 1.95f, 0.45f + fly * 0.45f, -0.4f - fly * 1.35f, -4.3f);
-    setup_4_hardware_lights(g_time);
+    float march_z = -4.3f - g_time * 0.42f;
+    float drift_x = sinf(g_time * 0.14f) * 0.55f;
+    setup_3d_camera(drift_x, 0.38f + cosf(g_time * 0.12f) * 0.16f, march_z + 3.85f, drift_x * 0.3f, march_z);
+    setup_4_hardware_lights(g_time * 0.6f);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    draw_cave_hall(0); render_showdown(1.30f, sinf(g_time * 0.4f) * 0.3f); render_particles(450);
+    draw_cave_hall(0, march_z); render_showdown(1.22f, march_z); render_particles(450);
     sceGuDisable(GU_LIGHTING);
 }
 
 void fs_gt1_update(float dt) { g_time += dt; step_particles(dt); }
 void fs_gt1_render(void) {
-    setup_3d_camera(cosf(g_time * 0.65f) * 2.15f, -0.35f + sinf(g_time * 0.45f) * 0.35f, -1.1f + sinf(g_time * 0.65f) * 1.15f, -4.3f);
-    setup_4_hardware_lights(g_time * 1.4f);
+    float march_z = -4.3f - g_time * 0.55f;
+    float drift_x = sinf(g_time * 0.18f) * 0.75f;
+    setup_3d_camera(drift_x, -0.22f + sinf(g_time * 0.15f) * 0.14f, march_z + 3.45f, drift_x * 0.25f, march_z);
+    setup_4_hardware_lights(g_time * 0.8f);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    draw_cave_hall(1); render_showdown(1.20f, g_time * 0.45f); render_particles(450);
+    draw_cave_hall(1, march_z); render_showdown(1.18f, march_z); render_particles(450);
     sceGuDisable(GU_LIGHTING);
 }
 
 void fs_gt2_update(float dt) { g_time += dt; step_particles(dt); }
 void fs_gt2_render(void) {
-    setup_3d_camera(sinf(g_time * 0.85f) * 1.35f, 0.25f + cosf(g_time * 0.55f) * 0.25f, -2.05f + sinf(g_time * 0.4f) * 0.45f, -4.3f);
-    setup_4_hardware_lights(g_time * 1.8f);
+    float march_z = -4.3f - g_time * 0.48f;
+    float drift_x = sinf(g_time * 0.22f) * 0.65f;
+    setup_3d_camera(drift_x, 0.22f, march_z + 2.65f, 0.0f, march_z);
+    setup_4_hardware_lights(g_time);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    draw_cave_hall(0); render_showdown(1.05f, -g_time * 0.55f);
+    draw_cave_hall(0, march_z); render_showdown(1.08f, march_z);
     sceGuDisable(GU_LIGHTING); sceGuDisable(GU_DEPTH_TEST); sceGuDisable(GU_TEXTURE_2D);
     sceGuEnable(GU_BLEND); sceGuBlendFunc(GU_ADD, GU_FIX, GU_FIX, 0x555555u, 0x888888u);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     for (int sm = 0; sm != 6; ++sm) {
-        float ox = ((sm & 1) ? 0.65f : -0.65f) + sinf(g_time * 1.4f + (float)sm) * 0.35f;
-        float oy = -0.35f + (float)(sm / 2) * 0.48f + cosf(g_time * 1.1f + (float)sm) * 0.18f;
-        float oz = -4.15f - (float)(sm % 3) * 0.22f;
+        float ox = ((sm & 1) ? 0.65f : -0.65f) + sinf(g_time * 0.9f + (float)sm) * 0.30f;
+        float oy = -0.35f + (float)(sm / 2) * 0.48f;
+        float oz = march_z + 0.15f - (float)(sm % 3) * 0.22f;
         unsigned int sc = (sm & 1) ? 0x55FFDD77u : 0x551866FFu;
         draw_disc(ox, oy, oz, 0.95f + (float)(sm & 1) * 0.25f, sc, 0x00000000u);
     }
@@ -540,19 +517,20 @@ void fs_gt2_render(void) {
 
 void fs_phys_update(float dt) { g_time += dt; step_bodies(64, dt); }
 void fs_phys_render(void) {
-    setup_3d_camera(sinf(g_time * 0.32f) * 1.45f, 0.35f, -0.35f, -4.6f);
-    setup_4_hardware_lights(g_time);
+    float march_z = -4.3f - g_time * 0.35f;
+    setup_3d_camera(sinf(g_time * 0.16f) * 0.65f, 0.35f, march_z + 3.95f, 0.0f, march_z - 0.5f);
+    setup_4_hardware_lights(g_time * 0.7f);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    draw_cave_hall(0); sceGuDisable(GU_TEXTURE_2D);
-    float phase = fmodf(g_time * 0.35f, 7.0f);
+    draw_cave_hall(0, march_z); sceGuDisable(GU_TEXTURE_2D);
+    float phase = fmodf(g_time * 0.30f, 7.0f);
     for (int st = 0; st != 6; ++st) {
-        float sx = -2.25f + (float)st * 0.90f, sz = -4.6f - (float)(st & 1) * 0.85f;
+        float sx = -2.25f + (float)st * 0.90f, sz = march_z - 0.4f - (float)(st & 1) * 0.95f;
         draw_limb16(sx, -1.35f, sz, 0,0,0, 0.26f, 0.26f, 0.22f, 0.22f, 0.30f, 0xFF282834u, 0xFF48485Au);
         if ((int)phase != 0 && (int)phase - st != -1 && (int)phase - st != -2 && (int)phase - st != -3 && (int)phase - st != -4 && (int)phase - st != -5) {
             if (g_bodies) {
                 for (int k = 0; k != 10; ++k) {
                     int bi = st * 10 + k;
-                    float fall = fmodf(g_time * 1.8f + (float)k * 0.21f, 1.4f);
+                    float fall = fmodf(g_time * 1.4f + (float)k * 0.21f, 1.5f);
                     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
                     ScePspFVector3 bp = { sx + g_bodies[bi].vel[0] * fall * 0.45f, 0.4f - fall * 1.35f, sz + g_bodies[bi].vel[2] * fall * 0.45f };
                     sceGumTranslate(&bp); sceGumRotateXYZ((ScePspFVector3 *)&g_bodies[bi].rot[0]);
@@ -569,9 +547,11 @@ void fs_phys_render(void) {
 
 void fs_comb_update(float dt) { g_time += dt; step_particles(dt); step_bodies(48, dt); }
 void fs_comb_render(void) {
-    setup_3d_camera(sinf(g_time * 0.48f) * 2.35f, 0.42f + sinf(g_time * 0.3f) * 0.35f, -0.65f + cosf(g_time * 0.48f) * 1.15f, -4.3f);
-    setup_4_hardware_lights(g_time * 1.5f);
+    float march_z = -4.3f - g_time * 0.50f;
+    float drift_x = sinf(g_time * 0.15f) * 0.75f;
+    setup_3d_camera(drift_x, 0.42f, march_z + 3.85f, 0.0f, march_z);
+    setup_4_hardware_lights(g_time * 0.9f);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
-    draw_cave_hall(1); render_showdown(1.10f, g_time * 0.5f); render_particles(500);
+    draw_cave_hall(1, march_z); render_showdown(1.12f, march_z); render_particles(500);
     gu_core_apply_bloom();
 }
