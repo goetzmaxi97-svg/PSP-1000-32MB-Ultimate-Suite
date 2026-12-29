@@ -1,233 +1,140 @@
-#include <malloc.h>
 #include "assets_proc.h"
-#include "gu_core.h"
+#include <pspgu.h>
+#include <pspkernel.h>
+#include <malloc.h>
 #include <math.h>
-#include <stdlib.h>
 
-/* VRAM-Adressen im TEX_POOL_VRAM (ab Offset 0x0D8400) */
-#define VRAM_TEX_MAGMA    (TEX_POOL_VRAM + 0x00000) /* 256x256 T8 = 64 KB */
-#define VRAM_TEX_SCIFI    (TEX_POOL_VRAM + 0x10000) /* 256x256 T8 = 64 KB */
-#define VRAM_TEX_LIGHTMAP (TEX_POOL_VRAM + 0x20000) /* 256x256 T8 = 64 KB */
-#define VRAM_TEX_ENV      (TEX_POOL_VRAM + 0x30000) /* 128x128 5650 = 32 KB */
+#define HD_TEX_W 256
+#define HD_TEX_H 256
 
-static unsigned int __attribute__((aligned(16))) g_clut_magma[256];
-static unsigned int __attribute__((aligned(16))) g_clut_scifi[256];
-static unsigned int __attribute__((aligned(16))) g_clut_light[256];
-static u8 __attribute__((aligned(16))) g_tmp_tex[256 * 256];
+static unsigned int *g_tex_lava  = 0;
+static unsigned int *g_tex_tile  = 0;
+static unsigned int *g_tex_ice   = 0;
+static unsigned int *g_tex_glass = 0;
 
-static void swizzle_texture(u8 *out, const u8 *in, unsigned int width_bytes, unsigned int height) {
-    unsigned int width_blocks = width_bytes / 16;
-    unsigned int height_blocks = height / 8;
-    unsigned int src_pitch = (width_bytes - 16) / 4;
-    unsigned int src_row = width_bytes * 8;
-    const u8 *ysrc = in;
-    u32 *dst = (u32 *)out;
-
-    for (unsigned int by = 0; by < height_blocks; ++by) {
-        const u8 *xsrc = ysrc;
-        for (unsigned int bx = 0; bx < width_blocks; ++bx) {
-            const u32 *src = (const u32 *)xsrc;
-            for (unsigned int j = 0; j < 8; ++j) {
-                *dst++ = *src++; *dst++ = *src++; *dst++ = *src++; *dst++ = *src++;
-                src += src_pitch;
-            }
-            xsrc += 16;
+static void swizzle_fast_rgba(unsigned int *dst, const unsigned int *src, int width_bytes, int height) {
+    int rowblocks = width_bytes / 16;
+    for (int j = 0; j < height; ++j) {
+        for (int i = 0; i < width_bytes; i += 4) {
+            int blockx = i / 16;
+            int blocky = j / 8;
+            int x = (i - blockx * 16) / 4;
+            int y = j - blocky * 8;
+            int block_index = blockx + blocky * rowblocks;
+            int block_address = block_index * 32;
+            dst[block_address + y * 4 + x] = src[(j * (width_bytes / 4)) + (i / 4)];
         }
-        ysrc += src_row;
     }
 }
 
-static unsigned short pack_bgr565(int r, int g, int b) {
-    if (r < 0) r = 0;
-    if (r > 255) r = 255;
-    if (g < 0) g = 0;
-    if (g > 255) g = 255;
-    if (b < 0) b = 0;
-    if (b > 255) b = 255;
-    return (unsigned short)(((b >> 3) << 11) | ((g >> 2) << 5) | (r >> 3));
+static unsigned int pack_rgba(int r, int g, int b) {
+    if (r < 0) r = 0; else if (r > 255) r = 255;
+    if (g < 0) g = 0; else if (g > 255) g = 255;
+    if (b < 0) b = 0; else if (b > 255) b = 255;
+    return 0xFF000000u | ((unsigned int)b << 16) | ((unsigned int)g << 8) | (unsigned int)r;
 }
 
 void assets_proc_init(void) {
-    srand(1337);
+    if (g_tex_lava) return;
+    size_t sz = HD_TEX_W * HD_TEX_H * sizeof(unsigned int);
+    unsigned int *tmp = (unsigned int *)memalign(16, sz);
+    g_tex_lava  = (unsigned int *)memalign(16, sz);
+    g_tex_tile  = (unsigned int *)memalign(16, sz);
+    g_tex_ice   = (unsigned int *)memalign(16, sz);
+    g_tex_glass = (unsigned int *)memalign(16, sz);
+    if (!tmp || !g_tex_lava || !g_tex_tile || !g_tex_ice || !g_tex_glass) return;
 
-    for (int i = 0; i < 256; ++i) {
-        float t = (float)i / 255.0f;
-        /* Fire Strike Magma/Basalt Palette */
-        int mr = (int)(36.0f + 219.0f * t);
-        int mg = (int)(12.0f + 195.0f * t * t);
-        int mb = (int)(8.0f  + 75.0f  * t * t * t);
-        g_clut_magma[i] = 0xFF000000u | ((unsigned int)mb << 16) | ((unsigned int)mg << 8) | (unsigned int)mr;
-
-        /* Time Spy Sci-Fi Base Palette */
-        int sr = (int)(10.0f + 70.0f * t * t);
-        int sg = (int)(24.0f + 165.0f * t);
-        int sb = (int)(52.0f + 203.0f * (t > 0.0001f ? sqrtf(t) : 0.0f));
-        g_clut_scifi[i] = 0xFF000000u | ((unsigned int)sb << 16) | ((unsigned int)sg << 8) | (unsigned int)sr;
-
-        /* Additive Neon Lightmap Palette */
-        int lr = (int)(20.0f + 220.0f * t * t);
-        int lg = (int)(40.0f + 215.0f * t);
-        int lb = (int)(80.0f + 175.0f * t);
-        g_clut_light[i] = 0xFF000000u | ((unsigned int)lb << 16) | ((unsigned int)lg << 8) | (unsigned int)lr;
-    }
-
-    /* 1. Fire Strike Magma & Basalt Texture (256x256 T8 geswizzelt ins VRAM) */
-    for (int y = 0; y < 256; ++y) {
-        for (int x = 0; x < 256; ++x) {
-            float n = 0.5f + 0.25f * (sinf((float)x * 0.075f) + cosf((float)y * 0.075f));
-            n += ((float)(rand() & 31) / 31.0f) * 0.12f;
-            if ((x % 32) == 0 || (y % 32) == 0) n *= 0.22f;
-            if (n > 1.0f) n = 1.0f;
-            g_tmp_tex[y * 256 + x] = (u8)(n * 255.0f);
+    /* 1. 256x256 HD Magma & Basalt-Risse */
+    for (int y = 0; y < HD_TEX_H; ++y) {
+        float fy = (float)y * (6.2831853f / 256.0f);
+        for (int x = 0; x < HD_TEX_W; ++x) {
+            float fx = (float)x * (6.2831853f / 256.0f);
+            float n1 = sinf(fx * 3.0f + sinf(fy * 2.0f) * 1.4f);
+            float n2 = cosf(fy * 4.0f - cosf(fx * 3.0f) * 1.2f);
+            float ridge = 1.0f - fabsf(n1 + n2) * 0.5f;
+            float grain = sinf(fx * 19.0f) * cosf(fy * 19.0f) * 18.0f;
+            if (ridge > 0.82f) {
+                float hot = (ridge - 0.82f) * 5.5f;
+                tmp[y * HD_TEX_W + x] = pack_rgba(255, (int)(120 + hot * 135), (int)(20 + hot * 180));
+            } else {
+                int base = (int)(26 + ridge * 38 + grain);
+                tmp[y * HD_TEX_W + x] = pack_rgba(base + 14, base, base + 8);
+            }
         }
     }
-    swizzle_texture((u8 *)(0x44000000u + VRAM_TEX_MAGMA), g_tmp_tex, 256, 256);
+    swizzle_fast_rgba(g_tex_lava, tmp, HD_TEX_W * 4, HD_TEX_H);
 
-    /* 2. Time Spy Sci-Fi Panel Texture (256x256 T8 geswizzelt ins VRAM) */
-    for (int y = 0; y < 256; ++y) {
-        for (int x = 0; x < 256; ++x) {
-            float v = ((x % 32) == 0 || (y % 32) == 0) ? 0.88f : (0.16f + 0.12f * sinf((float)(x + y) * 0.05f));
-            if (((x % 64) == 4 && (y % 64) < 24)) v = 0.95f;
-            g_tmp_tex[y * 256 + x] = (u8)(v * 255.0f);
+    /* 2. 256x256 HD Stein- & Sci-Fi-Panzerplatten mit Mikro-Kratzern & Bevel-Kanten */
+    for (int y = 0; y < HD_TEX_H; ++y) {
+        int ty = y & 63;
+        for (int x = 0; x < HD_TEX_W; ++x) {
+            int tx = x & 63;
+            float micro = sinf((float)x * 0.37f) * cosf((float)y * 0.41f) * 14.0f + sinf((float)(x + y) * 0.19f) * 8.0f;
+            int c = 148 + (int)micro;
+            if (tx < 3 || ty < 3) c += 48;
+            else if (tx > 60 || ty > 60) c -= 58;
+            if ((tx == 6 || tx == 57) && (ty == 6 || ty == 57)) c += 42;
+            tmp[y * HD_TEX_W + x] = pack_rgba(c + 8, c + 4, c);
         }
     }
-    swizzle_texture((u8 *)(0x44000000u + VRAM_TEX_SCIFI), g_tmp_tex, 256, 256);
+    swizzle_fast_rgba(g_tex_tile, tmp, HD_TEX_W * 4, HD_TEX_H);
 
-    /* 3. Additive Neon-Lightmap (256x256 T8 geswizzelt ins VRAM) */
-    for (int y = 0; y < 256; ++y) {
-        for (int x = 0; x < 256; ++x) {
-            float glow = 0.0f;
-            if ((y % 64) >= 28 && (y % 64) <= 35) glow = 0.85f;
-            if ((x % 128) >= 60 && (x % 128) <= 67) glow = 0.95f;
-            g_tmp_tex[y * 256 + x] = (u8)(glow * 255.0f);
+    /* 3. 256x256 HD Gebuersteter Stahl & Frost-Kristall-Panzerung */
+    for (int y = 0; y < HD_TEX_H; ++y) {
+        float fy = (float)y * 0.08f;
+        for (int x = 0; x < HD_TEX_W; ++x) {
+            float fx = (float)x * 0.08f;
+            float vein = fabsf(sinf(fx * 1.7f + cosf(fy * 1.3f) * 2.0f));
+            float brush = sinf((float)y * 0.85f) * 10.0f;
+            int b = (int)(175 + vein * 65 + brush);
+            tmp[y * HD_TEX_W + x] = pack_rgba(b - 28, b - 6, b + 18);
         }
     }
-    swizzle_texture((u8 *)(0x44000000u + VRAM_TEX_LIGHTMAP), g_tmp_tex, 256, 256);
+    swizzle_fast_rgba(g_tex_ice, tmp, HD_TEX_W * 4, HD_TEX_H);
 
-    /* 4. 128x128 Sphaerische Chrom-Environment-Map (GU_PSM_5650) */
-    unsigned short *env = (unsigned short *)(0x44000000u + VRAM_TEX_ENV);
-    for (int y = 0; y < 128; ++y) {
-        for (int x = 0; x < 128; ++x) {
-            float dx = ((float)x - 64.0f) / 64.0f;
-            float dy = ((float)y - 64.0f) / 64.0f;
+    /* 4. 256x256 HD Kathedralen-Buntglas-Rosettenfenster */
+    for (int y = 0; y < HD_TEX_H; ++y) {
+        float dy = (float)(y - 128) / 128.0f;
+        for (int x = 0; x < HD_TEX_W; ++x) {
+            float dx = (float)(x - 128) / 128.0f;
             float r = sqrtf(dx * dx + dy * dy);
-            float spec = (r < 1.0f) ? (1.0f - r) : 0.0f;
-            int cr = (int)(35.0f + 195.0f * spec * spec);
-            int cg = (int)(120.0f + 135.0f * spec);
-            int cb = (int)(195.0f + 60.0f * (spec > 0.0001f ? sqrtf(spec) : 0.0f));
-            env[y * 128 + x] = pack_bgr565(cr, cg, cb);
-        }
-    }
-    sceKernelDcacheWritebackInvalidateAll();
-}
-
-void assets_bind_magma(void) {
-    sceGuClutMode(GU_PSM_8888, 0, 0xFF, 0);
-    sceGuClutLoad(32, g_clut_magma);
-    sceGuTexMode(GU_PSM_T8, 0, 0, GU_TRUE);
-    sceGuTexImage(0, 256, 256, 256, (void *)(0x04000000u + VRAM_TEX_MAGMA));
-    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
-    sceGuTexFilter(GU_LINEAR, GU_LINEAR);
-    sceGuTexWrap(GU_REPEAT, GU_REPEAT);
-}
-
-void assets_bind_scifi(void) {
-    sceGuClutMode(GU_PSM_8888, 0, 0xFF, 0);
-    sceGuClutLoad(32, g_clut_scifi);
-    sceGuTexMode(GU_PSM_T8, 0, 0, GU_TRUE);
-    sceGuTexImage(0, 256, 256, 256, (void *)(0x04000000u + VRAM_TEX_SCIFI));
-    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
-    sceGuTexFilter(GU_LINEAR, GU_LINEAR);
-    sceGuTexWrap(GU_REPEAT, GU_REPEAT);
-}
-
-void assets_bind_lightmap(void) {
-    sceGuClutMode(GU_PSM_8888, 0, 0xFF, 0);
-    sceGuClutLoad(32, g_clut_light);
-    sceGuTexMode(GU_PSM_T8, 0, 0, GU_TRUE);
-    sceGuTexImage(0, 256, 256, 256, (void *)(0x04000000u + VRAM_TEX_LIGHTMAP));
-    sceGuTexFunc(GU_TFX_REPLACE, GU_TCC_RGB);
-    sceGuTexFilter(GU_LINEAR, GU_LINEAR);
-    sceGuTexWrap(GU_REPEAT, GU_REPEAT);
-}
-
-void *assets_get_env_vram(void) {
-    return (void *)(0x04000000u + VRAM_TEX_ENV);
-}
-
-static unsigned short *g_tex_chrome = NULL;
-static unsigned short *g_tex_veins  = NULL;
-
-void assets_bind_chrome(void) {
-    if (!g_tex_chrome) {
-        g_tex_chrome = (unsigned short *)memalign(16, 64 * 64 * 2);
-        for (int y = 0; y != 64; ++y) {
-            for (int x = 0; x != 64; ++x) {
-                float nx = ((float)x - 31.5f) / 31.5f;
-                float ny = ((float)y - 31.5f) / 31.5f;
-                float r2 = nx * nx + ny * ny;
-                int spec = (r2 < 0.12f) ? 255 : (int)(180.0f * expf(-r2 * 2.2f) + 55.0f);
-                int b = spec + 25; if (b > 255) b = 255;
-                g_tex_chrome[y * 64 + x] = pack_bgr565(spec, spec + 10 > 255 ? 255 : spec + 10, b);
+            float a = atan2f(dy, dx);
+            float spoke = fabsf(sinf(a * 8.0f));
+            float ring = fabsf(sinf(r * 18.0f));
+            if (spoke < 0.12f || ring < 0.12f) {
+                tmp[y * HD_TEX_W + x] = pack_rgba(24, 18, 34);
+            } else {
+                int seg = ((int)((a + 3.14159f) * 2.546f) + (int)(r * 4.0f)) % 3;
+                if (seg == 0) tmp[y * HD_TEX_W + x] = pack_rgba(120, 225, 255);
+                else if (seg == 1) tmp[y * HD_TEX_W + x] = pack_rgba(235, 130, 255);
+                else tmp[y * HD_TEX_W + x] = pack_rgba(255, 220, 110);
             }
         }
-        sceKernelDcacheWritebackRange(g_tex_chrome, 64 * 64 * 2);
     }
-    sceGuEnable(GU_TEXTURE_2D);
-    sceGuTexMode(GU_PSM_5650, 0, 0, 0);
-    sceGuTexImage(0, 64, 64, 64, g_tex_chrome);
-    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
-    sceGuTexFilter(GU_LINEAR, GU_LINEAR);
-    sceGuTexMapMode(GU_ENVIRONMENT_MAP, 0, 1);
+    swizzle_fast_rgba(g_tex_glass, tmp, HD_TEX_W * 4, HD_TEX_H);
+
+    free(tmp);
+    sceKernelDcacheWritebackAll();
 }
 
-void assets_bind_lava_veins(void) {
-    if (!g_tex_veins) {
-        g_tex_veins = (unsigned short *)memalign(16, 64 * 64 * 2);
-        for (int y = 0; y != 64; ++y) {
-            for (int x = 0; x != 64; ++x) {
-                float v = sinf((float)x * 0.28f + sinf((float)y * 0.22f) * 2.2f);
-                float crack = fabsf(v);
-                if (crack < 0.18f) {
-                    g_tex_veins[y * 64 + x] = pack_bgr565(255, 190, 40);
-                } else if (crack < 0.32f) {
-                    g_tex_veins[y * 64 + x] = pack_bgr565(220, 65, 10);
-                } else {
-                    g_tex_veins[y * 64 + x] = pack_bgr565(34, 28, 38);
-                }
-            }
-        }
-        sceKernelDcacheWritebackRange(g_tex_veins, 64 * 64 * 2);
-    }
-    sceGuEnable(GU_TEXTURE_2D);
-    sceGuTexMapMode(GU_TEXTURE_COORDS, 0, 0);
-    sceGuTexMode(GU_PSM_5650, 0, 0, 0);
-    sceGuTexImage(0, 64, 64, 64, g_tex_veins);
-    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
-    sceGuTexFilter(GU_LINEAR, GU_LINEAR);
+void assets_proc_free(void) {
+    if (g_tex_lava)  { free(g_tex_lava);  g_tex_lava = 0; }
+    if (g_tex_tile)  { free(g_tex_tile);  g_tex_tile = 0; }
+    if (g_tex_ice)   { free(g_tex_ice);   g_tex_ice = 0; }
+    if (g_tex_glass) { free(g_tex_glass); g_tex_glass = 0; }
 }
 
-static unsigned short __attribute__((aligned(64))) g_tex_tile[64 * 64];
-static int g_tile_ready = 0;
-void assets_bind_scifi_tile(void) {
-    if (!g_tile_ready) {
-        for (int y = 0; y != 64; ++y) {
-            for (int x = 0; x != 64; ++x) {
-                int edge = (x == 0 || x == 63 || y == 0 || y == 63 || x == 32 || y == 32);
-                int vein = ((x * 3 + y * 5) & 31) < 3;
-                int r = edge ? 110 : (vein ? 68 : 42 + ((x ^ y) & 15));
-                int g = edge ? 130 : (vein ? 78 : 48 + ((x + y) & 15));
-                int b = edge ? 165 : (vein ? 96 : 62 + ((x * 2) & 15));
-                g_tex_tile[y * 64 + x] = (unsigned short)(((b >> 3) << 11) | ((g >> 2) << 5) | (r >> 3));
-            }
-        }
-        sceKernelDcacheWritebackInvalidateAll();
-        g_tile_ready = 1;
-    }
+static void bind_hd(const unsigned int *tex) {
+    if (!tex) return;
     sceGuEnable(GU_TEXTURE_2D);
-    sceGuTexMode(GU_PSM_5650, 0, 0, GU_FALSE);
-    sceGuTexImage(0, 64, 64, 64, g_tex_tile);
+    sceGuTexMode(GU_PSM_8888, 0, 0, 1);
+    sceGuTexImage(0, HD_TEX_W, HD_TEX_H, HD_TEX_W, tex);
     sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGB);
     sceGuTexFilter(GU_LINEAR, GU_LINEAR);
     sceGuTexWrap(GU_REPEAT, GU_REPEAT);
 }
+
+void assets_bind_lava_veins(void)    { bind_hd(g_tex_lava); }
+void assets_bind_scifi_tile(void)    { bind_hd(g_tex_tile); }
+void assets_bind_armor_ice(void)     { bind_hd(g_tex_ice); }
+void assets_bind_stained_glass(void) { bind_hd(g_tex_glass); }

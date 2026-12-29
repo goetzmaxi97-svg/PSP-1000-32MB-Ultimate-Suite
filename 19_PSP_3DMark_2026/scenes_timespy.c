@@ -24,20 +24,21 @@ static void ts_draw_poly(float tx, float ty, float tz, float rx, float ry, float
     if (rz != 0.0f) sceGumRotateZ(rz);
     if (ry != 0.0f) sceGumRotateY(ry);
     if (rx != 0.0f) sceGumRotateX(rx);
-    TsLitVtx *v = (TsLitVtx *)sceGuGetMemory(26 * sizeof(TsLitVtx));
+    TsLitVtx *v = (TsLitVtx *)sceGuGetMemory(50 * sizeof(TsLitVtx));
     if (v) {
-        for (int i = 0; i != 13; ++i) {
-            float a = (float)i * (6.2831853f / 12.0f);
+        for (int i = 0; i != 25; ++i) {
+            float a = (float)i * (6.2831853f / 24.0f);
             float ca = cosf(a), sa = sinf(a);
             v[i * 2 + 0] = (TsLitVtx){ 0, 0, ctop, ca, 0.25f, sa, ca * rxt,  h, sa * rzt };
             v[i * 2 + 1] = (TsLitVtx){ 0, 1, cbot, ca, 0.25f, sa, ca * rxb, -h, sa * rzb };
         }
-        sceGumDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 26, 0, v);
+        sceGumDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 50, 0, v);
     }
     sceGumPopMatrix();
 }
 
 static void ts_render_exhibits(float t, int mode, float y_scale, unsigned int mask) {
+    assets_bind_armor_ice();
     float fy = -1.55f;
     if (mode == 0) {
         /* SEKTOR 1 (Demo & GT1): Hologramm-Raumkreuzer + 3 Beobachtungsdrohnen */

@@ -21,15 +21,15 @@ static void pr_draw_poly(float tx, float ty, float tz, float rx, float ry, float
     if (rz != 0.0f) sceGumRotateZ(rz);
     if (ry != 0.0f) sceGumRotateY(ry);
     if (rx != 0.0f) sceGumRotateX(rx);
-    PrLitVtx *v = (PrLitVtx *)sceGuGetMemory(26 * sizeof(PrLitVtx));
+    PrLitVtx *v = (PrLitVtx *)sceGuGetMemory(50 * sizeof(PrLitVtx));
     if (v) {
-        for (int i = 0; i != 13; ++i) {
-            float a = (float)i * (6.2831853f / 12.0f);
+        for (int i = 0; i != 25; ++i) {
+            float a = (float)i * (6.2831853f / 24.0f);
             float ca = cosf(a), sa = sinf(a);
             v[i * 2 + 0] = (PrLitVtx){ 0, 0, ctop, ca, 0.25f, sa, ca * rxt,  h, sa * rzt };
             v[i * 2 + 1] = (PrLitVtx){ 0, 1, cbot, ca, 0.25f, sa, ca * rxb, -h, sa * rzb };
         }
-        sceGumDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 26, 0, v);
+        sceGumDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 50, 0, v);
     }
     sceGumPopMatrix();
 }
@@ -40,6 +40,7 @@ static void pr_draw_sphere(float cx, float cy, float cz, float r, unsigned int c
 }
 
 static void pr_render_relic(float t, float y_scale, unsigned int mask) {
+    assets_bind_armor_ice();
     float cy = -1.45f + (1.75f + sinf(t * 2.0f) * 0.14f) * y_scale;
     pr_draw_sphere(0.0f, cy, -4.8f, 0.36f, 0xFF443366u & mask, 0xFFFFCCFFu & mask, 0xFFFFFFFFu & mask);
     pr_draw_poly(0.0f, cy, -4.8f, 0.45f, t * 1.4f, 0.35f, 0.85f, 0.85f, 0.88f, 0.88f, 0.03f, 0xFFFFEE88u & mask, 0xFFFFFFFFu & mask);
