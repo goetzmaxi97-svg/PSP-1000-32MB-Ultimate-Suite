@@ -11,7 +11,7 @@ unsigned int COL_BLACK    = 0xFF000000;
 unsigned int COL_WHITE    = 0xFFFFFFFF;
 
 static int lcd_mode = 0;
-static int grid_enabled = 1; // LCD-Pixel-Raster standardmäßig aktiv
+static int grid_enabled = 0; // LCD-Pixel-Raster standardmäßig aktiv
 static unsigned int* vram_base = NULL;
 static int current_buf = 0;
 
@@ -172,7 +172,7 @@ void gfx_swap_buffers(void) {
     }
 
     sceDisplayWaitVblankStart();
-    sceDisplaySetFrameBuf((void*)((unsigned int)get_draw_buffer() & ~0x40000000u), BUF_WIDTH, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_NEXTFRAME);
+    sceDisplaySetFrameBuf((void*)((unsigned int)get_draw_buffer() & ~0x40000000u), BUF_WIDTH, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
     current_buf ^= 1;
 }
 
