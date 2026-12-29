@@ -3,12 +3,27 @@
 #include <pspctrl.h>
 #include <psppower.h>
 #include <pspiofilemgr.h>
+#include <kubridge.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-PSP_MODULE_INFO("PSPHardwareLab", 0, 1, 0);
+PSP_MODULE_INFO("PSPHardwareLab", 0, 1, 1);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER);
+
+typedef struct {
+    unsigned int tachyon_ver;
+    unsigned int fuse_cfg;
+    int code_high;
+    int code_low;
+    int pwr_high;
+    int pwr_low;
+    int cur_code;
+    int model_ok;
+} TachyonVoltInfo;
+
+extern int volt_kdrv_probe(TachyonVoltInfo *out);
+extern int volt_kdrv_set_tachyon(int new_high, int new_low);
 
 static volatile int g_exit = 0;
 static int exit_cb(int a, int b, void *c) { (void)a; (void)b; (void)c; g_exit = 1; return 0; }
@@ -50,7 +65,6 @@ static const uint8_t F8[96][8] = {
     {0,0,0x63,0x36,0x1C,0x36,0x63,0},{0,0,0x33,0x33,0x33,0x3E,0x30,0x1F},{0,0,0x3F,0x19,0x0C,0x26,0x3F,0},{0x38,0x0C,0x0C,0x07,0x0C,0x0C,0x38,0},
     {0x18,0x18,0x18,0,0x18,0x18,0x18,0},{0x07,0x0C,0x0C,0x38,0x0C,0x0C,0x07,0},{0x6E,0x3B,0,0,0,0,0,0},{0,0,0,0,0,0,0,0}
 };
-
 static void rect(int x, int y, int w, int h, uint32_t col) {
     if (x < 0) { w += x; x = 0; } if (y < 0) { h += y; y = 0; }
     if (x + w > 480) w = 480 - x; if (y + h > 272) h = 272 - y;
@@ -75,15 +89,24 @@ static void text(int x, int y, const char *s, uint32_t col) {
 }
 
 int main(void) {
-    scePowerSetClockFrequency(222, 222, 111);
+    scePowerSetClockFrequency(333, 333, 166);
     int thid = sceKernelCreateThread("cb_thread", cb_thread, 0x11, 0xFA0, 0, NULL);
     if (thid >= 0) sceKernelStartThread(thid, 0, NULL);
+
+    SceUID kmod = kuKernelLoadModule("ms0:/PSP/GAME/14_PSP_Hardware_Lab/volt_kdrv.prx", 0, NULL);
+    if (kmod >= 0) { int st = 0; sceKernelStartModule(kmod, 0, NULL, &st, NULL); }
+
+    TachyonVoltInfo vinfo;
+    memset(&vinfo, 0, sizeof(vinfo));
+    int kdrv_ok = (kmod >= 0 && volt_kdrv_probe(&vinfo) == 0);
+    int target_code = kdrv_ok ? vinfo.code_high : 0x300;
 
     sceDisplaySetMode(0, 480, 272);
     sceDisplaySetFrameBuf((void *)0x04000000, 512, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
 
+    int page = 0;
     int deadzone = 24;
-    char msg[64] = "Bereit: Akku-Syscon & Stick-Kalibrierung";
+    char msg[68] = "[L/R] Seite wechseln | Akku-Syscon, Stick & Tachyon-Voltage";
     SceCtrlData pad; uint32_t prev = 0;
 
     while (!g_exit) {
@@ -92,15 +115,42 @@ int main(void) {
         uint32_t pr = pad.Buttons & ~prev;
         prev = pad.Buttons;
 
-        if (pr & PSP_CTRL_UP)   { if (deadzone < 80) deadzone += 4; }
-        if (pr & PSP_CTRL_DOWN) { if (deadzone > 4)  deadzone -= 4; }
-        if (pr & PSP_CTRL_CROSS) {
-            sceIoMkdir("ms0:/seplugins", 0777);
-            SceUID fd = sceIoOpen("ms0:/seplugins/analog_cal.cfg", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
-            if (fd >= 0) {
-                char cfg[64]; int n = snprintf(cfg, sizeof(cfg), "deadzone=%d\ncenter_x=%d\ncenter_y=%d\n", deadzone, pad.Lx, pad.Ly);
-                sceIoWrite(fd, cfg, n); sceIoClose(fd);
-                snprintf(msg, sizeof(msg), "Kalibrierung gespeichert (DZ=%d)!", deadzone);
+        if (pr & (PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER)) {
+            page ^= 1;
+            if (page == 1 && kdrv_ok) volt_kdrv_probe(&vinfo);
+        }
+
+        if (page == 0) {
+            if (pr & PSP_CTRL_UP)   { if (deadzone < 80) deadzone += 4; }
+            if (pr & PSP_CTRL_DOWN) { if (deadzone > 4)  deadzone -= 4; }
+            if (pr & PSP_CTRL_CROSS) {
+                sceIoMkdir("ms0:/seplugins", 0777);
+                SceUID fd = sceIoOpen("ms0:/seplugins/analog_cal.cfg", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+                if (fd >= 0) {
+                    char cfg[64]; int n = snprintf(cfg, sizeof(cfg), "deadzone=%d\ncenter_x=%d\ncenter_y=%d\n", deadzone, pad.Lx, pad.Ly);
+                    sceIoWrite(fd, cfg, n); sceIoClose(fd);
+                    snprintf(msg, sizeof(msg), "Kalibrierung gespeichert (DZ=%d)!", deadzone);
+                }
+            }
+        } else {
+            if (pr & PSP_CTRL_LEFT)  { if (target_code > 0x000) target_code -= 0x100; }
+            if (pr & PSP_CTRL_RIGHT) { if (target_code < 0x900) target_code += 0x100; }
+            if (pr & PSP_CTRL_CROSS) {
+                if (kdrv_ok && vinfo.model_ok) {
+                    int rc = volt_kdrv_set_tachyon(target_code, vinfo.code_low);
+                    volt_kdrv_probe(&vinfo);
+                    snprintf(msg, sizeof(msg), "Tachyon Code 0x%03X gesetzt (rc=%d)", target_code, rc);
+                } else {
+                    snprintf(msg, sizeof(msg), "Schreibschutz aktiv (Modell-Check nicht verifiziert)");
+                }
+            }
+            if (pr & PSP_CTRL_TRIANGLE) {
+                if (kdrv_ok && vinfo.model_ok) {
+                    target_code = vinfo.code_high;
+                    volt_kdrv_set_tachyon(vinfo.code_high, vinfo.code_low);
+                    volt_kdrv_probe(&vinfo);
+                    snprintf(msg, sizeof(msg), "Rail Defaults: Werks-Fuse 0x%03X wiederhergestellt!", vinfo.code_high);
+                }
             }
         }
 
@@ -112,32 +162,57 @@ int main(void) {
 
         rect(0, 0, 480, 272, 0xFF141822);
         rect(0, 0, 480, 24, 0xFF222A3C);
-        text(8, 8, "PSP-1000 HARDWARE-LAB (SYSCON & ANALOG-STICK)", 0xFFF2C840);
+        text(8, 8, page == 0 ? "HARDWARE-LAB [1/2]: SYSCON & STICK" : "HARDWARE-LAB [2/2]: TACHYON VOLTAGE", 0xFFF2C840);
+        text(390, 8, "[L/R] Tab", 0xFF88E8FF);
 
-        rect(8, 32, 228, 214, 0xFF1C2230);
-        text(16, 40, "AKKU-SYSCON TELEMETRIE", 0xFF55FF55);
-        char b1[32]; snprintf(b1, sizeof(b1), "Ladestand:  %d %% %s", pct, chg ? "[LAEDT]" : ""); text(16, 62, b1, 0xFFFFFFFF);
-        char b2[32]; snprintf(b2, sizeof(b2), "Spannung:   %d mV", mv); text(16, 80, b2, 0xFF88E8FF);
-        char b3[32]; snprintf(b3, sizeof(b3), "Temperatur: %d C", tmp); text(16, 98, b3, (tmp > 42) ? 0xFF3333FF : 0xFFFFFFFF);
-        char b4[32]; snprintf(b4, sizeof(b4), "Restzeit:   %d Min", min > 0 ? min : 0); text(16, 116, b4, 0xFFCCCCCC);
-        char b5[32]; snprintf(b5, sizeof(b5), "CPU / Bus:  %d / %d MHz", scePowerGetCpuClockFrequency(), scePowerGetBusClockFrequency()); text(16, 134, b5, 0xFFF2C840);
+        if (page == 0) {
+            rect(8, 32, 228, 214, 0xFF1C2230);
+            text(16, 40, "AKKU-SYSCON TELEMETRIE", 0xFF55FF55);
+            char b1[40]; snprintf(b1, sizeof(b1), "Ladestand:  %d %% %s", pct, chg ? "[LAEDT]" : ""); text(16, 62, b1, 0xFFFFFFFF);
+            char b2[40]; snprintf(b2, sizeof(b2), "Spannung:   %d mV", mv); text(16, 80, b2, 0xFF88E8FF);
+            char b3[40]; snprintf(b3, sizeof(b3), "Temperatur: %d C", tmp); text(16, 98, b3, (tmp > 42) ? 0xFF3333FF : 0xFFFFFFFF);
+            char b4[40]; snprintf(b4, sizeof(b4), "Restzeit:   %d Min", min > 0 ? min : 0); text(16, 116, b4, 0xFFCCCCCC);
+            char b5[40]; snprintf(b5, sizeof(b5), "CPU / Bus:  %d / %d MHz", scePowerGetCpuClockFrequency(), scePowerGetBusClockFrequency()); text(16, 134, b5, 0xFFF2C840);
 
-        rect(16, 160, 200, 18, 0xFF10141C);
-        int bw = (pct > 0) ? (pct * 196) / 100 : 4;
-        rect(18, 162, bw, 14, (pct > 25) ? 0xFF44EE44 : 0xFF3333FF);
+            rect(16, 160, 200, 18, 0xFF10141C);
+            int bw = (pct > 0) ? (pct * 196) / 100 : 4;
+            rect(18, 162, bw, 14, (pct > 25) ? 0xFF44EE44 : 0xFF3333FF);
 
-        rect(244, 32, 228, 214, 0xFF1C2230);
-        text(252, 40, "ANALOG-STICK & DRIFT-FIX", 0xFF55FF55);
-        rect(294, 62, 128, 128, 0xFF10141C);
-        int dz_px = deadzone / 2;
-        rect(358 - dz_px, 126 - dz_px, dz_px * 2, dz_px * 2, 0xFF2E384E);
-        rect(294, 126, 128, 1, 0xFF445068); rect(358, 62, 1, 128, 0xFF445068);
-        int sx = 294 + (pad.Lx / 2), sy = 62 + (pad.Ly / 2);
-        rect(sx - 3, sy - 3, 7, 7, 0xFF3333FF);
+            rect(244, 32, 228, 214, 0xFF1C2230);
+            text(252, 40, "ANALOG-STICK & DRIFT-FIX", 0xFF55FF55);
+            rect(294, 62, 128, 128, 0xFF10141C);
+            int dz_px = deadzone / 2;
+            rect(358 - dz_px, 126 - dz_px, dz_px * 2, dz_px * 2, 0xFF2E384E);
+            rect(294, 126, 128, 1, 0xFF445068); rect(358, 62, 1, 128, 0xFF445068);
+            int sx = 294 + (pad.Lx / 2), sy = 62 + (pad.Ly / 2);
+            rect(sx - 3, sy - 3, 7, 7, 0xFF3333FF);
 
-        char st[32]; snprintf(st, sizeof(st), "X:%3d Y:%3d | Deadzone:%2d", pad.Lx, pad.Ly, deadzone);
-        text(252, 202, st, 0xFFFFFFFF);
-        text(252, 218, "[Hoch/Runter] DZ  [X] Speichern", 0xFFF2C840);
+            char st[40]; snprintf(st, sizeof(st), "X:%3d Y:%3d | Deadzone:%2d", pad.Lx, pad.Ly, deadzone);
+            text(252, 202, st, 0xFFFFFFFF);
+            text(252, 218, "[Hoch/Runter] DZ  [X] Speichern", 0xFFF2C840);
+        } else {
+            rect(8, 32, 464, 112, 0xFF1C2230);
+            text(16, 40, "SILICON BINNING & FUSE-REGISTER (0xBC100098)", 0xFF55FF55);
+            char l1[64]; snprintf(l1, sizeof(l1), "Tachyon Rev:  0x%08X  | Fuse: 0x%08X", vinfo.tachyon_ver, vinfo.fuse_cfg);
+            text(16, 60, l1, 0xFFFFFFFF);
+            char l2[64]; snprintf(l2, sizeof(l2), "Werks-High:   0x%03X (333MHz) | Werks-Low: 0x%03X", vinfo.code_high, vinfo.code_low);
+            text(16, 78, l2, 0xFF88E8FF);
+            char l3[64]; snprintf(l3, sizeof(l3), "Headroom:     %d Stufen (0x100) | Model-Check: %s",
+                                  vinfo.code_high / 0x100, vinfo.model_ok ? "VERIFIZIERT" : "READ-ONLY");
+            text(16, 96, l3, vinfo.model_ok ? 0xFF55FF55 : 0xFFFFAA33);
+            char l4[64]; snprintf(l4, sizeof(l4), "Aktiv (Syscon): 0x%03X | scePower Pair: 0x%03X / 0x%03X",
+                                  vinfo.cur_code, vinfo.pwr_high, vinfo.pwr_low);
+            text(16, 114, l4, 0xFFCCCCCC);
+
+            rect(8, 152, 464, 94, 0xFF1C2230);
+            text(16, 160, "TACHYON CORE VOLTAGE TUNING (KLEINER = MEHR SPANNUNG)", 0xFFF2C840);
+            char t1[64]; snprintf(t1, sizeof(t1), "Ziel-Code:    0x%03X  (Stock = 0x%03X | %s)",
+                                  target_code, vinfo.code_high,
+                                  target_code < vinfo.code_high ? "OVERVOLT" : (target_code > vinfo.code_high ? "UNDERVOLT" : "STOCK"));
+            text(16, 182, t1, 0xFFFFFFFF);
+            text(16, 204, "[Links/Rechts] Schritt +/-0x100   [X] Anwenden", 0xFF88E8FF);
+            text(16, 222, "[Dreieck] Rail Defaults (Werks-Fuse wiederherstellen)", 0xFF55FF55);
+        }
 
         rect(0, 255, 480, 17, 0xFF222A3C);
         text(8, 260, msg, 0xFFDDDDDD);
