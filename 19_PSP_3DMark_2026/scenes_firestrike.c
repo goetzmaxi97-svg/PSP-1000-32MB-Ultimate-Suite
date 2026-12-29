@@ -359,6 +359,7 @@ static void setup_3d_camera(float cam_x, float cam_y, float cam_z, float look_x,
     sceGuClearColor(0xFF0E0B14u);
     sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
     sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_CULL_FACE);
+    sceGuEnable(GU_FOG); sceGuFog(8.0f, 42.0f, 0xFF1A0E18u);
     sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
     /* Exakte PSP-Optik: FOV = 62.0 deg, Near = 0.50 m, Far = 120.00 m (maximale 16-Bit Z-Buffer-Praezision!) */
     sceGumPerspective(62.0f, 16.0f / 9.0f, 0.50f, 120.00f);
@@ -583,7 +584,7 @@ void fs_demo_render(void) {
     setup_4_hardware_lights(g_time * 0.6f);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     draw_sector_a_bridge(march_z); render_showdown(1.00f, march_z); render_particles(450);
-    sceGuDisable(GU_LIGHTING);
+    sceGuDisable(GU_LIGHTING); sceGuDisable(GU_FOG);
 }
 
 void fs_gt1_update(float dt) { g_time += dt; step_particles(dt); }
@@ -595,7 +596,7 @@ void fs_gt1_render(void) {
     setup_4_hardware_lights(g_time * 0.8f);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     draw_sector_a_bridge(march_z); render_showdown(1.00f, march_z); render_particles(450);
-    sceGuDisable(GU_LIGHTING);
+    sceGuDisable(GU_LIGHTING); sceGuDisable(GU_FOG);
 }
 
 void fs_gt2_update(float dt) { g_time += dt; step_particles(dt); }
@@ -652,7 +653,7 @@ void fs_phys_render(void) {
             draw_spike(sx, 4.15f, sz, 0, 0, 0, 0.38f, 0.70f, 0xFF8899BBu, 0xFFFFFFFFu);
         }
     }
-    sceGuEnable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING);
+    sceGuEnable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING); sceGuDisable(GU_FOG);
 }
 
 void fs_comb_update(float dt) { g_time += dt; step_particles(dt); step_bodies(48, dt); }

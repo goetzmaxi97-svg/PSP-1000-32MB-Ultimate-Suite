@@ -69,6 +69,7 @@ static void draw_live_overlay(float cur_fps, int pct, unsigned short accent) {
 }
 
 static int g_freecam = 0;
+static int g_osd_mode = 0;
 static float g_fc_x = 0.0f, g_fc_y = 0.0f;
 static void show_stage_title_card(const char *suite_name, const char *stage_title, const char *subtitle, unsigned short acc) {
     for (int f = 0; f != 55 && !g_aborted; ++f) {
@@ -90,6 +91,7 @@ static void show_stage_title_card(const char *suite_name, const char *stage_titl
         gu_core_draw_rect(42 + ((bw > 24) ? (bw - 24) : 0), 178, 24, 20, COL565_WHITE);
         gu_core_draw_text(42, 200, COL565_WHITE, 1, "[SELECT] Freie Analog-Kamera  |  [O] Abbruch");
         static unsigned int prev_sel_btn = 0;
+        if ((pad.Buttons & PSP_CTRL_TRIANGLE) && !(prev_sel_btn & PSP_CTRL_TRIANGLE)) g_osd_mode = (g_osd_mode + 1) % 3;
         if ((pad.Buttons & PSP_CTRL_SELECT) && !(prev_sel_btn & PSP_CTRL_SELECT)) { g_freecam ^= 1; if (!g_freecam) { g_fc_x = 0.0f; g_fc_y = 0.0f; } }
         prev_sel_btn = pad.Buttons;
         if (g_freecam) {

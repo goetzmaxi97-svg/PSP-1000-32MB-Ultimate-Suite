@@ -57,6 +57,7 @@ static void pr_draw_cathedral(float t, int heavy_rays) {
     sceGuClearColor(0xFF181024u);
     sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
     sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_CULL_FACE);
+    sceGuEnable(GU_FOG); sceGuFog(6.0f, 22.0f, 0xFF181024u);
     sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
     sceGumPerspective(60.0f, 16.0f / 9.0f, 0.50f, 120.00f);
     sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
@@ -104,7 +105,7 @@ static void pr_draw_cathedral(float t, int heavy_rays) {
         }
         sceGumDrawArray(GU_TRIANGLES, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, ri, 0, rv);
     }
-    sceGuDisable(GU_BLEND); sceGuDisable(GU_LIGHT0); sceGuDisable(GU_LIGHT1); sceGuSpecular(0.0f);
+    sceGuDisable(GU_BLEND); sceGuDisable(GU_FOG); sceGuDisable(GU_LIGHT0); sceGuDisable(GU_LIGHT1); sceGuSpecular(0.0f);
     sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_DEPTH_TEST);
 }
 

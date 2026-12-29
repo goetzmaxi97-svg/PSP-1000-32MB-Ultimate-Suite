@@ -41,6 +41,7 @@ static void ts_draw_museum(float t, int mode) {
     sceGuClearColor(0xFF14110Eu);
     sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
     sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_CULL_FACE);
+    sceGuEnable(GU_FOG); sceGuFog(6.0f, 22.0f, 0xFF14110Eu);
     sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
     sceGumPerspective(60.0f, 16.0f / 9.0f, 0.50f, 120.00f);
     sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
@@ -72,6 +73,14 @@ static void ts_draw_museum(float t, int mode) {
         ts_draw_poly( 3.8f, 0.3f, pz, 0,0,0, 0.26f, 0.26f, 0.26f, 0.26f, 2.0f, 0xFF383028u, 0xFF776655u);
     }
 
+    /* Echtzeit-Boden-Spiegelungen unter dem polierten Museumsboden (y = -1.55f) */
+    sceGuDisable(GU_DEPTH_TEST);
+    if (mode == 0) {
+        ts_draw_poly(0.0f, -2.95f - sinf(t * 2.0f) * 0.10f, -5.0f, 1.57f, t * 0.65f, 0, 0.24f, 0.14f, 0.04f, 0.03f, 1.15f, 0xFF332A22u, 0xFF665848u);
+    } else if (mode == 1) {
+        ts_draw_poly(-1.35f, -2.65f, -5.2f, 0, sinf(t * 0.8f) * 0.5f, 0, 0.22f, 0.16f, 0.36f, 0.24f, 0.38f, 0xFF282030u, 0xFF554866u);
+    }
+    sceGuEnable(GU_DEPTH_TEST);
     if (mode == 0) {
         /* SEKTOR 1 (Demo & GT1): Raumkreuzer + Beobachtungsdrohnen */
         ts_draw_poly(0.0f, -1.35f, -5.0f, 0, t * 0.5f, 0, 1.35f, 1.35f, 1.05f, 1.05f, 0.20f, 0xFF3A322Au, 0xFFFFEE88u);
@@ -103,7 +112,7 @@ static void ts_draw_museum(float t, int mode) {
         }
     }
 
-    sceGuDisable(GU_LIGHTING); sceGuDisable(GU_LIGHT0); sceGuDisable(GU_LIGHT1); sceGuSpecular(0.0f);
+    sceGuDisable(GU_LIGHTING); sceGuDisable(GU_FOG); sceGuDisable(GU_LIGHT0); sceGuDisable(GU_LIGHT1); sceGuSpecular(0.0f);
     sceGuEnable(GU_TEXTURE_2D); sceGuEnable(GU_DEPTH_TEST);
 }
 
