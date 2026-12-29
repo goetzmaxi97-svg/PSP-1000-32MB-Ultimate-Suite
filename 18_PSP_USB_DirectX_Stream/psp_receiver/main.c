@@ -35,7 +35,7 @@ int main(void) {
 
     pspDebugScreenInit();
     pspDebugScreenPrintf("===================================================\n");
-    pspDebugScreenPrintf("  PSP-1001 DIRECTX LIVE DISPLAY (TrueColor 32-Bit)\n");
+    pspDebugScreenPrintf("  PSP-1001 DIRECTX LIVE DISPLAY (Auto-FB 60 FPS)\n");
     pspDebugScreenPrintf("===================================================\n\n");
 
     if (sceWlanGetSwitchState() == 0) {
@@ -80,7 +80,6 @@ int main(void) {
     sceNetInetSetsockopt(sock, SOL_SOCKET, SO_NONBLOCK, &nonblock, sizeof(nonblock));
 
     UdpRow8888Pkt pkt;
-    unsigned int *vram32 = (unsigned int *)0x44000000u;
 
     while (1) {
         scePowerTick(PSP_POWER_TICK_ALL);
@@ -91,7 +90,25 @@ int main(void) {
         while (1) {
             int n = sceNetInetRecv(sock, &pkt, sizeof(pkt), 0);
             if (n == (int)sizeof(pkt) && pkt.magic == 0x38384458u && pkt.row < PSP_H) {
-                memcpy(&vram32[pkt.row * 512], pkt.pixels, PSP_W * 4);
+                void *fb_top = NULL;
+                int stride = 512, pfmt = PSP_DISPLAY_PIXEL_FORMAT_8888;
+                sceDisplayGetFrameBuf(&fb_top, &stride, &pfmt, 0);
+                if (!fb_top) fb_top = (void *)0x04000000u;
+                unsigned int uncached = ((unsigned int)fb_top) | 0x40000000u;
+
+                if (pfmt == PSP_DISPLAY_PIXEL_FORMAT_8888) {
+                    unsigned int *dst32 = (unsigned int *)uncached;
+                    memcpy(&dst32[pkt.row * stride], pkt.pixels, PSP_W * 4);
+                } else {
+                    unsigned short *dst16 = (unsigned short *)uncached + (pkt.row * stride);
+                    for (int x = 0; x < PSP_W; ++x) {
+                        unsigned int p = pkt.pixels[x];
+                        unsigned short r = (unsigned short)((p >> 3)  & 0x1Fu);
+                        unsigned short g = (unsigned short)((p >> 10) & 0x3Fu);
+                        unsigned short b = (unsigned short)((p >> 19) & 0x1Fu);
+                        dst16[x] = (unsigned short)((b << 11) | (g << 5) | r);
+                    }
+                }
                 got = 1;
             } else { break; }
         }
