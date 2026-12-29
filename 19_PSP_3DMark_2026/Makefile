@@ -7,7 +7,7 @@ ASFLAGS = $(CFLAGS)
 
 LIBDIR =
 LIBS = -lpspgum -lpspgu -lpsprtc -lpsppower -lpspaudio -lpspdebug -lm
-LDFLAGS =
+LDFLAGS = -Wl,-zmax-page-size=128
 
 EXTRA_TARGETS = EBOOT.PBP
 PSP_EBOOT_TITLE = 3DMark PSP-1001 Edition
