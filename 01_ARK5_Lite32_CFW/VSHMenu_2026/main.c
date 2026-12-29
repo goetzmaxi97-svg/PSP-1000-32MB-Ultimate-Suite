@@ -158,8 +158,7 @@ static void draw_str(void *vram, int bw, int pfmt, int x, int y, const char *s, 
     }
 }
 
-extern int sceDisplaySetBrightness(int level, int unk);
-extern int sceDisplayGetBrightness(int *level, int *unk);
+static int g_fake_reg = 0;
 
 static int g_iso_mode = 0;
 static int g_hide_mac = 1;
@@ -171,7 +170,7 @@ static const char *k_vsh_help[9][2] = {
     { "Schaltet XMB-Plugins (VSH) an/aus.", "Wirkt nach kurzem Restart VSH." },
     { "Schaltet Spiel-Plugins (GAME) an/aus.", "Spart RAM bei knappen Spielen." },
     { "Verbirgt die echte WLAN-MAC-Adresse", "im System-Info-Menue (Datenschutz)." },
-    { "Regelt die Display-Helligkeit direkt", "in 4 Stufen (spart unterwegs Akku)." },
+    { "UMD-Region-Lock aufheben (Region-Free)", "oder Europa / Japan / USA simulieren." },
     { "Startet die USB-Verbindung zum PC", "direkt ohne Umweg ueber Einstellungen." },
     { "Waehlt VSH-Neustart, Recovery-Menue,", "Standby oder komplettes Ausschalten." }
 };
@@ -228,8 +227,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
     (void)args; (void)argp; (void)g_launch_idx;
     sctrlSEGetConfig(&g_se); load_ark_clocks(); load_ark_extra_settings();
     vctrlVSHRegisterVshMenu(eat_key);
-    int bright = 2, unk = 0; sceDisplayGetBrightness(&bright, &unk);
-    if (bright < 1 || bright > 4) bright = 2;
+    
     int vsh_plugs_on = 1, game_plugs_on = 1, pwr_act = 0;
     long free_mb = 0; int bat = 100, tmp = 28, real_mhz = 222, stat_tick = 0;
     int idle_frames = 0;
@@ -269,7 +267,8 @@ static int vshmenu_thread(SceSize args, void *argp) {
             snprintf(l3, sizeof(l3), "VSH-Plugins     : < %s >", vsh_plugs_on ? "AN" : "AUS");
             snprintf(l4, sizeof(l4), "Game-Plugins    : < %s >", game_plugs_on ? "AN" : "AUS");
             snprintf(l5, sizeof(l5), "MAC verbergen   : < %s >", g_hide_mac ? "AN" : "AUS");
-            snprintf(l6, sizeof(l6), "Display-Licht   : < Stufe %d / 4 >", bright);
+            const char *reg_n[4] = { "Region-Free", "Europa (PAL)", "Japan (NTSC-J)", "USA (NTSC-U)" };
+            snprintf(l6, sizeof(l6), "UMD-Region      : < %s >", reg_n[g_fake_reg & 3]);
             snprintf(l7, sizeof(l7), "USB-Verbindung  : < %s >", g_usb_on ? "AN (Aktiv)" : "AUS");
             snprintf(l8, sizeof(l8), "System-Aktion   : < %s >", pwr_n[pwr_act]);
             draw_str(vram, bw, pfmt, px + 12, py + 7,  "ARK-5 SYSTEM VSH-MENU (ZERO-FLICKER)", 0xFFF8B48A);
@@ -316,7 +315,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
             else if (g_sel == 3) { vsh_plugs_on = !vsh_plugs_on; toggle_plugins_scope("vsh", vsh_plugs_on); }
             else if (g_sel == 4) { game_plugs_on = !game_plugs_on; toggle_plugins_scope("game", game_plugs_on); }
             else if (g_sel == 5) { g_hide_mac = !g_hide_mac; }
-            else if (g_sel == 6) { bright = (bright > 1) ? (bright - 1) : 4; sceDisplaySetBrightness(bright, 0); }
+            else if (g_sel == 6) { g_fake_reg = (g_fake_reg + 3) % 4; }
             else if (g_sel == 8) { pwr_act = (pwr_act + 3) % 4; }
         }
         if (pr & (PSP_CTRL_CROSS | PSP_CTRL_RIGHT)) {
@@ -326,7 +325,7 @@ static int vshmenu_thread(SceSize args, void *argp) {
             else if (g_sel == 3) { vsh_plugs_on = !vsh_plugs_on; toggle_plugins_scope("vsh", vsh_plugs_on); }
             else if (g_sel == 4) { game_plugs_on = !game_plugs_on; toggle_plugins_scope("game", game_plugs_on); }
             else if (g_sel == 5) { g_hide_mac = !g_hide_mac; }
-            else if (g_sel == 6) { bright = (bright < 4) ? (bright + 1) : 1; sceDisplaySetBrightness(bright, 0); }
+            else if (g_sel == 6) { g_fake_reg = (g_fake_reg + 1) % 4; }
             else if (g_sel == 7) {
                 g_usb_on = !g_usb_on;
                 if (g_usb_on) { sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0); sceUsbStart(PSP_USBSTOR_DRIVERNAME, 0, 0); sceUsbActivate(0x1c8); }
