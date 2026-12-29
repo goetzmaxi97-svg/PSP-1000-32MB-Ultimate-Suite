@@ -359,12 +359,10 @@ static int vshmenu_thread(SceSize args, void *argp) {
         sceDisplayGetFrameBuf(&topaddr, &bw, &pfmt, 0);
         if (!topaddr) topaddr = (void *)0x04000000u;
         u32 *real_vram = (u32 *)(((u32)topaddr) | 0x40000000u);
+        int orig_pfmt = pfmt;
         for (int pass = 0; pass < 1; ++pass) {
             void *vram = (void *)g_vsh_shadow;
-            int shadow_pfmt = 3;
-            (void)pfmt;
-            int orig_pfmt = pfmt;
-            pfmt = shadow_pfmt;
+            pfmt = 3;
             int px = 68, py = 28, pw = 344, ph = 220;
 
             draw_round_box(vram, bw, pfmt, px + 4, py + 4, pw, ph, 0xFF06080Du);
