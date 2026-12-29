@@ -9,7 +9,7 @@
 #include <math.h>
 #include <string.h>
 
-#define FS_MAX_PARTICLES 1400
+#define FS_MAX_PARTICLES 900
 #define FS_MAX_BODIES    64
 
 typedef struct {
@@ -35,10 +35,9 @@ static inline float fs_randf(void) {
     return (float)((g_seed >> 8) & 0xFFFFu) * (1.0f / 65535.0f);
 }
 
-/* Facettiertes 3D-Segment (6-seitig -> scharfe Ruestungskanten & Fels-Facetten statt runder Roehren) */
-static void draw_poly(float tx, float ty, float tz, float rx, float ry, float rz,
-                      float rxb, float rzb, float rxt, float rzt, float h,
-                      unsigned int cbot, unsigned int ctop) {
+static void draw_limb16(float tx, float ty, float tz, float rx, float ry, float rz,
+                        float rxb, float rzb, float rxt, float rzt, float h,
+                        unsigned int cbot, unsigned int ctop) {
     sceGumPushMatrix();
     ScePspFVector3 tr = { tx, ty, tz };
     sceGumTranslate(&tr);
@@ -46,27 +45,31 @@ static void draw_poly(float tx, float ty, float tz, float rx, float ry, float rz
     if (ry != 0.0f) sceGumRotateY(ry);
     if (rx != 0.0f) sceGumRotateX(rx);
 
-    FsLitVtx *v = (FsLitVtx *)sceGuGetMemory(14 * sizeof(FsLitVtx));
+    FsLitVtx *v = (FsLitVtx *)sceGuGetMemory(34 * sizeof(FsLitVtx));
     if (v) {
-        for (int i = 0; i != 7; ++i) {
-            float a = (float)i * (6.2831853f / 6.0f);
+        for (int i = 0; i != 17; ++i) {
+            float a = (float)i * (6.2831853f / 16.0f);
             float ca = cosf(a), sa = sinf(a);
-            float u = (float)i * 0.35f;
-            v[i * 2 + 0] = (FsLitVtx){ u, 0.0f, ctop, ca, 0.25f, sa, ca * rxt,  h, sa * rzt };
-            v[i * 2 + 1] = (FsLitVtx){ u, 1.0f, cbot, ca, 0.25f, sa, ca * rxb, -h, sa * rzb };
+            float u = (float)i * 0.25f;
+            v[i * 2 + 0] = (FsLitVtx){ u, 0.0f, ctop, ca, 0.22f, sa, ca * rxt,  h, sa * rzt };
+            v[i * 2 + 1] = (FsLitVtx){ u, 1.0f, cbot, ca, 0.22f, sa, ca * rxb, -h, sa * rzb };
         }
-        sceGumDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 14, 0, v);
+        sceGumDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 34, 0, v);
     }
     sceGumPopMatrix();
 }
 
-/* Spitz zulaufender Ruestungs-Stachel */
-static void draw_spike(float tx, float ty, float tz, float rx, float ry, float rz,
-                       float base, float len, unsigned int c_base, unsigned int c_tip) {
-    draw_poly(tx, ty, tz, rx, ry, rz, base, base, 0.003f, 0.003f, len, c_base, c_tip);
+static void draw_joint_ball(float tx, float ty, float tz, float rx, float ry, float rz,
+                            unsigned int cbot, unsigned int ctop) {
+    draw_limb16(tx, ty - ry * 0.42f, tz, 0,0,0, rx * 0.55f, rz * 0.55f, rx, rz, ry * 0.52f, cbot, ctop);
+    draw_limb16(tx, ty + ry * 0.42f, tz, 0,0,0, rx, rz, rx * 0.50f, rz * 0.50f, ry * 0.52f, ctop, ctop);
 }
 
-/* Duenne, gebogene Energieklinge (exakt wie in image_3-abUE & image_-sjARC) */
+static void draw_spike(float tx, float ty, float tz, float rx, float ry, float rz,
+                       float base, float len, unsigned int c_base, unsigned int c_tip) {
+    draw_limb16(tx, ty, tz, rx, ry, rz, base, base, 0.002f, 0.002f, len, c_base, c_tip);
+}
+
 static void draw_katana(float tx, float ty, float tz, float rx, float ry, float rz,
                         float len, float curve, unsigned int c_hilt, unsigned int c_mid, unsigned int c_tip) {
     sceGumPushMatrix();
@@ -76,125 +79,119 @@ static void draw_katana(float tx, float ty, float tz, float rx, float ry, float 
     if (ry != 0.0f) sceGumRotateY(ry);
     if (rx != 0.0f) sceGumRotateX(rx);
 
-    FsLitVtx *v = (FsLitVtx *)sceGuGetMemory(12 * sizeof(FsLitVtx));
+    FsLitVtx *v = (FsLitVtx *)sceGuGetMemory(14 * sizeof(FsLitVtx));
     if (v) {
-        for (int s = 0; s != 6; ++s) {
-            float f = (float)s * 0.2f;
+        for (int s = 0; s != 7; ++s) {
+            float f = (float)s / 6.0f;
             float y = f * len;
             float xo = f * f * curve;
-            float w = 0.024f * (1.0f - f * 0.90f);
-            unsigned int c = (s == 0) ? c_hilt : ((s >= 4) ? c_tip : c_mid);
+            float w = 0.026f * (1.0f - f * 0.88f);
+            unsigned int c = (s == 0) ? c_hilt : ((s >= 5) ? c_tip : c_mid);
             v[s * 2 + 0] = (FsLitVtx){ 0, f, c, 0, 0, 1, xo - w, y, 0.0f };
             v[s * 2 + 1] = (FsLitVtx){ 1, f, c, 0, 0, 1, xo + w, y, 0.0f };
         }
-        sceGumDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 12, 0, v);
+        sceGumDrawArray(GU_TRIANGLE_STRIP, GU_TEXTURE_32BITF | GU_COLOR_8888 | GU_NORMAL_32BITF | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 14, 0, v);
     }
     sceGumPopMatrix();
 }
-
-/* 1. Feuer-Daemon (1:1 Silhouette & Pose aus image_3-abUE: sehnig, spitz gezackt, Krallenbeine, 2 Katanas) */
 static void draw_fire_demon(float slash) {
-    unsigned int obs  = 0xFF201E28u;
-    unsigned int rock = 0xFF3A2C38u;
-    unsigned int lava = 0xFF1866FFu;
-    unsigned int core = 0xFF99F6FFu;
+    unsigned int obs = 0xFF1A1722u, rock = 0xFF342636u, lava = 0xFF1866FFu, core = 0xFF99F6FFu;
+    draw_joint_ball(0.0f, -0.34f, 0.0f, 0.17f, 0.13f, 0.13f, obs, rock);
+    draw_joint_ball(-0.14f, -0.38f, 0.04f, 0.09f, 0.09f, 0.09f, obs, rock);
+    draw_limb16(-0.17f, -0.58f,  0.11f, -0.35f, 0.10f,  0.10f, 0.075f, 0.085f, 0.105f, 0.115f, 0.24f, rock, obs);
+    draw_joint_ball(-0.20f, -0.78f, 0.19f, 0.08f, 0.08f, 0.08f, obs, lava);
+    draw_spike(-0.22f, -0.76f, 0.26f, -0.25f, 0, 0.25f, 0.045f, 0.13f, obs, lava);
+    draw_limb16(-0.19f, -1.04f,  0.11f,  0.30f, 0.10f,  0.05f, 0.055f, 0.065f, 0.080f, 0.090f, 0.27f, obs, rock);
 
-    /* Sehnige Krallenbeine in Kampfhaltung (Oberschenkel vor -> Knie -> Unterschenkel zurueck) */
-    draw_poly(0.0f, -0.34f, 0.0f, 0.0f, 0.25f, 0, 0.13f, 0.10f, 0.11f, 0.09f, 0.10f, obs, rock);
-    /* Linkes Bein (vorne) */
-    draw_poly(-0.16f, -0.56f,  0.14f, -0.45f, 0.15f,  0.12f, 0.055f, 0.065f, 0.085f, 0.095f, 0.24f, rock, obs);
-    draw_spike(-0.22f, -0.74f, 0.28f, -0.30f, 0, 0.35f, 0.05f, 0.14f, obs, lava); /* Kniestachel */
-    draw_poly(-0.18f, -1.02f,  0.12f,  0.38f, 0.15f,  0.06f, 0.045f, 0.055f, 0.065f, 0.075f, 0.26f, obs, rock);
-    /* Rechtes Bein (hinten) */
-    draw_poly( 0.18f, -0.56f, -0.10f,  0.25f, 0.15f, -0.18f, 0.055f, 0.065f, 0.085f, 0.095f, 0.24f, rock, obs);
-    draw_spike( 0.24f, -0.76f, -0.16f, 0.20f, 0, -0.35f, 0.05f, 0.14f, obs, lava);
-    draw_poly( 0.28f, -1.04f, -0.22f, -0.25f, 0.15f, -0.12f, 0.045f, 0.055f, 0.065f, 0.075f, 0.26f, obs, rock);
+    draw_joint_ball( 0.14f, -0.38f,-0.03f, 0.09f, 0.09f, 0.09f, obs, rock);
+    draw_limb16( 0.18f, -0.58f, -0.09f,  0.22f, 0.10f, -0.14f, 0.075f, 0.085f, 0.105f, 0.115f, 0.24f, rock, obs);
+    draw_joint_ball( 0.22f, -0.78f,-0.14f, 0.08f, 0.08f, 0.08f, obs, lava);
+    draw_limb16( 0.26f, -1.04f, -0.19f, -0.22f, 0.10f, -0.10f, 0.055f, 0.065f, 0.080f, 0.090f, 0.27f, obs, rock);
 
-    /* Schlanker, sehniger Torso + glühender Lava-Brustkern */
-    draw_poly(0.0f, -0.14f, 0.02f, 0.12f, 0.25f, 0, 0.11f, 0.08f, 0.10f, 0.08f, 0.16f, obs, rock);
-    draw_poly(0.0f,  0.16f, 0.06f, 0.18f, 0.25f, 0, 0.10f, 0.08f, 0.19f, 0.13f, 0.22f, rock, obs);
-    draw_poly(0.0f,  0.15f, 0.16f, 0.18f, 0.25f, 0, 0.025f, 0.02f, 0.07f, 0.02f, 0.20f, lava, core);
+    draw_limb16(0.0f, -0.15f, 0.01f, 0.10f, 0.20f, 0, 0.15f, 0.11f, 0.14f, 0.10f, 0.19f, obs, rock);
+    draw_limb16(0.0f,  0.16f, 0.04f, 0.15f, 0.20f, 0, 0.14f, 0.10f, 0.24f, 0.16f, 0.24f, rock, obs);
+    draw_limb16(0.0f,  0.15f, 0.18f, 0.15f, 0.20f, 0, 0.03f, 0.02f, 0.08f, 0.025f, 0.22f, lava, core);
 
-    /* Dichte Obsidian- & Lava-Stacheln an Schultern, Ruecken & Ellbogen (wie image_3-abUE) */
-    draw_spike(-0.24f, 0.36f, 0.02f, 0, 0,  0.85f, 0.055f, 0.20f, obs, lava);
-    draw_spike(-0.20f, 0.44f,-0.04f, 0, 0,  0.55f, 0.050f, 0.22f, rock, core);
-    draw_spike( 0.24f, 0.36f, 0.02f, 0, 0, -0.85f, 0.055f, 0.20f, obs, lava);
-    draw_spike( 0.20f, 0.44f,-0.04f, 0, 0, -0.55f, 0.050f, 0.22f, rock, core);
-    draw_spike( 0.00f, 0.28f,-0.12f,-0.65f,0, 0.0f,  0.050f, 0.20f, obs, lava);
+    draw_joint_ball(-0.25f, 0.34f, 0.03f, 0.10f, 0.10f, 0.10f, obs, rock);
+    draw_joint_ball( 0.25f, 0.34f, 0.03f, 0.10f, 0.10f, 0.10f, obs, rock);
+    draw_spike(-0.30f, 0.44f, 0.01f, 0, 0,  0.75f, 0.06f, 0.21f, obs, lava);
+    draw_spike(-0.22f, 0.50f,-0.04f, 0, 0,  0.42f, 0.055f, 0.22f, rock, core);
+    draw_spike( 0.30f, 0.44f, 0.01f, 0, 0, -0.75f, 0.06f, 0.21f, obs, lava);
+    draw_spike( 0.22f, 0.50f,-0.04f, 0, 0, -0.42f, 0.055f, 0.22f, rock, core);
 
-    /* Charakteristischer hoher Fackel-Kopf mit gezackter Lava-Krone (image_3-abUE) */
-    draw_poly(0.0f, 0.42f, 0.08f, 0.15f, 0.25f, 0, 0.07f, 0.07f, 0.065f, 0.065f, 0.08f, obs, rock);
-    draw_poly(0.0f, 0.60f, 0.11f, 0.12f, 0.25f, 0, 0.075f, 0.095f, 0.10f, 0.12f, 0.16f, lava, core);
-    draw_spike(0.0f, 0.80f, 0.08f,-0.15f, 0.25f, 0.0f,  0.08f, 0.18f, obs, core);
-    draw_spike(0.0f, 0.74f, 0.02f,-0.45f, 0.25f, 0.18f, 0.05f, 0.16f, obs, lava);
-    draw_spike(0.0f, 0.74f, 0.02f,-0.45f, 0.25f,-0.18f, 0.05f, 0.16f, obs, lava);
+    draw_limb16(0.0f, 0.42f, 0.06f, 0.12f, 0.20f, 0, 0.085f, 0.085f, 0.08f, 0.08f, 0.09f, obs, rock);
+    draw_joint_ball(0.0f, 0.58f, 0.09f, 0.10f, 0.13f, 0.11f, lava, core);
+    draw_spike(0.0f, 0.78f, 0.06f,-0.15f, 0.20f, 0.0f, 0.09f, 0.20f, obs, core);
 
-    /* Linker Arm hoch + Katana schraeg nach unten; Rechter Arm vor + Katana waagerecht (image_3-abUE) */
-    draw_poly(-0.22f,  0.20f, 0.06f,  0.15f + slash, 0,  0.65f, 0.04f, 0.04f, 0.055f, 0.055f, 0.22f, rock, lava);
+    draw_limb16(-0.32f, 0.22f, 0.05f, 0.10f + slash * 0.5f, 0, 0.52f, 0.055f, 0.055f, 0.075f, 0.075f, 0.16f, rock, obs);
+    draw_joint_ball(-0.40f, 0.10f, 0.08f, 0.06f, 0.06f, 0.06f, obs, lava);
+    draw_limb16(-0.46f, -0.02f, 0.14f, 0.35f + slash, 0, 0.25f, 0.045f, 0.045f, 0.055f, 0.055f, 0.16f, rock, lava);
     sceGuDisable(GU_TEXTURE_2D);
-    draw_katana(-0.34f, 0.06f, 0.12f, 0.10f + slash, 0.15f, 2.85f, 0.86f, 0.12f, 0xFF181822u, lava, core);
+    draw_katana(-0.50f, -0.14f, 0.20f, 0.25f + slash, 0.15f, 2.75f, 0.88f, 0.13f, 0xFF181822u, lava, core);
     assets_bind_lava_veins();
 
-    draw_poly( 0.20f,  0.14f, 0.14f, -0.55f - slash, 0.25f, -0.35f, 0.04f, 0.04f, 0.055f, 0.055f, 0.22f, rock, lava);
+    draw_limb16( 0.32f, 0.22f, 0.06f,-0.25f - slash * 0.5f, 0,-0.48f, 0.055f, 0.055f, 0.075f, 0.075f, 0.16f, rock, obs);
+    draw_joint_ball( 0.39f, 0.11f, 0.11f, 0.06f, 0.06f, 0.06f, obs, lava);
+    draw_limb16( 0.42f, 0.04f, 0.22f,-0.65f - slash, 0.20f,-0.22f, 0.045f, 0.045f, 0.055f, 0.055f, 0.16f, rock, lava);
     sceGuDisable(GU_TEXTURE_2D);
-    draw_katana( 0.28f, 0.02f, 0.28f, 0.05f, 0.20f, -1.48f - slash * 0.4f, 0.92f, 0.11f, 0xFF181822u, lava, core);
+    draw_katana( 0.44f, -0.02f, 0.34f, 0.05f, 0.20f, -1.45f - slash * 0.4f, 0.92f, 0.12f, 0xFF181822u, lava, core);
     assets_bind_lava_veins();
 }
-/* 6-armige Magma-Drohne mit 4 leuchtenden Schubduesen (wie rechts im Hintergrund von image_3-abUE) */
+
 static void draw_magma_drone(float t, float phase) {
-    float bob = sinf(t * 2.8f + phase) * 0.08f;
+    float bob = sinf(t * 2.8f + phase) * 0.07f;
     sceGuDisable(GU_TEXTURE_2D);
-    draw_poly(0, bob + 0.04f, 0, 0.12f, t * 0.7f + phase, 0, 0.28f, 0.20f, 0.14f, 0.10f, 0.055f, 0xFF334455u, 0xFF88AAEEu);
-    draw_poly(-0.10f, bob - 0.04f, 0.08f, 0,0,0, 0.045f, 0.045f, 0.045f, 0.045f, 0.03f, 0xFFFFEEAAu, 0xFFFFFFFFu);
-    draw_poly( 0.10f, bob - 0.04f, 0.08f, 0,0,0, 0.045f, 0.045f, 0.045f, 0.045f, 0.03f, 0xFFFFEEAAu, 0xFFFFFFFFu);
+    draw_limb16(0, bob + 0.04f, 0, 0.12f, t * 0.7f + phase, 0, 0.24f, 0.18f, 0.12f, 0.09f, 0.05f, 0xFF334455u, 0xFF88AAEEu);
+    draw_joint_ball(-0.08f, bob - 0.03f, 0.07f, 0.035f, 0.025f, 0.035f, 0xFFFFEEAAu, 0xFFFFFFFFu);
+    draw_joint_ball( 0.08f, bob - 0.03f, 0.07f, 0.035f, 0.025f, 0.035f, 0xFFFFEEAAu, 0xFFFFFFFFu);
     for (int a = 0; a != 6; ++a) {
-        float side = (a < 3) ? -1.0f : 1.0f;
-        float zoff = (float)((a % 3) - 1) * 0.14f;
-        draw_poly(side * 0.34f, bob - 0.05f, zoff, 0, 0, side * 0.85f, 0.018f, 0.018f, 0.005f, 0.005f, 0.24f, 0xFF556677u, 0xFFFFEEAAu);
+        float side = (a != 0 && a != 1 && a != 2) ? 1.0f : -1.0f;
+        float zoff = (float)((a % 3) - 1) * 0.12f;
+        draw_limb16(side * 0.28f, bob - 0.04f, zoff, 0, 0, side * 0.85f, 0.015f, 0.015f, 0.004f, 0.004f, 0.20f, 0xFF556677u, 0xFFFFEEAAu);
     }
 }
 
-/* 2. Eis-/Chrom-Assassinin (1:1 Silhouette, tief gespreizte Kampfhaltung, weisse Energie-Baender & Tonfas wie image_-sjARC) */
 static void draw_ice_assassin(float t, float guard) {
-    unsigned int suit_blk = 0xFF282018u;
-    unsigned int chr_mid  = 0xFF706458u;
-    unsigned int band_wht = 0xFFFFF6CCu;
-    unsigned int blade_bl = 0xFFFFEE66u;
+    unsigned int suit_blk = 0xFF282018u, chr_mid = 0xFF8C7E70u, chr_hi = 0xFFFFFFFFu, band_wht = 0xFFFFF8DCu, blade_bl = 0xFFFFEE66u;
+    draw_joint_ball(0.0f, -0.36f, 0.01f, 0.15f, 0.11f, 0.11f, suit_blk, chr_mid);
+    draw_joint_ball(-0.13f, -0.40f, 0.03f, 0.08f, 0.08f, 0.08f, chr_mid, chr_hi);
+    draw_limb16(-0.22f, -0.58f,  0.07f, -0.16f, 0,  0.42f, 0.068f, 0.072f, 0.088f, 0.092f, 0.23f, chr_mid, chr_hi);
+    draw_limb16(-0.24f, -0.58f,  0.14f, -0.16f, 0,  0.42f, 0.016f, 0.01f, 0.022f, 0.01f, 0.22f, band_wht, chr_hi);
+    draw_joint_ball(-0.31f, -0.78f, 0.10f, 0.068f, 0.068f, 0.068f, chr_mid, chr_hi);
+    draw_limb16(-0.35f, -1.02f,  0.06f,  0.14f, 0,  0.14f, 0.048f, 0.052f, 0.066f, 0.070f, 0.25f, suit_blk, chr_mid);
 
-    /* Tief gespreizte Ninja-Beine mit leuchtend weissen Außenbaendern (wie image_-sjARC) */
-    draw_poly(0.0f, -0.44f, 0.01f, 0.0f, -0.25f, 0, 0.15f, 0.10f, 0.12f, 0.09f, 0.11f, suit_blk, chr_mid);
-    /* Linkes Bein weit gespreizt nach links */
-    draw_poly(-0.28f, -0.66f,  0.08f, -0.18f, 0,  0.58f, 0.065f, 0.07f, 0.085f, 0.09f, 0.26f, chr_mid, suit_blk);
-    draw_poly(-0.31f, -0.66f,  0.14f, -0.18f, 0,  0.58f, 0.018f, 0.01f, 0.024f, 0.01f, 0.25f, band_wht, 0xFFFFFFFFu);
-    draw_poly(-0.44f, -1.02f,  0.06f,  0.16f, 0,  0.14f, 0.048f, 0.05f, 0.065f, 0.07f, 0.26f, suit_blk, chr_mid);
-    /* Rechtes Bein weit gespreizt nach rechts */
-    draw_poly( 0.28f, -0.66f, -0.06f,  0.18f, 0, -0.58f, 0.065f, 0.07f, 0.085f, 0.09f, 0.26f, chr_mid, suit_blk);
-    draw_poly( 0.31f, -0.66f,  0.01f,  0.18f, 0, -0.58f, 0.018f, 0.01f, 0.024f, 0.01f, 0.25f, band_wht, 0xFFFFFFFFu);
-    draw_poly( 0.44f, -1.02f, -0.04f, -0.16f, 0, -0.14f, 0.048f, 0.05f, 0.065f, 0.07f, 0.26f, suit_blk, chr_mid);
+    draw_joint_ball( 0.13f, -0.40f,-0.02f, 0.08f, 0.08f, 0.08f, chr_mid, chr_hi);
+    draw_limb16( 0.22f, -0.58f, -0.05f,  0.16f, 0, -0.42f, 0.068f, 0.072f, 0.088f, 0.092f, 0.23f, chr_mid, chr_hi);
+    draw_limb16( 0.24f, -0.58f,  0.02f,  0.16f, 0, -0.42f, 0.016f, 0.01f, 0.022f, 0.01f, 0.22f, band_wht, chr_hi);
+    draw_joint_ball( 0.31f, -0.78f,-0.08f, 0.068f, 0.068f, 0.068f, chr_mid, chr_hi);
+    draw_limb16( 0.35f, -1.02f, -0.04f, -0.14f, 0, -0.14f, 0.048f, 0.052f, 0.066f, 0.070f, 0.25f, suit_blk, chr_mid);
 
-    /* Schlanke Taille & V-Torso mit breiten weissen V-Energiebaendern (wie image_-sjARC) */
-    draw_poly(0.0f, -0.24f, 0.01f, 0.06f, -0.25f, 0, 0.13f, 0.09f, 0.10f, 0.08f, 0.16f, suit_blk, chr_mid);
-    draw_poly(0.0f,  0.08f, 0.02f, 0.12f, -0.25f, 0, 0.11f, 0.08f, 0.20f, 0.13f, 0.21f, chr_mid, suit_blk);
-    draw_poly(-0.07f, 0.08f, 0.14f, 0.12f, -0.25f,  0.18f, 0.022f, 0.01f, 0.035f, 0.01f, 0.20f, band_wht, 0xFFFFFFFFu);
-    draw_poly( 0.07f, 0.08f, 0.14f, 0.12f, -0.25f, -0.18f, 0.022f, 0.01f, 0.035f, 0.01f, 0.20f, band_wht, 0xFFFFFFFFu);
+    draw_limb16(0.0f, -0.18f, 0.01f, 0.06f, -0.20f, 0, 0.13f, 0.095f, 0.11f, 0.085f, 0.17f, suit_blk, chr_mid);
+    draw_limb16(0.0f,  0.10f, 0.02f, 0.10f, -0.20f, 0, 0.11f, 0.085f, 0.19f, 0.13f, 0.21f, chr_mid, chr_hi);
+    draw_limb16(-0.06f, 0.10f, 0.14f, 0.10f, -0.20f,  0.18f, 0.020f, 0.01f, 0.032f, 0.01f, 0.20f, band_wht, chr_hi);
+    draw_limb16( 0.06f, 0.10f, 0.14f, 0.10f, -0.20f, -0.18f, 0.020f, 0.01f, 0.032f, 0.01f, 0.20f, band_wht, chr_hi);
 
-    /* Hals, glatter Chrom-Kopf mit weissem Stirn-/Wangenband & Zopf hinten (image_-sjARC) */
-    draw_poly(0.0f, 0.34f, 0.04f, 0, -0.25f, 0, 0.055f, 0.055f, 0.05f, 0.05f, 0.07f, suit_blk, chr_mid);
-    draw_poly(0.0f, 0.48f, 0.05f, 0.04f, -0.25f, 0, 0.085f, 0.095f, 0.10f, 0.11f, 0.13f, suit_blk, chr_mid);
-    draw_poly(0.0f, 0.54f, 0.15f, 0.04f, -0.25f, 0, 0.085f, 0.02f, 0.095f, 0.02f, 0.035f, band_wht, 0xFFFFFFFFu);
-    draw_poly(-0.045f, 0.46f, 0.15f, 0.04f, -0.25f, 0, 0.016f, 0.01f, 0.022f, 0.01f, 0.09f, band_wht, 0xFFFFFFFFu);
-    draw_poly( 0.045f, 0.46f, 0.15f, 0.04f, -0.25f, 0, 0.016f, 0.01f, 0.022f, 0.01f, 0.09f, band_wht, 0xFFFFFFFFu);
-    draw_poly(-0.10f, 0.34f, -0.12f, 0.35f + sinf(t * 3.0f) * 0.08f, 0, 0.22f, 0.015f, 0.015f, 0.032f, 0.032f, 0.24f, suit_blk, band_wht);
+    draw_joint_ball(-0.20f, 0.26f, 0.03f, 0.075f, 0.075f, 0.075f, chr_mid, chr_hi);
+    draw_joint_ball( 0.20f, 0.26f, 0.03f, 0.075f, 0.075f, 0.075f, chr_mid, chr_hi);
+    draw_limb16(0.0f, 0.35f, 0.04f, 0, -0.20f, 0, 0.06f, 0.06f, 0.055f, 0.055f, 0.08f, suit_blk, chr_mid);
+    draw_joint_ball(0.0f, 0.50f, 0.05f, 0.095f, 0.125f, 0.105f, chr_mid, chr_hi);
+    draw_limb16(0.0f, 0.54f, 0.14f, 0.04f, -0.20f, 0, 0.085f, 0.02f, 0.092f, 0.02f, 0.028f, band_wht, chr_hi);
+    draw_limb16(-0.09f, 0.36f, -0.11f, 0.35f + sinf(t * 3.0f) * 0.08f, 0, 0.22f, 0.015f, 0.015f, 0.032f, 0.032f, 0.24f, suit_blk, band_wht);
 
-    /* Zwei waagerecht vor der Brust gekreuzte eisblaue Licht-Tonfas (exakt wie image_-sjARC) */
     float pulse = 0.02f * sinf(t * 5.0f);
-    draw_poly(-0.24f, 0.16f, 0.14f, -0.85f,  0.35f,  0.55f, 0.035f, 0.035f, 0.05f, 0.05f, 0.20f, suit_blk, chr_mid);
-    draw_poly( 0.24f, 0.14f, 0.16f, -0.85f, -0.35f, -0.55f, 0.035f, 0.035f, 0.05f, 0.05f, 0.20f, suit_blk, chr_mid);
+    draw_limb16(-0.24f, 0.16f, 0.08f, -0.45f, 0.20f,  0.42f, 0.045f, 0.045f, 0.06f, 0.06f, 0.14f, chr_mid, chr_hi);
+    draw_joint_ball(-0.28f, 0.06f, 0.15f, 0.048f, 0.048f, 0.048f, suit_blk, chr_hi);
+    draw_limb16(-0.18f, 0.14f, 0.24f, -1.15f, 0.35f, -0.35f, 0.038f, 0.038f, 0.045f, 0.045f, 0.14f, suit_blk, chr_mid);
+
+    draw_limb16( 0.24f, 0.16f, 0.09f, -0.45f,-0.20f, -0.42f, 0.045f, 0.045f, 0.06f, 0.06f, 0.14f, chr_mid, chr_hi);
+    draw_joint_ball( 0.28f, 0.06f, 0.16f, 0.048f, 0.048f, 0.048f, suit_blk, chr_hi);
+    draw_limb16( 0.18f, 0.14f, 0.25f, -1.15f,-0.35f,  0.35f, 0.038f, 0.038f, 0.045f, 0.045f, 0.14f, suit_blk, chr_mid);
+
     sceGuDisable(GU_TEXTURE_2D);
-    draw_katana(-0.34f, 0.22f + pulse, 0.28f,  0.04f, -0.12f, -1.42f - guard * 0.4f, 0.78f, 0.02f, blade_bl, 0xFFFFFFFFu, 0xFFFFFFFFu);
-    draw_katana( 0.34f, 0.14f - pulse, 0.25f, -0.04f,  0.12f,  1.45f + guard * 0.4f, 0.74f, -0.02f, blade_bl, 0xFFFFFFFFu, 0xFFFFFFFFu);
-    sceGuDisable(GU_TEXTURE_2D);
+    draw_katana(-0.34f, 0.22f + pulse, 0.30f,  0.04f, -0.12f, -1.42f - guard * 0.4f, 0.78f, 0.02f, blade_bl, chr_hi, chr_hi);
+    draw_katana( 0.34f, 0.14f - pulse, 0.27f, -0.04f,  0.12f,  1.45f + guard * 0.4f, 0.74f, -0.02f, blade_bl, chr_hi, chr_hi);
 }
+
 void fs_scenes_init(void) {
     g_time = 0.0f; g_seed = 1337u;
     if (!g_particles) g_particles = (VfpuParticle *)memalign(16, FS_MAX_PARTICLES * sizeof(VfpuParticle));
