@@ -226,8 +226,12 @@ static int debugger_thread(SceSize args, void *argp) {
                                     active_cnt > 0);
         }
 
-        if (++tick_div >= 250) { tick_div = 0; append_debug_log("HEARTBEAT"); }
-        sceKernelDelayThread(20000);
+        if (++tick_div >= 300) { tick_div = 0; append_debug_log("HEARTBEAT"); }
+        if ((usb_st & PSP_USB_ACTIVATED) || g_hud_on || g_shot_flash > 0) {
+            sceDisplayWaitVblankStart();
+        } else {
+            sceKernelDelayThread(20000);
+        }
     }
     return 0;
 }
