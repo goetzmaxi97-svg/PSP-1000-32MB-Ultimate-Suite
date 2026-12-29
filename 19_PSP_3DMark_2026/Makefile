@@ -1,5 +1,5 @@
 TARGET = 3DMark_PSP1001
-OBJS = main.o gu_core.o vfpu_math.o assets_proc.o scenes_firestrike.o scenes_timespy.o audio_synth.o
+OBJS = main.o gu_core.o vfpu_math.o assets_proc.o scenes_firestrike.o scenes_timespy.o scenes_portroyal.o audio_synth.o
 
 CFLAGS = -O3 -G0 -Wall -ffast-math -fsingle-precision-constant
 CXXFLAGS = $(CFLAGS) -fno-exceptions -fno-rtti

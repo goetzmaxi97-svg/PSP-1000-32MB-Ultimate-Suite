@@ -15,6 +15,7 @@
 #include "assets_proc.h"
 #include "scenes_firestrike.h"
 #include "scenes_timespy.h"
+#include "scenes_portroyal.h"
 #include "audio_synth.h"
 
 PSP_MODULE_INFO("3DMark_PSP", 0, 1, 0);
@@ -166,10 +167,10 @@ static void analyze_frametimes(float *avg_fps, float *low1_fps, float *low01_fps
 }
 
 static int update_highscore_db(const ScoreEntry *cur) {
-    ScoreEntry db[2][10]; memset(db, 0, sizeof(db));
+    ScoreEntry db[3][10]; memset(db, 0, sizeof(db));
     SceUID fd = sceIoOpen(SCORES_DB_PATH, PSP_O_RDONLY, 0);
     if (fd >= 0) { sceIoRead(fd, db, sizeof(db)); sceIoClose(fd); }
-    int s = cur->suite & 1, pb = db[s][0].total_score;
+    int s = cur->suite % 3, pb = db[s][0].total_score;
     if (cur->total_score > pb) pb = cur->total_score;
     for (int i = 0; i < 10; ++i) {
         if (cur->total_score > db[s][i].total_score) {
@@ -309,7 +310,7 @@ int main(void) {
                     }
                 }
                 fs_scenes_free();
-            } else {
+            } else if (suite == 1) {
                 ts_scenes_init();
                 if (stress_mode) {
                     float fmin = 999.0f, fmax = 0.0f, fsum = 0.0f;
@@ -336,6 +337,26 @@ int main(void) {
                     }
                 }
                 ts_scenes_free();
+            } else {
+                pr_scenes_init();
+                if (stress_mode) {
+                    float fmin = 999.0f, fmax = 0.0f, fsum = 0.0f;
+                    for (int lp = 0; lp != 20 && !g_aborted; ++lp) {
+                        float lf = run_benchmark_pass(pr_gt1_update, pr_gt1_render, 15.0f, acc, 1);
+                        if (lf != 0.0f && (int)(lf * 10.0f) != (int)(fmin * 10.0f)) { if (fmin == 999.0f || lf < fmin) fmin = lf; }
+                        if (lf > fmax) fmax = lf; fsum += lf;
+                    }
+                    float favg = fsum / 20.0f;
+                    stability_pct = (favg > 0.1f) ? ((1.0f - ((fmax - fmin) / favg)) * 100.0f) : 0.0f;
+                    total_score = gfx_score = (int)(favg * 42.0f);
+                } else {
+                    if (demo_on && run_mode == 0 && !g_aborted) (show_stage_title_card("3DMARK PORT ROYAL", "DEMO: REFLECTION HALL", "Planar Mirror Floor | Chrome Spheres | God-Rays", acc), run_benchmark_pass(pr_demo_update, pr_demo_render, 12.0f, acc, 0));
+                    if ((run_mode == 0 || run_mode == 1) && !g_aborted) fps_gt1 = (show_stage_title_card("3DMARK PORT ROYAL", "GRAPHICS TEST 1", "Real-Time Planar Reflections | 6 Chrome Orbs", acc), run_benchmark_pass(pr_gt1_update, pr_gt1_render, 18.0f, acc, 1));
+                    if (run_mode == 0 && !g_aborted) fps_gt2 = (show_stage_title_card("3DMARK PORT ROYAL", "GRAPHICS TEST 2", "Volumetric Cathedral Rays | Heavy Specular Bloom", acc), run_benchmark_pass(pr_gt2_update, pr_gt2_render, 18.0f, acc, 1));
+                    gfx_score = (int)(42.0f * ((fps_gt2 > 0.1f) ? sqrtf(fps_gt1 * fps_gt2 + 0.01f) : fps_gt1));
+                    total_score = gfx_score;
+                }
+                pr_scenes_free();
             }
 
             if (!g_aborted) {
