@@ -102,6 +102,11 @@ static void draw_fire_demon(float slash) {
     draw_tapered_limb( 0.36f, -1.12f, -0.06f, -0.14f, 0, -0.20f, 0.07f, 0.08f, 0.12f, 0.13f, 0.34f, rock_dark, rock_mid);
     draw_tapered_limb( 0.45f, -0.52f, -0.02f,  0.14f, 0, -0.14f, 0.11f, 0.12f, 0.15f, 0.16f, 0.32f, rock_mid, rock_dark);
 
+    /* Verbindende Hüft-, Knie- & Hals-Gelenke */
+    draw_tapered_limb(0.0f, -0.34f, 0.02f, 0, 0.15f, 0, 0.28f, 0.18f, 0.24f, 0.16f, 0.14f, rock_dark, rock_mid);
+    draw_tapered_limb(-0.39f, -0.82f, 0.10f, 0, 0, 0, 0.11f, 0.12f, 0.11f, 0.12f, 0.10f, rock_mid, magma);
+    draw_tapered_limb( 0.40f, -0.82f, -0.04f, 0, 0, 0, 0.11f, 0.12f, 0.11f, 0.12f, 0.10f, rock_mid, magma);
+    draw_tapered_limb(0.0f, 0.56f, 0.06f, 0, 0.15f, 0, 0.13f, 0.13f, 0.11f, 0.11f, 0.10f, rock_dark, rock_mid);
     /* Schmale Taille -> breiter V-Torso mit gluehendem Magma-Kern */
     draw_tapered_limb(0.0f, -0.16f, 0.0f, 0.10f, 0.15f, 0, 0.22f, 0.16f, 0.18f, 0.14f, 0.20f, rock_dark, rock_mid);
     draw_tapered_limb(0.0f,  0.26f, 0.04f, 0.16f, 0.15f, 0, 0.19f, 0.15f, 0.38f, 0.24f, 0.28f, rock_mid, rock_dark);
@@ -135,6 +140,10 @@ static void draw_ice_assassin(float t, float guard) {
     draw_tapered_limb( 0.36f, -0.95f, -0.10f, -0.25f, 0, -0.36f, 0.06f, 0.07f, 0.10f, 0.11f, 0.48f, suit, suit_hi);
     draw_tapered_limb( 0.36f, -0.95f,  0.01f, -0.25f, 0, -0.36f, 0.02f, 0.01f, 0.03f, 0.01f, 0.44f, neon_ice, tip_ice);
 
+    draw_tapered_limb(0.0f, -0.44f, 0.01f, 0, -0.20f, 0, 0.24f, 0.15f, 0.21f, 0.14f, 0.14f, suit, suit_hi);
+    draw_tapered_limb(-0.35f, -0.95f, 0.12f, 0, 0, 0, 0.09f, 0.10f, 0.09f, 0.10f, 0.08f, suit_hi, neon_ice);
+    draw_tapered_limb( 0.36f, -0.95f, -0.10f, 0, 0, 0, 0.09f, 0.10f, 0.09f, 0.10f, 0.08f, suit_hi, neon_ice);
+    draw_tapered_limb(0.0f, 0.48f, 0.04f, 0, -0.20f, 0, 0.10f, 0.10f, 0.09f, 0.09f, 0.09f, suit, suit_hi);
     draw_tapered_limb(0.0f, -0.24f, 0.0f, 0.08f, -0.20f, 0, 0.21f, 0.14f, 0.16f, 0.12f, 0.20f, suit, suit_hi);
     draw_tapered_limb(0.0f,  0.18f, 0.02f, 0.12f, -0.20f, 0, 0.16f, 0.12f, 0.28f, 0.18f, 0.26f, suit_hi, suit);
     draw_tapered_limb(-0.10f, 0.18f, 0.18f, 0.12f, -0.20f,  0.12f, 0.025f, 0.01f, 0.04f, 0.01f, 0.24f, neon_ice, tip_ice);
