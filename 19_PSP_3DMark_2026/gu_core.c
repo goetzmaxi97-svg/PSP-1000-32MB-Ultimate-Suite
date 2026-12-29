@@ -177,38 +177,67 @@ static const unsigned char g_font8x8[95][8] = {
     {0xE0,0x30,0x30,0x1C,0x30,0x30,0xE0,0x00},{0x76,0xDC,0x00,0x00,0x00,0x00,0x00,0x00}
 };
 
-void gu_core_draw_text(int x, int y, unsigned short col565, int scale, const char *str) {
-    if (!str || scale < 1) return;
-    sceGuDisable(GU_TEXTURE_2D);
-    sceGuDisable(GU_CULL_FACE);
-    sceGuDisable(GU_DEPTH_TEST);
-    int cx = x;
-    while (*str) {
-        unsigned char c = (unsigned char)*str++;
-        if (c >= 32 && c <= 126) {
-            const unsigned char *glyph = g_font8x8[c - 32];
-            UiVtx2D *v = (UiVtx2D *)sceGuGetMemory(64 * 2 * sizeof(UiVtx2D));
-            if (v) {
-                int n = 0;
-                for (int r = 0; r < 8; ++r) {
-                    unsigned char bits = glyph[r];
-                    for (int col = 0; col < 8; ++col) {
-                        if (bits & (0x80u >> col)) {
-                            short px = (short)(cx + col * scale);
-                            short py = (short)(y + r * scale);
-                            v[n++] = (UiVtx2D){ 0, 0, col565, px, py, 0 };
-                            v[n++] = (UiVtx2D){ 0, 0, col565, (short)(px + scale), (short)(py + scale), 0 };
-                        }
-                    }
-                }
-                if (n > 0) sceGuDrawArray(GU_SPRITES, GU_TEXTURE_16BIT | GU_COLOR_5650 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, n, 0, v);
+static unsigned int __attribute__((aligned(16))) g_font_clut[16] = {
+    0x00000000u, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu,
+    0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu
+};
+static int g_font_ready = 0;
+
+static void build_font_atlas_vram(void) {
+    if (g_font_ready) return;
+    /* 128x64 T8-Atlas (16x6 Zeichen a 8x8 Pixel) direkt im VRAM ab 0x1E0000 (8 KB) */
+    unsigned char *atlas = (unsigned char *)(0x44000000u + 0x1E0000u);
+    memset(atlas, 0, 128 * 64);
+    for (int ch = 0; ch < 95; ++ch) {
+        int gx = (ch % 16) * 8;
+        int gy = (ch / 16) * 8;
+        for (int r = 0; r < 8; ++r) {
+            unsigned char bits = g_font8x8[ch][r];
+            for (int c = 0; c < 8; ++c) {
+                if (bits & (0x80u >> c)) atlas[(gy + r) * 128 + (gx + c)] = 1;
             }
         }
-        cx += 8 * scale;
     }
+    g_font_ready = 1;
+}
+
+void gu_core_draw_text(int x, int y, unsigned short col565, int scale, const char *str) {
+    if (!str || !*str || scale < 1) return;
+    build_font_atlas_vram();
+    int len = (int)strlen(str);
+    if (len > 64) len = 64;
+
+    sceGuDisable(GU_CULL_FACE);
+    sceGuDisable(GU_DEPTH_TEST);
+    sceGuEnable(GU_TEXTURE_2D);
+    sceGuEnable(GU_ALPHA_TEST);
+    sceGuAlphaFunc(GU_GREATER, 0, 0xFF);
+    sceGuClutMode(GU_PSM_8888, 0, 0x0F, 0);
+    sceGuClutLoad(2, g_font_clut);
+    sceGuTexMode(GU_PSM_T8, 0, 0, GU_FALSE);
+    sceGuTexImage(0, 128, 64, 128, (void *)(0x04000000u + 0x1E0000u));
+    sceGuTexFunc(GU_TFX_MODULATE, GU_TCC_RGBA);
+    sceGuTexFilter(GU_NEAREST, GU_NEAREST);
+
+    UiVtx2D *v = (UiVtx2D *)sceGuGetMemory(len * 2 * sizeof(UiVtx2D));
+    if (v) {
+        int n = 0, cx = x;
+        for (int i = 0; i < len; ++i) {
+            unsigned char c = (unsigned char)str[i];
+            if (c >= 32 && c <= 126) {
+                int idx = c - 32;
+                short u0 = (short)((idx % 16) * 8);
+                short v0 = (short)((idx / 16) * 8);
+                v[n++] = (UiVtx2D){ u0, v0, col565, (short)cx, (short)y, 0 };
+                v[n++] = (UiVtx2D){ (short)(u0 + 8), (short)(v0 + 8), col565, (short)(cx + 8 * scale), (short)(y + 8 * scale), 0 };
+            }
+            cx += 8 * scale;
+        }
+        if (n > 0) sceGuDrawArray(GU_SPRITES, GU_TEXTURE_16BIT | GU_COLOR_5650 | GU_VERTEX_16BIT | GU_TRANSFORM_2D, n, 0, v);
+    }
+    sceGuDisable(GU_ALPHA_TEST);
     sceGuEnable(GU_DEPTH_TEST);
     sceGuEnable(GU_CULL_FACE);
-    sceGuEnable(GU_TEXTURE_2D);
 }
 
 int gu_core_save_bmp_screenshot(const char *path) {
