@@ -8,22 +8,18 @@
 #define PSP_W 480
 #define PSP_H 272
 #define UDP_PORT 19018
-#define ROWS_PER_PKT 2
-#define PKT_PIXELS (PSP_W * ROWS_PER_PKT)
 
 #pragma pack(push, 1)
 typedef struct {
-    uint32_t magic;      /* 0x36354458 = "XD56" */
+    uint32_t magic;
     uint16_t frame_id;
-    uint16_t start_row;
-    uint16_t row_count;
-    uint16_t pad;
-    uint16_t pixels[PKT_PIXELS];
-} UdpSlicePkt;
+    uint16_t row;
+    uint32_t pixels[PSP_W];
+} UdpRow8888Pkt;
 #pragma pack(pop)
 
 int main(void) {
-    SetConsoleTitleA("PSP-1001 Windows DirectX/Desktop Live Streamer (UDP 60 FPS)");
+    SetConsoleTitleA("PSP-1001 Windows DirectX Live Streamer (TrueColor RGBA8888)");
     WSADATA wsa;
     WSAStartup(MAKEWORD(2, 2), &wsa);
 
@@ -33,13 +29,11 @@ int main(void) {
     for (int i = 0; psp_ip[i]; ++i) if (psp_ip[i] == '\r' || psp_ip[i] == '\n') psp_ip[i] = 0;
 
     printf("=============================================================\n");
-    printf("  PSP-1001 Windows DirectX / Desktop Live Streamer (RGB565)\n");
+    printf("  PSP-1001 Windows DirectX Live Streamer (TrueColor 32-Bit)\n");
     printf("=============================================================\n");
-    if (psp_ip[0]) {
-        printf("Gespeicherte PSP-IP: %s (Enter behalten oder neue IP eingeben): ", psp_ip);
-    } else {
-        printf("Bitte die auf der PSP angezeigte IP-Adresse eingeben (z.B. 192.168.178.42): ");
-    }
+    if (psp_ip[0]) printf("Gespeicherte PSP-IP: %s (Enter behalten oder neue IP): ", psp_ip);
+    else           printf("Bitte die auf der PSP angezeigte IP-Adresse eingeben: ");
+
     char inp[64] = { 0 };
     if (fgets(inp, sizeof(inp), stdin)) {
         for (int i = 0; inp[i]; ++i) if (inp[i] == '\r' || inp[i] == '\n') inp[i] = 0;
@@ -74,34 +68,31 @@ int main(void) {
     SelectObject(hdcMem, hbm);
     SetStretchBltMode(hdcMem, HALFTONE);
 
-    static uint16_t fb565[PSP_W * PSP_H];
-    UdpSlicePkt pkt;
-    pkt.magic = 0x36354458u;
-    pkt.pad = 0;
-
-    printf("\n[STREAMING] Sende Desktop (%dx%d -> 480x272 RGB565) an %s:%d ...\n", scr_w, scr_h, psp_ip, UDP_PORT);
+    UdpRow8888Pkt pkt;
+    pkt.magic = 0x38384458u;
     uint16_t fid = 1;
+
+    printf("\n[STREAMING] Sende 480x272 TrueColor an %s:%d ...\n", psp_ip, UDP_PORT);
     while (1) {
         StretchBlt(hdcMem, 0, 0, PSP_W, PSP_H, hdcScreen, 0, 0, scr_w, scr_h, SRCCOPY);
-        for (int i = 0; i < PSP_W * PSP_H; ++i) {
-            uint32_t px = bgra[i];
-            uint16_t r = (uint16_t)((px >> 19) & 0x1F);
-            uint16_t g = (uint16_t)((px >> 10) & 0x3F);
-            uint16_t b = (uint16_t)((px >> 3)  & 0x1F);
-            fb565[i] = (uint16_t)((b << 11) | (g << 5) | r);
-        }
         pkt.frame_id = fid++;
-        for (int y = 0; y < PSP_H; y += ROWS_PER_PKT) {
-            pkt.start_row = (uint16_t)y;
-            pkt.row_count = ROWS_PER_PKT;
-            memcpy(pkt.pixels, &fb565[y * PSP_W], PKT_PIXELS * 2);
+        for (int y = 0; y < PSP_H; ++y) {
+            pkt.row = (uint16_t)y;
+            const uint32_t *src = &bgra[y * PSP_W];
+            for (int x = 0; x < PSP_W; ++x) {
+                uint32_t p = src[x];
+                uint32_t r = (p >> 16) & 0xFFu;
+                uint32_t g = (p >> 8)  & 0xFFu;
+                uint32_t b = p & 0xFFu;
+                pkt.pixels[x] = 0xFF000000u | (b << 16) | (g << 8) | r;
+            }
             sendto(sock, (const char *)&pkt, sizeof(pkt), 0, (struct sockaddr *)&dst, sizeof(dst));
         }
-        if ((fid % 30) == 0) {
-            printf("\r[LIVE] Frame #%u -> %s (480x272 BGR565)   ", fid, psp_ip);
+        if ((fid % 20) == 0) {
+            printf("\r[LIVE] Frame #%u -> %s (480x272 TrueColor)   ", fid, psp_ip);
             fflush(stdout);
         }
-        Sleep(25);
+        Sleep(30);
     }
     return 0;
 }

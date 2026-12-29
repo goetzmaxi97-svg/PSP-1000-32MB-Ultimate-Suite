@@ -17,17 +17,13 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 #define PSP_W 480
 #define PSP_H 272
 #define UDP_PORT 19018
-#define ROWS_PER_PKT 2
-#define PKT_PIXELS (PSP_W * ROWS_PER_PKT)
 
 typedef struct __attribute__((packed)) {
     unsigned int magic;
     unsigned short frame_id;
-    unsigned short start_row;
-    unsigned short row_count;
-    unsigned short pad;
-    unsigned short pixels[PKT_PIXELS];
-} UdpSlicePkt;
+    unsigned short row;
+    unsigned int pixels[PSP_W];
+} UdpRow8888Pkt;
 
 static int exit_cb(int a1, int a2, void *c) { (void)a1; (void)a2; (void)c; sceKernelExitGame(); return 0; }
 static int cb_th(SceSize a, void *p) { (void)a; (void)p; sceKernelRegisterExitCallback(sceKernelCreateCallback("ExitCB", exit_cb, NULL)); sceKernelSleepThreadCB(); return 0; }
@@ -37,30 +33,22 @@ int main(void) {
     if (th >= 0) sceKernelStartThread(th, 0, 0);
     scePowerSetClockFrequency(333, 333, 166);
 
-    /* Sauberer 32-Bit Framebuffer-Reset (verhindert weisse Pixel-Artefakte oben!) */
-    sceDisplaySetMode(0, 480, 272);
-    sceDisplaySetFrameBuf((void *)0x04000000u, 512, PSP_DISPLAY_PIXEL_FORMAT_8888, PSP_DISPLAY_SETBUF_IMMEDIATE);
-    pspDebugScreenInitEx((void *)0x44000000u, PSP_DISPLAY_PIXEL_FORMAT_8888, 0);
-    pspDebugScreenClear();
-
+    pspDebugScreenInit();
     pspDebugScreenPrintf("===================================================\n");
-    pspDebugScreenPrintf("  PSP-1001 DIRECTX LIVE DISPLAY (UDP 60 FPS)\n");
+    pspDebugScreenPrintf("  PSP-1001 DIRECTX LIVE DISPLAY (TrueColor 32-Bit)\n");
     pspDebugScreenPrintf("===================================================\n\n");
 
     if (sceWlanGetSwitchState() == 0) {
         pspDebugScreenPrintf("HINWEIS: WLAN-Schalter an der PSP ist AUS!\n");
-        pspDebugScreenPrintf("Bitte WLAN-Schalter nach oben schieben...\n");
         while (sceWlanGetSwitchState() == 0) sceKernelDelayThread(100000);
     }
 
-    pspDebugScreenPrintf("[1/2] Lade Netzwerk-Module...\n");
     sceUtilityLoadNetModule(PSP_NET_MODULE_COMMON);
     sceUtilityLoadNetModule(PSP_NET_MODULE_INET);
     sceNetInit(128 * 1024, 42, 4 * 1024, 42, 4 * 1024);
     sceNetInetInit();
     sceNetApctlInit(0x8000, 48);
 
-    pspDebugScreenPrintf("[2/2] Verbinde mit WLAN-Profil 1...\n");
     sceNetApctlConnect(1);
     int state = 0;
     SceCtrlData pad;
@@ -76,8 +64,8 @@ int main(void) {
     memset(&info, 0, sizeof(info));
     sceNetApctlGetInfo(PSP_NET_APCTL_INFO_IP, &info);
 
-    pspDebugScreenPrintf("\nVERBUNDEN! Deine PSP-IP-Adresse: %s\n", info.ip);
-    pspDebugScreenPrintf("Starte jetzt Start_USB_Streamer.bat auf dem PC und gib diese IP ein!\n");
+    pspDebugScreenPrintf("VERBUNDEN! Deine PSP-IP-Adresse: %s\n", info.ip);
+    pspDebugScreenPrintf("Starte jetzt Start_USB_Streamer.bat auf dem PC!\n");
     pspDebugScreenPrintf("[START] Beenden\n");
 
     int sock = sceNetInetSocket(AF_INET, SOCK_DGRAM, 0);
@@ -91,8 +79,8 @@ int main(void) {
     int nonblock = 1;
     sceNetInetSetsockopt(sock, SOL_SOCKET, SO_NONBLOCK, &nonblock, sizeof(nonblock));
 
-    UdpSlicePkt pkt;
-    int streaming = 0;
+    UdpRow8888Pkt pkt;
+    unsigned int *vram32 = (unsigned int *)0x44000000u;
 
     while (1) {
         scePowerTick(PSP_POWER_TICK_ALL);
@@ -102,15 +90,8 @@ int main(void) {
         int got = 0;
         while (1) {
             int n = sceNetInetRecv(sock, &pkt, sizeof(pkt), 0);
-            if (n == (int)sizeof(pkt) && pkt.magic == 0x36354458u && pkt.start_row < PSP_H) {
-                if (!streaming) {
-                    streaming = 1;
-                    sceDisplaySetFrameBuf((void *)0x04000000u, 512, PSP_DISPLAY_PIXEL_FORMAT_565, PSP_DISPLAY_SETBUF_IMMEDIATE);
-                }
-                unsigned short *vram16 = (unsigned short *)0x44000000u;
-                for (int r = 0; r < pkt.row_count && (pkt.start_row + r) < PSP_H; ++r) {
-                    memcpy(&vram16[(pkt.start_row + r) * 512], &pkt.pixels[r * PSP_W], PSP_W * 2);
-                }
+            if (n == (int)sizeof(pkt) && pkt.magic == 0x38384458u && pkt.row < PSP_H) {
+                memcpy(&vram32[pkt.row * 512], pkt.pixels, PSP_W * 4);
                 got = 1;
             } else { break; }
         }
