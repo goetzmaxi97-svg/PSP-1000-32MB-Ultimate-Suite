@@ -80,8 +80,8 @@ static void append_debug_log(const char *tag) {
     if (fd < 0) return;
     int cpu = scePowerGetCpuClockFrequency(), bus = scePowerGetBusClockFrequency();
     int bat = scePowerGetBatteryLifePercent(), mv = scePowerGetBatteryVolt(), tmp = scePowerGetBatteryTemp();
-    unsigned int free_kb = (unsigned int)(sceKernelTotalFreeMemSize() / 1024);
-    unsigned int max_kb  = (unsigned int)(sceKernelMaxFreeMemSize() / 1024);
+    unsigned int free_kb = (unsigned int)(sceKernelPartitionTotalFreeMemSize(2) / 1024);
+    unsigned int max_kb  = (unsigned int)(sceKernelPartitionMaxFreeMemSize(2) / 1024);
     void *vram = NULL; int bw = 0, pfmt = 0;
     sceDisplayGetFrameBuf(&vram, &bw, &pfmt, 0);
     ScePspDateTime dt; memset(&dt, 0, sizeof(dt)); sceRtcGetCurrentClockLocalTime(&dt);
@@ -104,14 +104,14 @@ static int debugger_thread(SceSize args, void *argp) {
             g_hud_on = !g_hud_on;
             append_debug_log(g_hud_on ? "HUD_ON" : "HUD_OFF");
         }
-        if (pr & PSP_CTRL_NOTE) { save_universal_bmp(); append_debug_log(g_last_shot); }
+        if ((pr & PSP_CTRL_NOTE) || ((pad.Buttons & (PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER)) == (PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER) && (pr & PSP_CTRL_START))) { save_universal_bmp(); append_debug_log(g_last_shot); }
         if (g_hud_on || g_shot_flash > 0) {
             char hud[96];
             if (g_shot_flash > 0) { g_shot_flash--; snprintf(hud, sizeof(hud), "%s SAVED TO MS0:/PICTURE/", g_last_shot); }
             else {
                 void *vram = NULL; int bw = 0, pfmt = 0; sceDisplayGetFrameBuf(&vram, &bw, &pfmt, 0);
                 snprintf(hud, sizeof(hud), "DBG RAM:%uKB CPU:%dMHZ BAT:%dMV %dC FMT:%d",
-                         (unsigned int)(sceKernelTotalFreeMemSize() / 1024), scePowerGetCpuClockFrequency(),
+                         (unsigned int)(sceKernelPartitionTotalFreeMemSize(2) / 1024), scePowerGetCpuClockFrequency(),
                          scePowerGetBatteryVolt(), scePowerGetBatteryTemp(), pfmt);
             }
             draw_hud_bar(hud);
@@ -157,7 +157,7 @@ static void psp_crash_exception_handler(PspDebugRegBlock *regs) {
             dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second,
             (unsigned int)regs->cause, exc_code_name((unsigned int)regs->cause),
             (unsigned int)regs->epc, (unsigned int)regs->r[31], (unsigned int)regs->r[29], (unsigned int)regs->badvaddr,
-            (unsigned int)regs->status, (unsigned int)(sceKernelTotalFreeMemSize() / 1024),
+            (unsigned int)regs->status, (unsigned int)(sceKernelPartitionTotalFreeMemSize(2) / 1024),
             scePowerGetCpuClockFrequency(), scePowerGetBatteryVolt(),
             (unsigned int)regs->r[0], (unsigned int)regs->r[1], (unsigned int)regs->r[2], (unsigned int)regs->r[3],
             (unsigned int)regs->r[4], (unsigned int)regs->r[5], (unsigned int)regs->r[6], (unsigned int)regs->r[7],
