@@ -158,114 +158,128 @@ static void draw_str(void *vram, int bw, int pfmt, int x, int y, const char *s, 
     }
 }
 
+extern int sceDisplaySetBrightness(int level, int unk);
+extern int sceDisplayGetBrightness(int *level, int *unk);
+
 static int vshmenu_thread(SceSize args, void *argp) {
     (void)args; (void)argp;
     sctrlSEGetConfig(&g_se);
     load_ark_clocks();
     vctrlVSHRegisterVshMenu(eat_key);
 
-    sceKernelDelayThread(250000);
+    int usb_dev = 0; /* 0=Memory Stick, 1=Flash0, 2=Flash1, 3=UMD */
+    int pwr_act = 0; /* 0=Restart VSH, 1=Recovery, 2=Standby, 3=Shutdown */
+    int bright = 2, unk = 0;
+    sceDisplayGetBrightness(&bright, &unk);
+    if (bright < 1 || bright > 4) bright = 2;
+
+    long free_mb = 0;
+    int bat = 100, tmp = 28, real_mhz = 222, stat_tick = 0;
+
+    sceKernelDelayThread(180000);
     g_btn_on = 0;
     while (g_running) {
+        if (stat_tick == 0) {
+            real_mhz = (int)sctrlHENGetSpeed();
+            bat = scePowerGetBatteryLifePercent(); if (bat < 0) bat = 100;
+            tmp = scePowerGetBatteryTemp();
+            unsigned int buf_ms[5] = {0}; void *p_ms = buf_ms;
+            if (sceIoDevctl("ms0:", 0x02425818, &p_ms, sizeof(p_ms), NULL, 0) >= 0)
+                free_mb = (long)(((u64)buf_ms[1] * buf_ms[3] * buf_ms[4]) / (1024ULL * 1024ULL));
+        }
+        stat_tick = (stat_tick + 1) % 60;
+
         sceDisplayWaitVblankStart();
         void *topaddr = NULL; int bw = 512, pfmt = 3;
         sceDisplayGetFrameBuf(&topaddr, &bw, &pfmt, 0);
-        if (topaddr) {
-            /* 1. Zentrierte Dark-Glass-Karte (px=92, py=26, pw=296, ph=220) mit ruhigem Tiefenschatten */
-            int px = 92, py = 26, pw = 296, ph = 220;
-            draw_rect(topaddr, bw, pfmt, px + 4, py + 4, pw + 2, ph + 2, 0xFF06080D);
-            draw_rect(topaddr, bw, pfmt, px - 2, py - 2, pw + 4, ph + 4, 0xFF0A0D14);
-            draw_rect(topaddr, bw, pfmt, px, py, pw, ph, 0xFF131926);
+        if (topaddr && bw > 0) {
+            /* Uncached VRAM-Zeiger verhindert Cache-Flackern im XMB vollstaendig! */
+            void *vram = (void *)((u32)topaddr | 0x40000000u);
+            int px = 76, py = 18, pw = 328, ph = 236;
 
-            /* Feiner Cyan/Gold-Rahmen */
-            draw_rect(topaddr, bw, pfmt, px, py, pw, 1, 0xFFE8B81E);
-            draw_rect(topaddr, bw, pfmt, px, py + ph - 1, pw, 1, 0xFF334155);
-            draw_rect(topaddr, bw, pfmt, px, py, 1, ph, 0xFF334155);
-            draw_rect(topaddr, bw, pfmt, px + pw - 1, py, 1, ph, 0xFF334155);
+            draw_rect(vram, bw, pfmt, px - 2, py - 2, pw + 4, ph + 4, 0xFF090D16);
+            draw_rect(vram, bw, pfmt, px, py, pw, ph, 0xFF141B29);
+            draw_rect(vram, bw, pfmt, px, py, pw, 2, 0xFFF8B48A);
+            draw_rect(vram, bw, pfmt, px, py + ph - 1, pw, 1, 0xFF334155);
+            draw_rect(vram, bw, pfmt, px, py, 1, ph, 0xFF334155);
+            draw_rect(vram, bw, pfmt, px + pw - 1, py, 1, ph, 0xFF334155);
 
-            /* 3. Abgesetzte Header-Leiste + visueller Akku-Balken */
-            draw_rect(topaddr, bw, pfmt, px + 1, py + 1, pw - 2, 34, 0xFF1B2436);
-            draw_rect(topaddr, bw, pfmt, px + 1, py + 35, pw - 2, 1, 0xFF2B3952);
+            draw_rect(vram, bw, pfmt, px + 1, py + 2, pw - 2, 31, 0xFF1E293B);
+            draw_rect(vram, bw, pfmt, px + 1, py + 33, pw - 2, 1, 0xFF334155);
 
-            char hdr[48], tele[56], l0[46], l1[46];
-            int real_mhz = (int)sctrlHENGetSpeed();
-            int bat = scePowerGetBatteryLifePercent();
-            int tmp = scePowerGetBatteryTemp();
-            if (bat < 0) bat = 100;
-            unsigned int buf_ms[5] = {0}; void *p_ms = buf_ms;
-            long free_mb = 0;
-            if (sceIoDevctl("ms0:", 0x02425818, &p_ms, sizeof(p_ms), NULL, 0) >= 0)
-                free_mb = (long)(((u64)buf_ms[1] * buf_ms[3] * buf_ms[4]) / (1024ULL * 1024ULL));
+            char tele[60], l0[48], l1[48], l2[48], l3[48], l4[48], l10[48];
+            const char *udev_n[4] = { "Memory Stick", "Flash0 (System)", "Flash1 (Config)", "UMD Disc" };
+            const char *pwr_n[4]  = { "Restart VSH", "Recovery-Menue", "Standby", "Ausschalten" };
 
-            snprintf(hdr, sizeof(hdr), "ARK-5 2026 VSH-MENU");
-            snprintf(tele, sizeof(tele), "%d MHz | %d%% (%dC) | %ld MB frei", real_mhz, bat, tmp, free_mb);
+            snprintf(tele, sizeof(tele), "%d MHz | Akku %d%% (%dC) | %ld MB frei", real_mhz, bat, tmp, free_mb);
             snprintf(l0, sizeof(l0), "XMB Takt        : < %d MHz >", g_clk_vsh);
             snprintf(l1, sizeof(l1), "Game PLL-Takt   : < %d MHz >", g_clk_game);
+            snprintf(l2, sizeof(l2), "USB-Geraet      : < %s >", udev_n[usb_dev]);
+            snprintf(l3, sizeof(l3), "USB-Verbindung  : < %s >", g_usb_on ? "AN (Aktiv)" : "AUS");
+            snprintf(l4, sizeof(l4), "Display-Licht   : < Stufe %d / 4 >", bright);
+            snprintf(l10,sizeof(l10),"System-Aktion   : < %s >", pwr_n[pwr_act]);
 
-            draw_str(topaddr, bw, pfmt, px + 12, py + 8,  hdr,  0xFFE8B81E);
-            draw_str(topaddr, bw, pfmt, px + 12, py + 21, tele, 0xFF94A3B8);
+            draw_str(vram, bw, pfmt, px + 12, py + 7,  "ARK-5 PRO VSH-MENU (ZERO-FLICKER)", 0xFFF8B48A);
+            draw_str(vram, bw, pfmt, px + 12, py + 20, tele, 0xFFCBD5E1);
 
-            /* Akku-Fortschrittsbalken oben rechts im Header */
             int bx = px + pw - 46, by = py + 8, bw_bar = 34, bh_bar = 8;
             u32 bcol = (bat > 40) ? 0xFF4ADE80 : (bat > 15) ? 0xFFFACC15 : 0xFFF87171;
-            draw_rect(topaddr, bw, pfmt, bx, by, bw_bar, bh_bar, 0xFF0F172A);
-            draw_rect(topaddr, bw, pfmt, bx + 1, by + 1, ((bw_bar - 2) * bat) / 100, bh_bar - 2, bcol);
+            draw_rect(vram, bw, pfmt, bx, by, bw_bar, bh_bar, 0xFF0F172A);
+            draw_rect(vram, bw, pfmt, bx + 1, by + 1, ((bw_bar - 2) * bat) / 100, bh_bar - 2, bcol);
 
-            /* 4. Menue-Eintraege mit leuchtender Auswahl-Pille */
-            const char *items[10] = {
-                l0, l1,
-                g_usb_on ? "USB-Verbindung  : < AN >" : "USB-Verbindung  : < AUS >",
-                "Start: KI-Assistent (DE)",
-                "Start: Tilefinch 2026 Browser",
-                "Start: Suite-Manager 2026",
-                "VSH Neustart (Restart VSH)",
-                "Recovery-Menue starten",
-                "Standby (Suspend)",
-                "Ausschalten (Shutdown)"
+            const char *items[11] = {
+                l0, l1, l2, l3, l4,
+                "App: KI-Assistent (DE)",
+                "App: Google Earth Android M3",
+                "App: Suite-Manager (Plugins)",
+                "App: Cx File Explorer 2026",
+                "App: Tilefinch 2026 Browser",
+                l10
             };
-            for (int i = 0; i < 10; ++i) {
-                int iy = py + 43 + i * 15;
+            for (int i = 0; i < 11; ++i) {
+                int iy = py + 40 + i * 16;
                 if (i == g_sel) {
-                    draw_rect(topaddr, bw, pfmt, px + 8, iy - 3, pw - 16, 13, 0xFF23324D);
-                    draw_rect(topaddr, bw, pfmt, px + 8, iy - 3, 3, 13, 0xFFE8B81E);
+                    draw_rect(vram, bw, pfmt, px + 8, iy - 3, pw - 16, 13, 0xFF283854);
+                    draw_rect(vram, bw, pfmt, px + 8, iy - 3, 3, 13, 0xFFF8B48A);
                 }
-                draw_str(topaddr, bw, pfmt, px + 16, iy, items[i], (i == g_sel) ? 0xFFFFFFFF : 0xFFCBD5E1);
+                draw_str(vram, bw, pfmt, px + 16, iy, items[i], (i == g_sel) ? 0xFFFFFFFF : 0xFFCBD5E1);
             }
 
-            /* 5. Dezente Fusszeile mit Tasten-Hilfe */
-            draw_rect(topaddr, bw, pfmt, px + 1, py + ph - 16, pw - 2, 1, 0xFF263349);
-            draw_str(topaddr, bw, pfmt, px + 14, py + ph - 11, "[X/< >] Waehlen    [O/SELECT] Schliessen", 0xFF64748B);
-            sceKernelDcacheWritebackInvalidateAll();
+            draw_rect(vram, bw, pfmt, px + 1, py + ph - 16, pw - 2, 1, 0xFF2B3952);
+            draw_str(vram, bw, pfmt, px + 14, py + ph - 11, "[X/< >] Waehlen   [O/SELECT] Schliessen", 0xFF94A3B8);
         }
 
         u32 pr = g_btn_on; g_btn_on = 0;
-        if (pr & PSP_CTRL_UP)   g_sel = (g_sel + 9) % 10;
-        if (pr & PSP_CTRL_DOWN) g_sel = (g_sel + 1) % 10;
+        if (pr & PSP_CTRL_UP)   g_sel = (g_sel + 10) % 11;
+        if (pr & PSP_CTRL_DOWN) g_sel = (g_sel + 1) % 11;
         if (pr & (PSP_CTRL_SELECT | PSP_CTRL_CIRCLE)) g_running = 0;
         if (pr & PSP_CTRL_LEFT) {
             if (g_sel == 0) { g_clk_vsh = prev_clock(g_clk_vsh); sctrlHENSetSpeed(g_clk_vsh, g_clk_vsh / 2); }
             else if (g_sel == 1) { g_clk_game = prev_clock(g_clk_game); }
+            else if (g_sel == 2 && !g_usb_on) { usb_dev = (usb_dev + 3) % 4; g_se.usbdevice = usb_dev; sctrlSESetConfig(&g_se); }
+            else if (g_sel == 4) { bright = (bright > 1) ? (bright - 1) : 4; sceDisplaySetBrightness(bright, 0); }
+            else if (g_sel == 10) { pwr_act = (pwr_act + 3) % 4; }
         }
         if (pr & (PSP_CTRL_CROSS | PSP_CTRL_RIGHT)) {
             if (g_sel == 0) { g_clk_vsh = next_clock(g_clk_vsh); sctrlHENSetSpeed(g_clk_vsh, g_clk_vsh / 2); }
             else if (g_sel == 1) { g_clk_game = next_clock(g_clk_game); }
-            else if (g_sel == 2) {
+            else if (g_sel == 2 && !g_usb_on) { usb_dev = (usb_dev + 1) % 4; g_se.usbdevice = usb_dev; sctrlSESetConfig(&g_se); }
+            else if (g_sel == 3) {
                 g_usb_on = !g_usb_on;
                 if (g_usb_on) { sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0); sceUsbStart(PSP_USBSTOR_DRIVERNAME, 0, 0); sceUsbActivate(0x1c8); }
                 else { sceUsbDeactivate(0x1c8); sceUsbStop(PSP_USBSTOR_DRIVERNAME, 0, 0); sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0); }
-            } else if (g_sel >= 3 && g_sel <= 5) {
+            } else if (g_sel == 4) {
+                bright = (bright < 4) ? (bright + 1) : 1; sceDisplaySetBrightness(bright, 0);
+            } else if (g_sel >= 5 && g_sel <= 9) {
                 g_launch_idx = g_sel; g_running = 0;
-            } else if (g_sel == 6) {
+            } else if (g_sel == 10 && (pr & PSP_CTRL_RIGHT)) {
+                pwr_act = (pwr_act + 1) % 4;
+            } else if (g_sel == 10 && (pr & PSP_CTRL_CROSS)) {
                 save_ark_clocks();
-                sctrlKernelExitVSH(NULL);
-            } else if (g_sel == 7) {
-                save_ark_clocks();
-                vctrlVSHSetRecovery();
-                sctrlKernelExitVSH(NULL);
-            } else if (g_sel == 8) {
-                scePowerRequestSuspend(); g_running = 0;
-            } else if (g_sel == 9) {
-                scePowerRequestStandby(); g_running = 0;
+                if (pwr_act == 0) { sctrlKernelExitVSH(NULL); }
+                else if (pwr_act == 1) { vctrlVSHSetRecovery(); sctrlKernelExitVSH(NULL); }
+                else if (pwr_act == 2) { scePowerRequestSuspend(); g_running = 0; }
+                else if (pwr_act == 3) { scePowerRequestStandby(); g_running = 0; }
             }
         }
     }
@@ -278,19 +292,21 @@ static int vshmenu_thread(SceSize args, void *argp) {
     save_ark_clocks();
     vctrlVSHExitVSHMenu(&g_se, NULL, 0);
 
-    if (g_launch_idx >= 3 && g_launch_idx <= 5) {
-        const char *paths[3] = {
+    if (g_launch_idx >= 5 && g_launch_idx <= 9) {
+        const char *paths[5] = {
             "ms0:/PSP/GAME/CAT_01_KI-Assistent/EBOOT.PBP",
-            "ms0:/PSP/GAME/CAT_02_TILEFINCH/EBOOT.PBP",
-            "ms0:/PSP/GAME/CAT_06_SuiteManager/EBOOT.PBP"
+            "ms0:/PSP/GAME/CAT_06_EarthAndroidM3/EBOOT.PBP",
+            "ms0:/PSP/GAME/CAT_05_SuiteManager/EBOOT.PBP",
+            "ms0:/PSP/GAME/CAT_06_CX_Explorer/EBOOT.PBP",
+            "ms0:/PSP/GAME/CAT_02_TILEFINCH/EBOOT.PBP"
         };
         struct SceKernelLoadExecVSHParam param;
         memset(&param, 0, sizeof(param));
         param.size = sizeof(param);
-        param.args = strlen(paths[g_launch_idx - 3]) + 1;
-        param.argp = (void *)paths[g_launch_idx - 3];
+        param.args = strlen(paths[g_launch_idx - 5]) + 1;
+        param.argp = (void *)paths[g_launch_idx - 5];
         param.key = "game";
-        sctrlKernelLoadExecVSHMs2(paths[g_launch_idx - 3], &param);
+        sctrlKernelLoadExecVSHMs2(paths[g_launch_idx - 5], &param);
     }
 
     sceKernelExitDeleteThread(0);

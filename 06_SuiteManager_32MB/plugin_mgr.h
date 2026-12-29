@@ -35,7 +35,7 @@ static void parse_plugins_file(const char *cfg_path, const char *def_scope) {
     int n = sceIoRead(fd, buf, sizeof(buf) - 1); sceIoClose(fd);
     if (n <= 0) return;
     buf[n] = '\0';
-    char *sp = NULL, *line = strtok_r(buf, "\r\n", &sp);
+    char *line = strtok(buf, "\r\n");
     while (line && g_plug_cnt < MAX_PLUG_ENTRIES) {
         trim_ws(line);
         if (line[0] != '\0' && line[0] != '#' && line[0] != ';') {
@@ -54,7 +54,7 @@ static void parse_plugins_file(const char *cfg_path, const char *def_scope) {
                 check_prx_file(&e); g_plugs[g_plug_cnt++] = e;
             }
         }
-        line = strtok_r(NULL, "\r\n", &sp);
+        line = strtok(NULL, "\r\n");
     }
 }
 
@@ -83,8 +83,8 @@ static int deduplicate_plugins(void) {
 
 static void save_clean_ark_plugins(void) {
     sceIoMkdir("ms0:/seplugins", 0777); sceIoMkdir("ms0:/PSP/SAVEDATA/ARK_01234", 0777);
-    const char *targets[2] = { "ms0:/seplugins/PLUGINS.TXT", "ms0:/PSP/SAVEDATA/ARK_01234/PLUGINS.TXT" };
-    for (int t = 0; t < 2; ++t) {
+    const char *targets[1] = { "ms0:/seplugins/PLUGINS.TXT" };
+    for (int t = 0; t < 1; ++t) {
         SceUID fd = sceIoOpen(targets[t], PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
         if (fd >= 0) {
             const char *hdr = "# ARK-5 Plugins (SuiteManager)\r\n";
@@ -98,6 +98,7 @@ static void save_clean_ark_plugins(void) {
         }
     }
     SceUID f1 = sceIoOpen("ms0:/seplugins/vsh.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777); if (f1 >= 0) sceIoClose(f1);
+    SceUID f0 = sceIoOpen("ms0:/PSP/SAVEDATA/ARK_01234/PLUGINS.TXT", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777); if (f0 >= 0) sceIoClose(f0);
     SceUID f2 = sceIoOpen("ms0:/seplugins/game.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777); if (f2 >= 0) sceIoClose(f2);
     sceIoSync("ms0:", 0);
 }
