@@ -208,10 +208,10 @@ static void step_bodies(int count, float dt) {
         g_bodies[i].pos[2] += g_bodies[i].vel[2] * dt;
         g_bodies[i].rot[0] += g_bodies[i].ang_vel[0] * dt;
         g_bodies[i].rot[1] += g_bodies[i].ang_vel[1] * dt;
-        if (g_bodies[i].pos[1] < -1.45f) {
-            g_bodies[i].pos[1] = -1.45f;
-            g_bodies[i].vel[1] = -g_bodies[i].vel[1] * 0.78f;
-        }
+        if (g_bodies[i].pos[1] < -1.45f) { g_bodies[i].pos[1] = -1.45f; g_bodies[i].vel[1] = 1.6f; }
+        if (g_bodies[i].pos[1] >  2.20f) { g_bodies[i].pos[1] =  2.20f; g_bodies[i].vel[1] = -1.2f; }
+        if (g_bodies[i].pos[0] < -3.60f || g_bodies[i].pos[0] > 3.60f) g_bodies[i].vel[0] = -g_bodies[i].vel[0];
+        if (g_bodies[i].pos[2] < -9.50f || g_bodies[i].pos[2] > -1.50f) g_bodies[i].vel[2] = -g_bodies[i].vel[2];
     }
 }
 
@@ -377,14 +377,14 @@ void fs_gt2_render(void) {
     gu_core_apply_bloom();
 }
 
-void fs_phys_update(float dt) { g_time += dt; step_bodies(FS_MAX_BODIES, dt); }
+void fs_phys_update(float dt) { g_time += dt; step_bodies(64, dt); }
 void fs_phys_render(void) {
     setup_3d_camera(0.0f, 0.2f, -0.4f, -3.8f);
     setup_4_hardware_lights(g_time);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     draw_cave_hall(0); sceGuDisable(GU_TEXTURE_2D);
     if (g_bodies) {
-        for (int i = 0; i != FS_MAX_BODIES; ++i) {
+        for (int i = 0; i != 64; ++i) {
             if (!g_bodies[i].active) continue;
             sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
             ScePspFVector3 pos = { g_bodies[i].pos[0], g_bodies[i].pos[1], g_bodies[i].pos[2] };
@@ -396,7 +396,7 @@ void fs_phys_render(void) {
     sceGuEnable(GU_TEXTURE_2D); sceGuDisable(GU_LIGHTING);
 }
 
-void fs_comb_update(float dt) { g_time += dt; step_particles(dt); step_bodies(110, dt); }
+void fs_comb_update(float dt) { g_time += dt; step_particles(dt); step_bodies(48, dt); }
 void fs_comb_render(void) {
     float clash = 0.85f + 0.25f * sinf(g_time * 1.6f);
     setup_3d_camera(sinf(g_time * 0.65f) * 0.85f, 0.28f, -0.5f, -4.3f);
@@ -404,7 +404,7 @@ void fs_comb_render(void) {
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     draw_cave_hall(1); render_showdown(clash, g_time * 0.5f); sceGuDisable(GU_TEXTURE_2D);
     if (g_bodies) {
-        for (int i = 0; i != 110; ++i) {
+        for (int i = 0; i != 48; ++i) {
             sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
             ScePspFVector3 pos = { g_bodies[i].pos[0], g_bodies[i].pos[1], g_bodies[i].pos[2] };
             sceGumTranslate(&pos);
