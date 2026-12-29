@@ -103,7 +103,7 @@ static void bone_seg(float rx, float ry, float rz, float r_top, float r_bot, flo
     if (rz != 0.0f) sceGumRotateZ(rz);
     if (ry != 0.0f) sceGumRotateY(ry);
     if (rx != 0.0f) sceGumRotateX(rx);
-    draw_part(0.0f, -len * 0.5f, 0.0f, 0,0,0, r_bot, r_bot, r_top, r_top, len * 0.5f, c_bot, c_top);
+    draw_box(0.0f, -len * 0.5f, 0.0f, 0,0,0, r_bot * 0.95f, r_bot * 1.05f, r_top * 0.95f, r_top * 1.05f, len * 0.5f, c_bot, c_top);
     ScePspFVector3 end_p = { 0.0f, -len, 0.0f };
     sceGumTranslate(&end_p);
 }
@@ -123,7 +123,7 @@ static void draw_fire_colossus(float swing, float stride, float crouch) {
     sceGumPushMatrix();
     sceGumRotateX(0.16f + crouch * 0.22f); /* Athletisch nach vorn gebeugter Oberkoerper */
     draw_part(0.0f, 0.22f, 0.0f, 0,0,0, 0.18f, 0.13f, 0.17f, 0.12f, 0.15f, obs, rock);
-    draw_part(0.0f, 0.50f, 0.0f, 0,0,0, 0.17f, 0.12f, 0.27f, 0.19f, 0.20f, rock, obs);
+    draw_box(0.0f, 0.50f, 0.0f, 0,0,0, 0.17f, 0.12f, 0.27f, 0.18f, 0.20f, rock, obs);
     sceGuDisable(GU_TEXTURE_2D);
     draw_part(-0.08f, 0.50f, 0.18f, 0, 0,  0.18f, 0.022f, 0.022f, 0.032f, 0.022f, 0.18f, lava, gold);
     draw_part( 0.08f, 0.50f, 0.18f, 0, 0, -0.18f, 0.022f, 0.022f, 0.032f, 0.022f, 0.18f, lava, gold);
@@ -185,7 +185,7 @@ static void draw_ice_assassin_1to1(float t, float swing, float stride, float cro
     sceGumPushMatrix();
     sceGumRotateX(0.18f + crouch * 0.28f + tuck * 0.45f);
     draw_part(0.0f, 0.19f, 0.0f, 0,0,0, 0.145f, 0.09f, 0.14f, 0.085f, 0.14f, suit, arm);
-    draw_part(0.0f, 0.45f, 0.0f, 0,0,0, 0.14f, 0.085f, 0.205f, 0.13f, 0.18f, arm, hi);
+    draw_box(0.0f, 0.45f, 0.0f, 0,0,0, 0.14f, 0.085f, 0.205f, 0.125f, 0.18f, arm, hi);
     draw_part(-0.06f, 0.45f, 0.13f, 0, 0,  0.20f, 0.018f, 0.014f, 0.026f, 0.014f, 0.17f, wht, wht);
     draw_part( 0.06f, 0.45f, 0.13f, 0, 0, -0.20f, 0.018f, 0.014f, 0.026f, 0.014f, 0.17f, wht, wht);
     draw_part(-0.24f, 0.66f, 0.00f, 0, 0,  0.68f, 0.050f, 0.050f, 0.004f, 0.004f, 0.15f, ice, wht);
