@@ -1,3 +1,4 @@
+always, ms0:/seplugins/psp_live_debugger.prx, on
 # --- XMB (VSH) ---
 vsh, ms0:/seplugins/category_lite.prx, on
 vsh, ms0:/seplugins/xmb_gamecache.prx, on
