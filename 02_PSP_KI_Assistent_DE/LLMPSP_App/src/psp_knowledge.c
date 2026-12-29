@@ -305,6 +305,39 @@ static int try_suite_live_files(const char *q_norm, char *out, size_t max_len) {
     return 0;
 }
 
+static int try_engineering_calc(const char *q_norm, char *out, size_t max_len) {
+    const char *d = q_norm;
+    while (*d && !isdigit((unsigned char)*d)) d++;
+    if (!*d) return 0;
+    float val = strtof(d, NULL);
+    if (val <= 0.0f) return 0;
+
+    if ((strstr(q_norm, "antenne") || strstr(q_norm, "wellenlaenge") || strstr(q_norm, "dipol")) && strstr(q_norm, "mhz")) {
+        float lam_m = 299.792f / val;
+        float q_cm  = (lam_m * 0.25f) * 100.0f;
+        float h_cm  = (lam_m * 0.50f) * 100.0f;
+        snprintf(out, max_len, "Bei %.2f Megahertz betraegt die Wellenlaenge %.2f Meter. Ein Viertelwellen-Strahler ist %.1f Zentimeter lang und ein Halbwellendipol %.1f Zentimeter.", val, lam_m, q_cm, h_cm);
+        return 1;
+    }
+    if (strstr(q_norm, "led") || strstr(q_norm, "vorwiderstand")) {
+        if (val > 3.5f && val <= 48.0f) {
+            int r_rot  = (int)((val - 1.8f) / 0.015f + 0.5f);
+            int r_blau = (int)((val - 3.2f) / 0.015f + 0.5f);
+            snprintf(out, max_len, "An %.1f Volt braucht eine rote LED bei fuenfzehn Milliampere einen Vorwiderstand von %d Ohm und eine blaue oder weisse LED %d Ohm.", val, r_rot, r_blau);
+            return 1;
+        }
+    }
+    if (strstr(q_norm, "kmh in ms") || strstr(q_norm, "km/h in m/s")) {
+        snprintf(out, max_len, "%.1f Kilometer pro Stunde entsprechen %.2f Metern pro Sekunde.", val, val / 3.6f);
+        return 1;
+    }
+    if (strstr(q_norm, "ms in kmh") || strstr(q_norm, "m/s in km/h")) {
+        snprintf(out, max_len, "%.1f Meter pro Sekunde entsprechen %.1f Kilometern pro Stunde.", val, val * 3.6f);
+        return 1;
+    }
+    return 0;
+}
+
 static int search_wissen_bin(const char *query, char *out, size_t max_len, int min_score) {
     if (!query || !query[0] || !out || max_len < 16) return 0;
     ensure_wdb_index();
@@ -314,6 +347,7 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
 
     if (handle_user_memory(query, q_norm, out, max_len)) return 1;
     if (try_suite_live_files(q_norm, out, max_len)) return 1;
+    if (try_engineering_calc(q_norm, out, max_len)) return 1;
     if (try_live_system_or_math(q_norm, out, max_len)) return 1;
     if (wdb_fd < 0 || wdb_count == 0) return 0;
 
