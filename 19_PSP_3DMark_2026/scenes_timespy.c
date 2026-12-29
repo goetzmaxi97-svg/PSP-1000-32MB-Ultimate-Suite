@@ -10,7 +10,7 @@ typedef struct { float u, v; unsigned int color; float nx, ny, nz; float x, y, z
 typedef struct { short u, v; unsigned short color; short x, y, z; } TsSprite2D;
 typedef struct { float x, y, z; unsigned short color; } TsPart;
 
-#define TS_MAX_PARTICLES 200
+#define TS_MAX_PARTICLES 220
 static TsPart g_ts_part[TS_MAX_PARTICLES];
 static float g_ts_time = 0.0f, g_ts_cam_ox = 0.0f, g_ts_cam_oy = 0.0f;
 void ts_set_cam_offset(float ox, float oy) { g_ts_cam_ox = ox; g_ts_cam_oy = oy; }
@@ -37,14 +37,62 @@ static void ts_draw_poly(float tx, float ty, float tz, float rx, float ry, float
     sceGumPopMatrix();
 }
 
+static void ts_render_exhibits(float t, int mode, float y_scale, unsigned int mask) {
+    float fy = -1.55f;
+    if (mode == 0) {
+        /* SEKTOR 1 (Demo & GT1): Hologramm-Raumkreuzer + 3 Beobachtungsdrohnen */
+        float cy = fy + (1.78f + sinf(t * 2.0f) * 0.14f) * y_scale;
+        sceGumPushMatrix();
+        ScePspFVector3 sc = { 0.0f, cy, -5.0f };
+        sceGumTranslate(&sc); sceGumRotateY(t * 0.65f); sceGumRotateZ(sinf(t * 0.9f) * 0.14f);
+        ts_draw_poly(0.0f, 0.0f, 0.0f, 1.57f, 0, 0, 0.30f, 0.18f * y_scale, 0.05f, 0.04f * y_scale, 1.40f, 0xFF998877u & mask, 0xFFFFFFFFu & mask);
+        ts_draw_poly(0.0f, 0.0f, -0.22f, 0, 0, 1.57f, 0.07f * y_scale, 0.38f, 0.02f * y_scale, 0.10f, 1.70f, 0xFF66584Cu & mask, 0xFFFFEE99u & mask);
+        ts_draw_poly(-0.44f, 0.0f, 0.78f, 1.57f, 0, 0, 0.10f, 0.10f * y_scale, 0.07f, 0.07f * y_scale, 0.34f, 0xFFFFEE66u & mask, 0xFFFFFFFFu & mask);
+        ts_draw_poly( 0.44f, 0.0f, 0.78f, 1.57f, 0, 0, 0.10f, 0.10f * y_scale, 0.07f, 0.07f * y_scale, 0.34f, 0xFFFFEE66u & mask, 0xFFFFFFFFu & mask);
+        sceGumPopMatrix();
+        for (int d = 0; d != 3; ++d) {
+            float da = t * 1.1f + (float)d * 2.094f;
+            ts_draw_poly(cosf(da) * 2.15f, fy + 2.2f * y_scale, -5.0f + sinf(da) * 1.6f, 0, -da, 0, 0.14f, 0.14f, 0.06f, 0.06f, 0.08f * y_scale, 0xFFFFDD66u & mask, 0xFFFFFFFFu & mask);
+        }
+    } else if (mode == 1) {
+        /* SEKTOR 2 (GT2): Artikulierter 3D-Kampf-Mech + Doppelhelix-Energiesaeule */
+        float mbob = sinf(t * 1.8f) * 0.10f;
+        float my = fy + (1.20f + mbob) * y_scale;
+        ts_draw_poly(-1.35f, my, -5.2f, 0, sinf(t * 0.8f) * 0.5f, 0, 0.26f, 0.20f, 0.44f, 0.30f, 0.48f * y_scale, 0xFF776688u & mask, 0xFFFFFFFFu & mask);
+        ts_draw_poly(-1.35f, my + 0.65f * y_scale, -5.2f, 0, sinf(t * 0.8f) * 0.5f, 0, 0.18f, 0.18f, 0.12f, 0.12f, 0.20f * y_scale, 0xFFFFEE66u & mask, 0xFFFFFFFFu & mask);
+        ts_draw_poly(-1.60f, fy + 0.48f * y_scale, -5.2f, 0.18f, 0, 0.08f, 0.11f, 0.11f, 0.14f, 0.14f, 0.46f * y_scale, 0xFF554866u & mask, 0xFF9988AAu & mask);
+        ts_draw_poly(-1.10f, fy + 0.48f * y_scale, -5.2f,-0.18f, 0,-0.08f, 0.11f, 0.11f, 0.14f, 0.14f, 0.46f * y_scale, 0xFF554866u & mask, 0xFF9988AAu & mask);
+        ts_draw_poly(-1.92f, my + 0.10f * y_scale, -5.2f, 0.35f, 0, 0.25f, 0.10f, 0.10f, 0.15f, 0.15f, 0.42f * y_scale, 0xFF554866u & mask, 0xFFFFEE88u & mask);
+        ts_draw_poly(-0.78f, my + 0.10f * y_scale, -5.2f,-0.35f, 0,-0.25f, 0.10f, 0.10f, 0.15f, 0.15f, 0.42f * y_scale, 0xFF554866u & mask, 0xFFFFEE88u & mask);
+
+        for (int h = 0; h != 8; ++h) {
+            float hy = fy + (0.50f + (float)h * 0.26f) * y_scale, ha = t * 2.4f + (float)h * 0.78f;
+            ts_draw_poly(1.45f + cosf(ha) * 0.36f, hy, -5.2f + sinf(ha) * 0.36f, 0,0,0, 0.08f, 0.08f, 0.08f, 0.08f, 0.09f * y_scale, 0xFFFFEE66u & mask, 0xFFFFFFFFu & mask);
+            ts_draw_poly(1.45f - cosf(ha) * 0.36f, hy, -5.2f - sinf(ha) * 0.36f, 0,0,0, 0.08f, 0.08f, 0.08f, 0.08f, 0.09f * y_scale, 0xFFBB77FFu & mask, 0xFFFFFFFFu & mask);
+        }
+    } else {
+        /* SEKTOR 3 (CPU Test): 4D-Zeittunnel + magnetische Kristall-Welle */
+        for (int r = 0; r != 5; ++r) {
+            float rz = -4.2f - (float)r * 1.15f, rad = 1.65f - (float)r * 0.15f;
+            ts_draw_poly(0.0f, fy + 1.80f * y_scale, rz, 1.57f, 0, t * (1.1f + (float)r * 0.25f), rad, rad, rad + 0.05f, rad + 0.05f, 0.04f * y_scale, 0xFFFFEE66u & mask, 0xFFBB77FFu & mask);
+        }
+        float pulse_r = 1.45f + sinf(t * 2.6f) * 0.75f;
+        for (int c = 0; c != 16; ++c) {
+            float ang = t * 1.2f + (float)c * (6.2831853f / 16.0f);
+            ts_draw_poly(cosf(ang) * pulse_r, fy + (1.80f + sinf(ang) * (pulse_r * 0.72f)) * y_scale, -5.2f + (float)(c & 3) * 0.45f, t, t, 0, 0.15f, 0.15f, 0.01f, 0.01f, 0.24f * y_scale, 0xFFFFDD66u & mask, 0xFFFFFFFFu & mask);
+        }
+    }
+}
+
 static void ts_draw_museum(float t, int mode) {
     sceGuClearColor(0xFF14110Eu);
     sceGuClear(GU_COLOR_BUFFER_BIT | GU_DEPTH_BUFFER_BIT);
     sceGuEnable(GU_DEPTH_TEST); sceGuDisable(GU_CULL_FACE);
-    sceGuEnable(GU_FOG); sceGuFog(6.0f, 22.0f, 0xFF14110Eu);
+    sceGuEnable(GU_FOG); sceGuFog(7.0f, 24.0f, 0xFF14110Eu);
     sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
     sceGumPerspective(60.0f, 16.0f / 9.0f, 0.50f, 120.00f);
     sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
+
     float cx = sinf(t * 0.35f) * 2.2f + g_ts_cam_ox, cy = 0.65f + sinf(t * 0.25f) * 0.35f + g_ts_cam_oy;
     ScePspFVector3 eye = { cx, cy, 0.5f + cosf(t * 0.35f) * 1.4f }, ctr = { 0.0f, 0.05f, -5.2f }, up = { 0.0f, 1.0f, 0.0f };
     sceGumLookAt(&eye, &ctr, &up);
@@ -70,46 +118,18 @@ static void ts_draw_museum(float t, int mode) {
     for (int p = 0; p != 3; ++p) {
         float pz = -3.8f - (float)p * 3.0f;
         ts_draw_poly(-3.8f, 0.3f, pz, 0,0,0, 0.26f, 0.26f, 0.26f, 0.26f, 2.0f, 0xFF383028u, 0xFF776655u);
+        ts_draw_poly(-3.52f, 0.3f, pz, 0,0,0, 0.035f, 0.035f, 0.035f, 0.035f, 1.8f, 0xFFFFEE66u, 0xFFFFFFFFu);
         ts_draw_poly( 3.8f, 0.3f, pz, 0,0,0, 0.26f, 0.26f, 0.26f, 0.26f, 2.0f, 0xFF383028u, 0xFF776655u);
+        ts_draw_poly( 3.52f, 0.3f, pz, 0,0,0, 0.035f, 0.035f, 0.035f, 0.035f, 1.8f, 0xFFFFEE66u, 0xFFFFFFFFu);
     }
 
-    /* Echtzeit-Boden-Spiegelungen unter dem polierten Museumsboden (y = -1.55f) */
-    sceGuDisable(GU_DEPTH_TEST);
-    if (mode == 0) {
-        ts_draw_poly(0.0f, -2.95f - sinf(t * 2.0f) * 0.10f, -5.0f, 1.57f, t * 0.65f, 0, 0.24f, 0.14f, 0.04f, 0.03f, 1.15f, 0xFF332A22u, 0xFF665848u);
-    } else if (mode == 1) {
-        ts_draw_poly(-1.35f, -2.65f, -5.2f, 0, sinf(t * 0.8f) * 0.5f, 0, 0.22f, 0.16f, 0.36f, 0.24f, 0.38f, 0xFF282030u, 0xFF554866u);
-    }
-    sceGuEnable(GU_DEPTH_TEST);
-    if (mode == 0) {
-        /* SEKTOR 1 (Demo & GT1): Raumkreuzer + Beobachtungsdrohnen */
-        ts_draw_poly(0.0f, -1.35f, -5.0f, 0, t * 0.5f, 0, 1.35f, 1.35f, 1.05f, 1.05f, 0.20f, 0xFF3A322Au, 0xFFFFEE88u);
-        sceGumPushMatrix();
-        ScePspFVector3 sc = { 0.0f, 0.22f + sinf(t * 2.0f) * 0.14f, -5.0f };
-        sceGumTranslate(&sc); sceGumRotateY(t * 0.65f);
-        ts_draw_poly(0.0f, 0.0f, 0.0f, 1.57f, 0, 0, 0.28f, 0.18f, 0.05f, 0.04f, 1.35f, 0xFF998877u, 0xFFFFFFFFu);
-        ts_draw_poly(0.0f, 0.0f, -0.20f, 0, 0, 1.57f, 0.07f, 0.36f, 0.02f, 0.10f, 1.65f, 0xFF66584Cu, 0xFFFFEE99u);
-        sceGumPopMatrix();
-        for (int d = 0; d != 3; ++d) {
-            float da = t * 1.1f + (float)d * 2.094f;
-            ts_draw_poly(cosf(da) * 2.1f, 0.65f, -5.0f + sinf(da) * 1.6f, 0, -da, 0, 0.14f, 0.14f, 0.06f, 0.06f, 0.08f, 0xFFFFDD66u, 0xFFFFFFFFu);
-        }
-    } else if (mode == 1) {
-        /* SEKTOR 2 (GT2): Kampf-Mech & Doppelhelix-Energiesaeule */
-        ts_draw_poly(-1.35f, -0.35f, -5.2f, 0, sinf(t * 0.8f) * 0.5f, 0, 0.24f, 0.18f, 0.42f, 0.28f, 0.48f, 0xFF776688u, 0xFFFFFFFFu);
-        ts_draw_poly(-1.35f,  0.30f, -5.2f, 0, sinf(t * 0.8f) * 0.5f, 0, 0.18f, 0.18f, 0.12f, 0.12f, 0.20f, 0xFFFFEE66u, 0xFFFFFFFFu);
-        for (int h = 0; h != 8; ++h) {
-            float hy = -1.05f + (float)h * 0.26f, ha = t * 2.4f + (float)h * 0.78f;
-            ts_draw_poly(1.45f + cosf(ha) * 0.36f, hy, -5.2f + sinf(ha) * 0.36f, 0,0,0, 0.08f, 0.08f, 0.08f, 0.08f, 0.09f, 0xFFFFEE66u, 0xFFFFFFFFu);
-            ts_draw_poly(1.45f - cosf(ha) * 0.36f, hy, -5.2f - sinf(ha) * 0.36f, 0,0,0, 0.08f, 0.08f, 0.08f, 0.08f, 0.09f, 0xFFBB77FFu, 0xFFFFFFFFu);
-        }
-    } else {
-        /* SEKTOR 3 (CPU Test): 4D-Zeittunnel + magnetische Kristall-Welle */
-        float pulse_r = 1.45f + sinf(t * 2.6f) * 0.75f;
-        for (int c = 0; c != 16; ++c) {
-            float ang = t * 1.2f + (float)c * (6.2831853f / 16.0f);
-            ts_draw_poly(cosf(ang) * pulse_r, 0.25f + sinf(ang) * (pulse_r * 0.72f), -5.2f + (float)(c & 3) * 0.45f, t, t, 0, 0.15f, 0.15f, 0.01f, 0.01f, 0.24f, 0xFFFFDD66u, 0xFFFFFFFFu);
-        }
+    /* Echtzeit-Boden-Spiegelung + Original-Exponate */
+    sceGuDisable(GU_DEPTH_TEST); ts_render_exhibits(t, mode, -0.75f, 0xFF66584Cu);
+    sceGuEnable(GU_DEPTH_TEST);  ts_render_exhibits(t, mode,  1.00f, 0xFFFFFFFFu);
+
+    if (mode == 1) {
+        float scan_y = -0.8f + (sinf(t * 2.2f) * 0.5f + 0.5f) * 2.0f;
+        ts_draw_poly(0.0f, scan_y, -5.2f, 0, 0, 1.57f, 0.02f, 0.02f, 0.02f, 0.02f, 2.4f, 0xFFFFEE66u, 0xFFFFFFFFu);
     }
 
     sceGuDisable(GU_LIGHTING); sceGuDisable(GU_FOG); sceGuDisable(GU_LIGHT0); sceGuDisable(GU_LIGHT1); sceGuSpecular(0.0f);
