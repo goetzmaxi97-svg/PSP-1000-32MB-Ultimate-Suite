@@ -308,18 +308,6 @@ static void set_status(const char *format, ...);
 static void __attribute__((unused)) perform_full_chat_reset(char *prompt_buf, size_t prompt_sz) {
     prompt_buf[0] = '\0';
     gboard_update_suggestions(prompt_buf);
-    if (tts_enabled && reply_speech_len > spoken_offset + 8) {
-        char last_c = reply_speech_buf[reply_speech_len - 1];
-        if (last_c == '.' || last_c == '!' || last_c == '?') {
-            char sent_tmp[320];
-            size_t slen = reply_speech_len - spoken_offset;
-            if (slen >= sizeof(sent_tmp)) slen = sizeof(sent_tmp) - 1;
-            memcpy(sent_tmp, reply_speech_buf + spoken_offset, slen);
-            sent_tmp[slen] = '\0';
-            spoken_offset = reply_speech_len;
-            psp_tts_speak(sent_tmp);
-        }
-    }
     ui_shadow_valid = 0;
     gboard_mark_dirty();
 }
@@ -1262,7 +1250,19 @@ static int locate_model(char *path, size_t size, int argc, char **argv) {
         fclose(probe);
         strncpy(path, "model.fhq4", size - 1);
         path[size - 1] = '\0';
-        return 1;
+            if (tts_enabled && reply_speech_len > spoken_offset + 8) {
+        char last_c = reply_speech_buf[reply_speech_len - 1];
+        if (last_c == '.' || last_c == '!' || last_c == '?') {
+            char sent_tmp[320];
+            size_t slen = reply_speech_len - spoken_offset;
+            if (slen >= sizeof(sent_tmp)) slen = sizeof(sent_tmp) - 1;
+            memcpy(sent_tmp, reply_speech_buf + spoken_offset, slen);
+            sent_tmp[slen] = '\0';
+            spoken_offset = reply_speech_len;
+            psp_tts_speak(sent_tmp);
+        }
+    }
+    return 1;
     }
     if (argc > 0 && argv[0] && strlen(argv[0]) + 16 < size) {
         char *slash;
