@@ -893,11 +893,116 @@ static int try_agent_command(const char *q_norm, char *out, size_t max_len) {
     return 0;
 }
 
+
+static const char *MORSE_AZ[26] = {
+    ".-","-...","-.-.","-..",".","..-.","--.","....","..",".---","-.-",".-..","--",
+    "-.","---",".--.","--.-",".-.","...","-","..-","...-",".--","-..-","-.--","--.."
+};
+static const char *MORSE_09[10] = {
+    "-----",".----","..---","...--","....-",".....","-....","--...","---..","----."
+};
+
+static void generate_cw_wav(const char *msg, const char *wav_path) {
+    sceIoMkdir("ms0:/CODE", 0777);
+    SceUID fd = sceIoOpen(wav_path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (fd < 0) return;
+
+    /* 22050 Hz Mono 16-bit WAV Header (Platzhalter) */
+    unsigned char hdr[44] = {
+        'R','I','F','F', 0,0,0,0, 'W','A','V','E', 'f','m','t',' ',
+        16,0,0,0, 1,0, 1,0, 0x22,0x56,0,0, 0x44,0xAC,0,0, 2,0, 16,0,
+        'd','a','t','a', 0,0,0,0
+    };
+    sceIoWrite(fd, hdr, 44);
+
+    const int sr = 22050;
+    const int dit = sr / 15; /* ~18 WpM */
+    short buf[2048];
+    unsigned int total_bytes = 0;
+
+    for (size_t i = 0; msg[i] && i < 64; ++i) {
+        char c = msg[i];
+        if (c >= 'a' && c <= 'z') c -= 32;
+        const char *pat = NULL;
+        if (c >= 'A' && c <= 'Z') pat = MORSE_AZ[c - 'A'];
+        else if (c >= '0' && c <= '9') pat = MORSE_09[c - '0'];
+        else if (c == '/') pat = "-..-.";
+        else if (c == ' ') {
+            memset(buf, 0, sizeof(buf));
+            for (int z = 0; z < dit * 4; z += 1024) {
+                int chunk = (dit * 4 - z > 1024) ? 1024 : (dit * 4 - z);
+                sceIoWrite(fd, buf, chunk * 2);
+                total_bytes += chunk * 2;
+            }
+            continue;
+        }
+        if (!pat) continue;
+        for (size_t k = 0; pat[k]; ++k) {
+            int len = (pat[k] == '-') ? (dit * 3) : dit;
+            for (int s = 0; s < len; s += 1024) {
+                int chunk = (len - s > 1024) ? 1024 : (len - s);
+                for (int n = 0; n < chunk; ++n) {
+                    float t = (float)(s + n) / (float)sr;
+                    buf[n] = (short)(14000.0f * sinf(6.2831853f * 700.0f * t));
+                }
+                sceIoWrite(fd, buf, chunk * 2);
+                total_bytes += chunk * 2;
+            }
+            memset(buf, 0, sizeof(buf));
+            sceIoWrite(fd, buf, dit * 2);
+            total_bytes += dit * 2;
+        }
+        memset(buf, 0, sizeof(buf));
+        sceIoWrite(fd, buf, dit * 4);
+        total_bytes += dit * 4;
+    }
+
+    unsigned int riff_sz = total_bytes + 36;
+    sceIoLseek(fd, 4, PSP_SEEK_SET);  sceIoWrite(fd, &riff_sz, 4);
+    sceIoLseek(fd, 40, PSP_SEEK_SET); sceIoWrite(fd, &total_bytes, 4);
+    sceIoClose(fd);
+}
+
+static int try_afu_tools(const char *q_norm, char *out, size_t max_len) {
+    if (strncmp(q_norm, "cw ", 3) == 0 && strlen(q_norm) > 3) {
+        const char *txt = q_norm + 3;
+        generate_cw_wav(txt, "ms0:/CODE/cw_bake.wav");
+        snprintf(out, max_len, "Morse-Bake (700 Hz, 18 WpM) fuer '%s' erzeugt und unter ms0:/CODE/cw_bake.wav gespeichert!", txt);
+        return 1;
+    }
+    if (strstr(q_norm, "locator ")) {
+        const char *p = strstr(q_norm, "locator ") + 8;
+        while (*p == ' ') p++;
+        if (strlen(p) >= 4) {
+            char f0 = (p[0] >= 'a' && p[0] <= 'z') ? (p[0] - 32) : p[0];
+            char f1 = (p[1] >= 'a' && p[1] <= 'z') ? (p[1] - 32) : p[1];
+            if (f0 >= 'A' && f0 <= 'R' && f1 >= 'A' && f1 <= 'R' && p[2] >= '0' && p[2] <= '9' && p[3] >= '0' && p[3] <= '9') {
+                float lon = -180.0f + (f0 - 'A') * 20.0f + (p[2] - '0') * 2.0f + 1.0f;
+                float lat = -90.0f  + (f1 - 'A') * 10.0f + (p[3] - '0') * 1.0f + 0.5f;
+                snprintf(out, max_len, "Maidenhead-Locator %c%c%c%c entspricht rund %.2f Grad Breite und %.2f Grad Laenge (Mittelpunkt).", f0, f1, p[2], p[3], lat, lon);
+                return 1;
+            }
+        }
+    }
+    if (strstr(q_norm, "funkhorizont") || strstr(q_norm, "horizont ")) {
+        const char *d = q_norm;
+        while (*d && !(*d >= '0' && *d <= '9')) d++;
+        float h = (*d) ? strtof(d, NULL) : 10.0f;
+        if (h > 0.0f) {
+            float km = 4.12f * sqrtf(h);
+            snprintf(out, max_len, "Bei %.1f Metern Antennenhoehe liegt der UKW-Funkhorizont bei rund %.1f Kilometern (zu einer gleich hohen Gegenstation ca. %.1f km).", h, km, km * 2.0f);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 int psp_knowledge_lookup(const char *query, char *fact_out, size_t max_len) {
     ensure_agent_started();
     char qn[128] = {0};
     for (size_t i = 0; query[i] && i < 127; ++i) qn[i] = (query[i] >= 'A' && query[i] <= 'Z') ? (query[i] + 32) : query[i];
     if (try_agent_command(qn, fact_out, max_len)) return 1;
+    if (try_afu_tools(qn, fact_out, max_len)) return 1;
     return search_wissen_bin(query, fact_out, max_len, 16);
 }
 
