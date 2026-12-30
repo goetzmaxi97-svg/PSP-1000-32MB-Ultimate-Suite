@@ -28,7 +28,7 @@ static unsigned int edge_count[2] = { 0, 0 };
 static int edge_is_44k[2] = { 0, 0 };
 static int voice_idx = 0;
 static int last_spoken_hits = 0;
-static int tts_rate = 165;
+static int tts_rate = 160;
 
 static void ensure_audio_ch(void) {
     if (audio_ch < 0) {
@@ -80,15 +80,21 @@ static short soft_limit_sample(int x) {
 }
 
 static void play_pcm_hd(const short *samples, int count, int is_44k) {
-    int fade = (count > 440) ? 200 : (count / 3);
+    int gain_q8 = (cfg_audio_boost == 0) ? 256 : ((cfg_audio_boost == 1) ? 320 : 384);
+    if (is_44k && tts_rate == 160) {
+        /* 1:1 verlustfreie 44.100 Hz Hardware-Ausgabe ohne Resampling-Artefakte */
+        for (int idx = 0; idx < count; ++idx) {
+            int v = ((int)samples[idx] * gain_q8) >> 8;
+            push_pcm(soft_limit_sample(v));
+        }
+        return;
+    }
     int step_num = tts_rate;
     int step_den = is_44k ? 160 : 80;
     int pos_acc = 0;
     for (int idx = 0; idx < count; ++idx) {
-        int raw_s = (int)samples[idx];
-        if (idx < fade) raw_s = (raw_s * idx) / fade;
-        else if (idx > count - fade) raw_s = (raw_s * (count - idx)) / fade;
-        short s = soft_limit_sample(raw_s);
+        int v = ((int)samples[idx] * gain_q8) >> 8;
+        short s = soft_limit_sample(v);
         pos_acc += step_den;
         while (pos_acc >= step_num) {
             push_pcm(s);
