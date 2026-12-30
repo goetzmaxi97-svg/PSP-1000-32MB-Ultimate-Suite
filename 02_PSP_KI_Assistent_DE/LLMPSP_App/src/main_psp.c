@@ -687,6 +687,7 @@ static unsigned int reply_started_us;
 static int reply_tokens;
 
 static char reply_speech_buf[2048];
+static char last_user_q[256] = {0};
 static size_t reply_speech_len = 0;
 static size_t spoken_offset = 0;
 static int tts_enabled = 1;
@@ -1018,6 +1019,9 @@ static int try_instant_hardware_tool(const char *prompt, char *out_buf, size_t m
     if (psp_knowledge_lookup(prompt, out_buf, max_len)) {
         return 1;
     }
+    if (llm_cache_lookup(prompt, out_buf, max_len)) {
+        return 1;
+    }
     /* Nicht in wissen.bin -> direkt an das lokale Falcon-H1 Sprachmodell uebergeben! */
     return 0;
 }
@@ -1086,8 +1090,10 @@ static int output_token(int token, const uint8_t *piece,
             /* Sprachausgabe erfolgt erst nach kompletter Generierung */
         }
     }
-    scroll_to_end();
-    ui_refresh();
+    if ((reply_tokens % 3) == 1) {
+        scroll_to_end();
+        ui_refresh();
+    }
     sceCtrlPeekBufferPositive(&pad, 1);
     if (pad.Buttons & PSP_CTRL_CIRCLE) stop_requested = 1;
     if (reply_tokens >= 6 && reply_speech_len > 0) {
@@ -2043,7 +2049,8 @@ int main(int argc, char **argv) {
                 ui_refresh();
             }
 
-                falcon_ui_commit_draft(prompt);
+                snprintf(last_user_q, sizeof(last_user_q), "%s", prompt);
+            falcon_ui_commit_draft(prompt);
                 prompt[0] = '\0';
             gboard_update_suggestions(prompt);
                 falcon_ui_append(instant_reply, strlen(instant_reply));
@@ -2160,6 +2167,9 @@ int main(int argc, char **argv) {
                 falcon_ui_reset();
             }
             falcon_ui_end_turn();
+            scroll_to_end();
+            ui_refresh();
+            if (ok && reply_speech_len > 8) llm_cache_store(last_user_q, reply_speech_buf);
             if (tts_enabled && reply_speech_len > spoken_offset) {
                 set_status("Spreche Antwort...");
                 ui_refresh();
