@@ -552,13 +552,7 @@ static int q4_matvec(FalconModel *model, FalconRuntime *runtime, float *out,
     uint32_t file_pos = 0;
     unsigned int started = runtime->clock_us ? runtime->clock_us() : 0;
     const FalconQ4Param *param = q4_param(model, offset);
-#if defined(_PSP_FW_VERSION)
-    if (cols <= 4096 && ((uintptr_t)x < 0x00010000u || (uintptr_t)x >= 0x00014000u)) {
-        float *spad_x = (float *)0x00010000u;
-        memcpy(spad_x, x, (size_t)cols * sizeof(float));
-        x = spad_x;
-    }
-#endif
+
     if (rows % FALCON_GROUP_ROWS || blocks < 4 || blocks % 4 ||
         blocks > FALCON_MAX_BLOCKS || group_bytes > runtime->row_buffer_bytes ||
         !param) {
