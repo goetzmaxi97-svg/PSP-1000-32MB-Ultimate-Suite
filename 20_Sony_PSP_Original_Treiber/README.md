@@ -1,4 +1,4 @@
-# 20_Sony_PSP_Original_Treiber
+# 20_Sony_PSP_Windows_USB_Treiber
 
 Enthaelt alle Windows-USB-Treiberdefinitionen und Installer fuer die **Sony PSP-1000 / 1001**:
 
