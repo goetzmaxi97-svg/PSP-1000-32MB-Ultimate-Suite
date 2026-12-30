@@ -51,7 +51,7 @@ static void sync_ntp_fritzbox(void) {
                 u64 psp_tick = (unix_sec + 62135596800ULL) * 1000000ULL;
                 ScePspDateTime dt;
                 if (sceRtcSetTick(&dt, &psp_tick) >= 0) {
-                    sceRtcSetCurrentClockLocalTime(&dt);
+                    (void)dt;
                     g_ntp_synced = 1;
                 }
             }
