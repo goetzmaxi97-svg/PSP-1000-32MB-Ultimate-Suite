@@ -1048,6 +1048,88 @@ static int try_essential_radio(const char *q_norm, char *out, size_t max_len) {
     return 0;
 }
 
+
+static int parse_locator_deg(const char *s, float *lat_out, float *lon_out) {
+    if (!s || strlen(s) < 4) return 0;
+    char f0 = (s[0] >= 'a' && s[0] <= 'z') ? (s[0] - 32) : s[0];
+    char f1 = (s[1] >= 'a' && s[1] <= 'z') ? (s[1] - 32) : s[1];
+    if (f0 < 'A' || f0 > 'R' || f1 < 'A' || f1 > 'R') return 0;
+    if (s[2] < '0' || s[2] > '9' || s[3] < '0' || s[3] > '9') return 0;
+    *lon_out = -180.0f + (f0 - 'A') * 20.0f + (s[2] - '0') * 2.0f + 1.0f;
+    *lat_out = -90.0f  + (f1 - 'A') * 10.0f + (s[3] - '0') * 1.0f + 0.5f;
+    return 1;
+}
+
+static int try_dx_tools(const char *q_norm, char *out, size_t max_len) {
+    if (strncmp(q_norm, "distanz ", 8) == 0 && strlen(q_norm) >= 17) {
+        const char *p1 = q_norm + 8;
+        while (*p1 == ' ') p1++;
+        const char *p2 = strchr(p1, ' ');
+        if (p2) {
+            while (*p2 == ' ') p2++;
+            float lat1, lon1, lat2, lon2;
+            if (parse_locator_deg(p1, &lat1, &lon1) && parse_locator_deg(p2, &lat2, &lon2)) {
+                const float deg2rad = 0.0174532925f;
+                float rlat1 = lat1 * deg2rad, rlat2 = lat2 * deg2rad;
+                float dlat = (lat2 - lat1) * deg2rad, dlon = (lon2 - lon1) * deg2rad;
+                float a = sinf(dlat * 0.5f) * sinf(dlat * 0.5f) +
+                          cosf(rlat1) * cosf(rlat2) * sinf(dlon * 0.5f) * sinf(dlon * 0.5f);
+                float c = 2.0f * atan2f(sqrtf(a), sqrtf(1.0f - a));
+                float km = 6371.0f * c;
+                float y = sinf(dlon) * cosf(rlat2);
+                float x = cosf(rlat1) * sinf(rlat2) - sinf(rlat1) * cosf(rlat2) * cosf(dlon);
+                float brg = atan2f(y, x) * 57.2957795f;
+                if (brg < 0.0f) brg += 360.0f;
+                snprintf(out, max_len, "DX-Berechnung: Entfernung %.0f km | Antennen-Peilung (Azimut) %.0f Grad.", km, brg);
+                return 1;
+            }
+        }
+    }
+    if (strncmp(q_norm, "prefix ", 7) == 0 || strncmp(q_norm, "rufzeichen ", 11) == 0) {
+        const char *c = strchr(q_norm, ' ') + 1;
+        while (*c == ' ') c++;
+        const char *land = "Unbekanntes Praefix";
+        if (strncmp(c, "dl", 2)==0 || strncmp(c, "da", 2)==0 || strncmp(c, "db", 2)==0 || strncmp(c, "dc", 2)==0 || strncmp(c, "dd", 2)==0 || strncmp(c, "df", 2)==0 || strncmp(c, "dg", 2)==0 || strncmp(c, "dh", 2)==0 || strncmp(c, "dj", 2)==0 || strncmp(c, "dk", 2)==0 || strncmp(c, "dm", 2)==0 || strncmp(c, "do", 2)==0 || strncmp(c, "dp", 2)==0 || strncmp(c, "dq", 2)==0 || strncmp(c, "dr", 2)==0) land = "Deutschland (DL/DA-DR)";
+        else if (strncmp(c, "oe", 2)==0) land = "Oesterreich (OE)";
+        else if (strncmp(c, "hb", 2)==0) land = "Schweiz / Liechtenstein (HB9/HB0)";
+        else if (strncmp(c, "yo", 2)==0) land = "Rumaenien (YO)";
+        else if (strncmp(c, "ok", 2)==0 || strncmp(c, "ol", 2)==0) land = "Tschechien (OK/OL)";
+        else if (strncmp(c, "om", 2)==0) land = "Slowakei (OM)";
+        else if (strncmp(c, "sp", 2)==0 || strncmp(c, "sq", 2)==0) land = "Polen (SP/SQ)";
+        else if (strncmp(c, "ha", 2)==0 || strncmp(c, "hg", 2)==0) land = "Ungarn (HA/HG)";
+        else if (strncmp(c, "pa", 2)==0 || strncmp(c, "pd", 2)==0 || strncmp(c, "pe", 2)==0) land = "Niederlande (PA-PI)";
+        else if (strncmp(c, "on", 2)==0) land = "Belgien (ON)";
+        else if (strncmp(c, "oz", 2)==0) land = "Daenemark (OZ)";
+        else if (strncmp(c, "sm", 2)==0 || strncmp(c, "sa", 2)==0) land = "Schweden (SM/SA)";
+        else if (strncmp(c, "la", 2)==0) land = "Norwegen (LA)";
+        else if (strncmp(c, "oh", 2)==0) land = "Finnland (OH)";
+        else if (strncmp(c, "ea", 2)==0) land = "Spanien (EA)";
+        else if (strncmp(c, "ct", 2)==0) land = "Portugal (CT)";
+        else if (strncmp(c, "ja", 2)==0 || strncmp(c, "jh", 2)==0 || strncmp(c, "jr", 2)==0) land = "Japan (JA-JS)";
+        else if (strncmp(c, "vk", 2)==0) land = "Australien (VK)";
+        else if (strncmp(c, "zl", 2)==0) land = "Neuseeland (ZL)";
+        else if (strncmp(c, "ve", 2)==0 || strncmp(c, "va", 2)==0) land = "Kanada (VE/VA)";
+        else if (c[0]=='i') land = "Italien (I)";
+        else if (c[0]=='f') land = "Frankreich (F)";
+        else if (c[0]=='g' || c[0]=='m') land = "Grossbritannien (G/M)";
+        else if (c[0]=='k' || c[0]=='w' || c[0]=='n') land = "USA (K/W/N)";
+        snprintf(out, max_len, "Rufzeichen-Zuordnung: %s", land);
+        return 1;
+    }
+    if ((q_norm[0] == 's' && q_norm[1] >= '1' && q_norm[1] <= '9' && strlen(q_norm) <= 5)) {
+        int s = q_norm[1] - '0';
+        int plus = 0;
+        const char *pl = strchr(q_norm, '+');
+        if (pl) plus = (int)strtol(pl + 1, NULL, 10);
+        float db_rel = (s - 9) * 6.0f + (float)plus;
+        float uv = 50.0f * powf(10.0f, db_rel / 20.0f);
+        snprintf(out, max_len, "S-Meter S%d%s entspricht auf Kurzwelle (50 Ohm) rund %.2f Mikrovolt (%.0f dB relativ zu S9).",
+                 s, plus > 0 ? pl : "", uv, db_rel);
+        return 1;
+    }
+    return 0;
+}
+
 int psp_knowledge_lookup(const char *query, char *fact_out, size_t max_len) {
     ensure_agent_started();
     char qn[128] = {0};
@@ -1055,6 +1137,7 @@ int psp_knowledge_lookup(const char *query, char *fact_out, size_t max_len) {
     if (try_agent_command(qn, fact_out, max_len)) return 1;
     if (try_afu_tools(qn, fact_out, max_len)) return 1;
     if (try_essential_radio(qn, fact_out, max_len)) return 1;
+    if (try_dx_tools(qn, fact_out, max_len)) return 1;
     return search_wissen_bin(query, fact_out, max_len, 16);
 }
 
