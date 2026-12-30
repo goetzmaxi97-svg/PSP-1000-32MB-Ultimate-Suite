@@ -1,3 +1,4 @@
+#include <math.h>
 #include "psp_knowledge.h"
 #include <pspiofilemgr.h>
 #include <psppower.h>
@@ -542,6 +543,74 @@ static int try_code_file_viewer(const char *q_norm, char *out, size_t max_len) {
     return 0;
 }
 
+typedef struct {
+    const char *q;
+    char correct;
+    const char *explain;
+} QuizItem;
+
+static const QuizItem QUIZ_BANK[15] = {
+    { "Frage 1: Welcher Vorwiderstand passt fuer eine rote LED (1,8V) an 5V bei 15mA? A) 50 Ohm  B) 220 Ohm  C) 1000 Ohm", 'b', "Richtig ist B: (5V - 1,8V) / 0,015A ergibt rund 213 Ohm, also 220 Ohm." },
+    { "Frage 2: Auf welcher Frequenz senden Flugzeuge ADS-B? A) 108 MHz  B) 433 MHz  C) 1090 MHz", 'c', "Richtig ist C: 1090 MHz AM ist die weltweite ADS-B-Frequenz." },
+    { "Frage 3: Welches C-Schluesselwort schuetzt Hardware-Register vor Wegoptimierung? A) static  B) volatile  C) extern", 'b', "Richtig ist B: volatile erzwingt jedes Mal einen echten Speicherzugriff." },
+    { "Frage 4: Welcher Squawk-Code steht fuer allgemeinen Luftnotfall? A) 7500  B) 7600  C) 7700", 'c', "Richtig ist C: 7700 ist Luftnotfall, 7600 Funkausfall, 7500 Entfuehrung." },
+    { "Frage 5: Welche Fluesse treffen bei Haiming zusammen? A) Inn & Salzach  B) Donau & Isar  C) Lech & Wertach", 'a', "Richtig ist A: Bei Haiming muendet die Salzach in den Inn." },
+    { "Frage 6: Womit flasht man einen BIOS-Chip direkt auf dem Board? A) HDMI-Kabel  B) CH341A SPI-Flasher  C) RJ45-Stecker", 'b', "Richtig ist B: Mit einem CH341A SPI-Programmiergeraet." },
+    { "Frage 7: Welche Android-Partition speichert Verified-Boot-Pruefsummen? A) cache  B) vbmeta  C) persist", 'b', "Richtig ist B: Die Partition vbmeta prueft Boot und System." },
+    { "Frage 8: Wie lang ist die Burg zu Burghausen? A) 450 Meter  B) 780 Meter  C) 1051 Meter", 'c', "Richtig ist C: Mit 1051 Metern ist sie die laengste Burg der Welt." },
+    { "Frage 9: Welcher CPU-Takt ist das Standard-Maximum der PSP-1000? A) 222 MHz  B) 333 MHz  C) 500 MHz", 'b', "Richtig ist B: 333 MHz CPU und 166 MHz Bus." },
+    { "Frage 10: Welche Bahnnummer zeigt auf dem Flughafen genau nach Osten (90 Grad)? A) 09  B) 18  C) 27", 'a', "Richtig ist A: 90 Grad geteilt durch 10 ergibt Bahn 09." },
+    { "Frage 11: Was speichert Little Endian an der kleinsten Adresse? A) Hoechstes Byte  B) Niederwertigstes Byte  C) Pruefsumme", 'b', "Richtig ist B: Das niederwertigste Byte steht zuerst." },
+    { "Frage 12: Welche Ladeschlussspannung hat ein normaler Li-Ion-Akku? A) 3,2 Volt  B) 4,2 Volt  C) 5,5 Volt", 'b', "Richtig ist B: 4,20 Volt pro Zelle ist die volle Ladeschlussspannung." },
+    { "Frage 13: Wofuer steht QNH im Cockpit? A) Windgeschwindigkeit  B) Lokaler Luftdruck auf Meereshoehe  C) Treibstoffmenge", 'b', "Richtig ist B: QNH kalibriert den Hoehenmesser auf die Platzhoehe." },
+    { "Frage 14: Welcher Befehl listet verbundene Android-Geraete per USB auf? A) adb devices  B) fastboot boot  C) git status", 'a', "Richtig ist A: adb devices zeigt alle verbundenen Geraete." },
+    { "Frage 15: Wie gross ist der Arbeitsspeicher der PSP-1001? A) 16 MB  B) 32 MB  C) 64 MB", 'b', "Richtig ist B: Die PSP-1000/1001 besitzt 32 Megabyte Hauptspeicher." }
+};
+
+static int quiz_active = 0;
+static int quiz_idx = 0;
+static int quiz_round = 0;
+static int quiz_score = 0;
+
+static int try_interactive_quiz(const char *q_norm, char *out, size_t max_len) {
+    if (strstr(q_norm, "quiz stop") || strstr(q_norm, "quiz beenden")) {
+        quiz_active = 0;
+        snprintf(out, max_len, "Quiz beendet! Dein Endstand war %d von %d Punkten.", quiz_score, quiz_round);
+        return 1;
+    }
+    if (strstr(q_norm, "quiz starten") || strstr(q_norm, "pruef mich") || strstr(q_norm, "wissensquiz")) {
+        quiz_active = 1;
+        quiz_round = 0;
+        quiz_score = 0;
+        quiz_idx = (quiz_idx + 1) % 15;
+        snprintf(out, max_len, "5-Runden-Quiz gestartet! Antworte einfach mit A, B oder C.\n%s", QUIZ_BANK[quiz_idx].q);
+        return 1;
+    }
+    if (quiz_active && strlen(q_norm) <= 3) {
+        char ans = 0;
+        for (size_t i = 0; q_norm[i]; ++i) {
+            if (q_norm[i] == 'a' || q_norm[i] == 'b' || q_norm[i] == 'c') { ans = q_norm[i]; break; }
+        }
+        if (ans) {
+            int ok = (ans == QUIZ_BANK[quiz_idx].correct);
+            if (ok) quiz_score++;
+            quiz_round++;
+            const char *prev_exp = QUIZ_BANK[quiz_idx].explain;
+            if (quiz_round >= 5) {
+                quiz_active = 0;
+                snprintf(out, max_len, "%s %s\nQuiz fertig! Endergebnis: %d von 5 Punkten!",
+                         ok ? "Stark, richtig!" : "Knapp daneben!", prev_exp, quiz_score);
+                return 1;
+            }
+            quiz_idx = (quiz_idx + 1) % 15;
+            snprintf(out, max_len, "%s %s\nStand %d/%d Punkte. Naechste: %s",
+                     ok ? "Richtig!" : "Leider falsch!", prev_exp, quiz_score, quiz_round, QUIZ_BANK[quiz_idx].q);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static int search_wissen_bin(const char *query, char *out, size_t max_len, int min_score) {
     if (!query || !query[0] || !out || max_len < 16) return 0;
     ensure_wdb_index();
@@ -551,6 +620,7 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
 
     if (handle_user_memory(query, q_norm, out, max_len)) return 1;
     if (try_suite_live_files(q_norm, out, max_len)) return 1;
+    if (try_interactive_quiz(q_norm, out, max_len)) return 1;
     if (try_code_file_viewer(q_norm, out, max_len)) return 1;
     if (try_project_bundle_generator(q_norm, out, max_len)) return 1;
     if (try_code_generator(q_norm, out, max_len)) return 1;
