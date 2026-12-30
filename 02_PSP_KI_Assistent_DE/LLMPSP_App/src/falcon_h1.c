@@ -708,13 +708,8 @@ int falcon_model_open(FalconModel *model, const char *path,
         setvbuf(model->file, NULL, _IONBF, 0);
 #endif
     if (model->stream_fd < 0) {
-        model->io_buffer_bytes = 64u * 1024u;
-        model->io_buffer = (uint8_t *)malloc(model->io_buffer_bytes);
-        if (model->io_buffer)
-            setvbuf(model->file, (char *)model->io_buffer, _IOFBF,
-                    model->io_buffer_bytes);
-        else
-            model->io_buffer_bytes = 0;
+        setvbuf(model->file, NULL, _IONBF, 0);
+        model->io_buffer_bytes = 0;
     }
     if (fread(header, 1, sizeof(header), model->file) != sizeof(header) ||
         rd32(header) != FALCON_MAGIC ||
