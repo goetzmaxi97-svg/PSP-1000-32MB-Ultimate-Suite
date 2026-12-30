@@ -597,7 +597,7 @@ static void ui_refresh(void) {
         if (tlen > max_bub_chars) tlen = max_bub_chars;
         char line_clean[64];
         memcpy(line_clean, txt_ptr, (size_t)tlen);
-        line_clean[tlen] = '';
+        line_clean[tlen] = 0;
 
         if (active_speaker == 1) {
             /* Nutzer-Sprechblase rechtsbuendig mit farbigem Randstreifen */
@@ -1964,7 +1964,7 @@ int main(int argc, char **argv) {
             size_t pl = strlen(prompt);
             if (pl + 2 < sizeof(prompt)) {
                 prompt[pl] = ' ';
-                prompt[pl + 1] = '';
+                prompt[pl + 1] = 0;
                 gboard_update_suggestions(prompt);
                 draft_changed = 1;
             }
