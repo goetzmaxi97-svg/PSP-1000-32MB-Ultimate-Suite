@@ -508,16 +508,15 @@ static int try_code_file_viewer(const char *q_norm, char *out, size_t max_len) {
         return 1;
     }
     if (strstr(q_norm, "zeige code") || strstr(q_norm, "lese code") || strstr(q_norm, "zeige projekt")) {
-        const char *tp = NULL;
+        const char *tp = "ms0:/CODE/script.py";
         if (strstr(q_norm, "projekt psp")) tp = "ms0:/CODE/projekt_psp/main.c";
         else if (strstr(q_norm, "projekt web")) tp = "ms0:/CODE/projekt_web/index.html";
         else if (strstr(q_norm, "projekt python")) tp = "ms0:/CODE/projekt_python/main.py";
         else if (strstr(q_norm, "projekt android")) tp = "ms0:/CODE/projekt_android/flash_all.bat";
-        else {
-            for (size_t i = 0; i < sizeof(CODE_TEMPLATES) / sizeof(CODE_TEMPLATES[0]); ++i)
-                if (strstr(q_norm, CODE_TEMPLATES[i].key1) || strstr(q_norm, CODE_TEMPLATES[i].key2)) { tp = CODE_TEMPLATES[i].path; break; }
-        }
-        if (!tp) tp = "ms0:/CODE/script.py";
+        else if (strstr(q_norm, "psp") || strstr(q_norm, "main.c")) tp = "ms0:/CODE/main.c";
+        else if (strstr(q_norm, "bash") || strstr(q_norm, ".sh")) tp = "ms0:/CODE/auto.sh";
+        else if (strstr(q_norm, "html")) tp = "ms0:/CODE/index.html";
+        else if (strstr(q_norm, "makefile")) tp = "ms0:/CODE/Makefile";
         SceUID fd = sceIoOpen(tp, PSP_O_RDONLY, 0777);
         if (fd < 0) { snprintf(out, max_len, "Datei %s wurde noch nicht erzeugt.", tp); return 1; }
         char buf[420] = {0}; int r = sceIoRead(fd, buf, sizeof(buf) - 1); sceIoClose(fd);
