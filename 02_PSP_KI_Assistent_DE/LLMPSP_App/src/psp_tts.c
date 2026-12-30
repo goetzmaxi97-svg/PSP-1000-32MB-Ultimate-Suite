@@ -138,10 +138,12 @@ static void load_one_bank(int slot, const char *filename) {
         if (fd >= 0) {
             char magic[4];
             unsigned int cnt = 0;
-            if (sceIoRead(fd, magic, 4) == 4 && memcmp(magic, "EDG1", 4) == 0 &&
-                sceIoRead(fd, &cnt, 4) == 4 && cnt > 0 && cnt <= 10000) {
+            if (sceIoRead(fd, magic, 4) == 4 &&
+                (memcmp(magic, "EDG1", 4) == 0 || memcmp(magic, "EDG2", 4) == 0) &&
+                sceIoRead(fd, &cnt, 4) == 4 && cnt > 0 && cnt <= 50000) {
                 edge_fd[slot] = fd;
                 edge_count[slot] = cnt;
+                edge_is_44k[slot] = (memcmp(magic, "EDG2", 4) == 0) ? 1 : 0;
                 return;
             }
             sceIoClose(fd);
@@ -189,7 +191,7 @@ static int play_edge_token(int slot, const char *tok) {
                         tmp[idx] = (short)((tmp[idx] * k) / fade);
                     }
                 }
-                play_22k_pcm_stream(tmp, ns);
+                play_pcm_hd(tmp, ns, edge_is_44k[slot]);
                 rem -= (unsigned int)r;
             }
             for (int p = 0; p < 45; p++) push_pcm(0);
@@ -424,6 +426,7 @@ float psp_tts_change_speed(float delta) {
 
 int psp_tts_toggle_voice(void) {
     voice_idx = (voice_idx + 1) % 2;
+    init_edge_banks();
     return voice_idx;
 }
 
