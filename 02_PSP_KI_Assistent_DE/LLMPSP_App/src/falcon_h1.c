@@ -705,16 +705,19 @@ int falcon_model_open(FalconModel *model, const char *path,
      * reads) and embedding groups, so it runs unbuffered: every fread is
      * one direct read and the 64 KiB stdio buffer is not needed. */
     if (stream_open(model, path))
-        setvbuf(model->file, NULL, _IONBF, 0);
+        /* newlib _IONBF fix: keep default stdio buffer */
 #endif
     if (model->stream_fd < 0) {
-        setvbuf(model->file, NULL, _IONBF, 0);
+        /* newlib _IONBF fix: keep default stdio buffer */
         model->io_buffer_bytes = 0;
     }
-    if (fread(header, 1, sizeof(header), model->file) != sizeof(header) ||
+    memset(header, 0, sizeof(header));
+    size_t got_hdr = fread(header, 1, sizeof(header), model->file);
+    if (got_hdr != sizeof(header) ||
         rd32(header) != FALCON_MAGIC ||
         rd32(header + 8) != FALCON_HEADER_BYTES) {
-        set_error(error, error_size, "not a supported FHQ4 model");
+        set_error(error, error_size, "FHQ4 err: got=%u magic=%08X hlen=%u (%s)",
+                  (unsigned)got_hdr, (unsigned)rd32(header), (unsigned)rd32(header + 8), path);
         falcon_model_close(model);
         return 0;
     }
