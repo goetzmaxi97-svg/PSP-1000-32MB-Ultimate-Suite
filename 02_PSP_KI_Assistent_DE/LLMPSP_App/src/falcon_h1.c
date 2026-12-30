@@ -1,3 +1,4 @@
+#include <psppower.h>
 #include "falcon_h1.h"
 
 #include <errno.h>
@@ -1999,6 +2000,7 @@ static int falcon_generate_internal(FalconModel *model, FalconRuntime *runtime,
         start_position + prompt_count + max_new_tokens > c->context ||
         !history || prompt_count + max_new_tokens > runtime->history_capacity)
         return 0;
+    scePowerSetClockFrequency(333, 333, 166);
     if (start_position == 0) falcon_runtime_reset(runtime, model);
     position = start_position;
     for (i = 0; i < prompt_count; ++i) {
