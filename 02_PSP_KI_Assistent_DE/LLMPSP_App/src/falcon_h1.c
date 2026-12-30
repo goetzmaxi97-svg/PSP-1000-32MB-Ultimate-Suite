@@ -1,4 +1,5 @@
 #include <psppower.h>
+volatile int g_llmpst_infer_busy = 0;
 #include "falcon_h1.h"
 
 #include <errno.h>
@@ -2000,6 +2001,7 @@ static int falcon_generate_internal(FalconModel *model, FalconRuntime *runtime,
         start_position + prompt_count + max_new_tokens > c->context ||
         !history || prompt_count + max_new_tokens > runtime->history_capacity)
         return 0;
+    g_llmpst_infer_busy = 1;
     scePowerSetClockFrequency(333, 333, 166);
     if (start_position == 0) falcon_runtime_reset(runtime, model);
     position = start_position;
@@ -2033,6 +2035,7 @@ static int falcon_generate_internal(FalconModel *model, FalconRuntime *runtime,
         ++position;
         if (!logits) return 0;
     }
+    g_llmpst_infer_busy = 0;
     if (generated_count) *generated_count = made;
     if (next_position) *next_position = position;
     if (pending_token) *pending_token = pending;

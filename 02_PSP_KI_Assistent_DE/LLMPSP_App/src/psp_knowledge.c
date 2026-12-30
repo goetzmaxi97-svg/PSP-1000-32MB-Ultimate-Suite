@@ -1,3 +1,4 @@
+extern volatile int g_llmpst_infer_busy;
 #include <pspthreadman.h>
 #include <psppower.h>
 #include <math.h>
@@ -836,7 +837,7 @@ static void agent_afu_background_tasks(void) {
 static int psp_helper_agent_thread(SceSize args, void *argp) {
     (void)args; (void)argp;
     while (agent_running) {
-        if (agent_enabled) {
+        if (agent_enabled && !g_llmpst_infer_busy) {
             agent_cycles++;
             agent_afu_background_tasks();
             agent_process_inbox();
