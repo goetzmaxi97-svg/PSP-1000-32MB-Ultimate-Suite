@@ -687,7 +687,6 @@ static unsigned int reply_started_us;
 static int reply_tokens;
 
 static char reply_speech_buf[2048];
-static char last_user_q[256] = {0};
 static size_t reply_speech_len = 0;
 static size_t spoken_offset = 0;
 static int tts_enabled = 1;
@@ -702,6 +701,40 @@ static void format_float_de(double val, char *buf, size_t max_len) {
     if (dec >= 100) { whole += (val >= 0 ? 1 : -1); dec -= 100; }
     if (dec == 0) snprintf(buf, max_len, "%ld", whole);
     else snprintf(buf, max_len, "%ld,%02d", whole, dec);
+}
+
+static uint32_t fnv1a_hash_norm(const char *s) {
+    uint32_t h = 2166136261u;
+    for (; *s; ++s) {
+        char c = *s;
+        if (c >= 'A' && c <= 'Z') c += 32;
+        if (c == '?' || c == '!' || c == '.' || c == ',' || c == ' ') continue;
+        h ^= (uint8_t)c;
+        h *= 16777619u;
+    }
+    return h;
+}
+
+static int llm_cache_lookup(const char *q, char *out, size_t max_len) {
+    uint32_t h = fnv1a_hash_norm(q);
+    char path[96];
+    snprintf(path, sizeof(path), "ms0:/CACHE_KI/%08X.txt", (unsigned)h);
+    SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0);
+    if (fd < 0) return 0;
+    int r = sceIoRead(fd, out, (int)max_len - 1);
+    sceIoClose(fd);
+    if (r > 4) { out[r] = '\0'; return 1; }
+    return 0;
+}
+
+static void llm_cache_store(const char *q, const char *ans) {
+    if (!q || !ans || strlen(ans) < 8) return;
+    sceIoMkdir("ms0:/CACHE_KI", 0777);
+    uint32_t h = fnv1a_hash_norm(q);
+    char path[96];
+    snprintf(path, sizeof(path), "ms0:/CACHE_KI/%08X.txt", (unsigned)h);
+    SceUID fd = sceIoOpen(path, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (fd >= 0) { sceIoWrite(fd, ans, (int)strlen(ans)); sceIoClose(fd); }
 }
 
 static int try_instant_hardware_tool(const char *prompt, char *out_buf, size_t max_len) {
