@@ -1,5 +1,7 @@
+#include "psp_power_gov_drv.h"
 #include <psppower.h>
 volatile int g_llmpst_infer_busy = 0;
+    psp_gov_set_idle();
 #include "falcon_h1.h"
 
 #include <errno.h>
@@ -2002,7 +2004,7 @@ static int falcon_generate_internal(FalconModel *model, FalconRuntime *runtime,
         !history || prompt_count + max_new_tokens > runtime->history_capacity)
         return 0;
     g_llmpst_infer_busy = 1;
-    scePowerSetClockFrequency(333, 333, 166);
+    psp_gov_set_turbo();
     if (start_position == 0) falcon_runtime_reset(runtime, model);
     position = start_position;
     for (i = 0; i < prompt_count; ++i) {
