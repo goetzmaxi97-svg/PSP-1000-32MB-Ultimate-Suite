@@ -866,6 +866,19 @@ static void ensure_agent_started(void) {
     }
 }
 
+static int copy_file_simple(const char *src, const char *dst) {
+    SceUID in = sceIoOpen(src, PSP_O_RDONLY, 0);
+    if (in < 0) return 0;
+    SceUID out = sceIoOpen(dst, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (out < 0) { sceIoClose(in); return 0; }
+    char buf[1024];
+    int r;
+    while ((r = sceIoRead(in, buf, sizeof(buf))) > 0) sceIoWrite(out, buf, r);
+    sceIoClose(in);
+    sceIoClose(out);
+    return 1;
+}
+
 static int try_agent_command(const char *q_norm, char *out, size_t max_len) {
     if (strstr(q_norm, "agent aus") || strstr(q_norm, "agent stop")) {
         agent_enabled = 0;
