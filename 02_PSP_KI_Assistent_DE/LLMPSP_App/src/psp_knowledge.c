@@ -1,4 +1,61 @@
-#include "psp_knowledge.h"
+#i
+static int try_code_file_viewer(const char *q_norm, char *out, size_t max_len) {
+    if (strstr(q_norm, "meine scripts") || strstr(q_norm, "meine skripte") || strstr(q_norm, "code ordner")) {
+        SceUID dfd = sceIoDopen("ms0:/CODE");
+        if (dfd < 0) {
+            snprintf(out, max_len, "Der Ordner ms0:/CODE existiert noch nicht. Erstelle zuerst eine Vorlage ueber das Plus-Menue.");
+            return 1;
+        }
+        SceIoDirent ent;
+        memset(&ent, 0, sizeof(ent));
+        char list[420] = "Gespeicherte Dateien in ms0:/CODE/: ";
+        int cnt = 0;
+        while (sceIoDread(dfd, &ent) > 0) {
+            if (ent.d_name[0] == '.') continue;
+            if (strlen(list) + strlen(ent.d_name) + 4 < sizeof(list)) {
+                if (cnt > 0) strcat(list, ", ");
+                strcat(list, ent.d_name);
+                cnt++;
+            }
+        }
+        sceIoDclose(dfd);
+        if (cnt == 0) snprintf(out, max_len, "Im Ordner ms0:/CODE liegen aktuell noch keine Dateien.");
+        else snprintf(out, max_len, "%s", list);
+        return 1;
+    }
+
+    if (strstr(q_norm, "zeige code") || strstr(q_norm, "lese code") || strstr(q_norm, "zeige projekt")) {
+        const char *target_path = NULL;
+        if (strstr(q_norm, "projekt psp")) target_path = "ms0:/CODE/projekt_psp/main.c";
+        else if (strstr(q_norm, "projekt web")) target_path = "ms0:/CODE/projekt_web/index.html";
+        else if (strstr(q_norm, "projekt python")) target_path = "ms0:/CODE/projekt_python/main.py";
+        else if (strstr(q_norm, "projekt android")) target_path = "ms0:/CODE/projekt_android/flash_all.bat";
+        else {
+            for (size_t i = 0; i < sizeof(CODE_TEMPLATES) / sizeof(CODE_TEMPLATES[0]); ++i) {
+                if (strstr(q_norm, CODE_TEMPLATES[i].key1) || strstr(q_norm, CODE_TEMPLATES[i].key2)) {
+                    target_path = CODE_TEMPLATES[i].path;
+                    break;
+                }
+            }
+        }
+        if (!target_path) target_path = "ms0:/CODE/script.py";
+        SceUID fd = sceIoOpen(target_path, PSP_O_RDONLY, 0777);
+        if (fd < 0) {
+            snprintf(out, max_len, "Die Datei %s wurde noch nicht erzeugt. Nutze zuerst das Plus-Menue oder Copilot.", target_path);
+            return 1;
+        }
+        char buf[420] = {0};
+        int r = sceIoRead(fd, buf, sizeof(buf) - 1);
+        sceIoClose(fd);
+        if (r > 0) {
+            snprintf(out, max_len, "Inhalt von %s:\n%s", target_path, buf);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+nclude "psp_knowledge.h"
 #include <pspiofilemgr.h>
 #include <psppower.h>
 #include <psprtc.h>
@@ -486,62 +543,6 @@ static int try_code_generator(const char *q_norm, char *out, size_t max_len) {
         save_generated_code("ms0:/CODE/Makefile", mk);
         snprintf(out, max_len, "Ich habe dir ein fertiges PSP-Makefile geschrieben und unter ms0:/CODE/Makefile gespeichert:\n%s", mk);
         return 1;
-    }
-    return 0;
-}
-
-static int try_code_file_viewer(const char *q_norm, char *out, size_t max_len) {
-    if (strstr(q_norm, "meine scripts") || strstr(q_norm, "meine skripte") || strstr(q_norm, "code ordner")) {
-        SceUID dfd = sceIoDopen("ms0:/CODE");
-        if (dfd < 0) {
-            snprintf(out, max_len, "Der Ordner ms0:/CODE existiert noch nicht. Erstelle zuerst eine Vorlage ueber das Plus-Menue.");
-            return 1;
-        }
-        SceIoDirent ent;
-        memset(&ent, 0, sizeof(ent));
-        char list[420] = "Gespeicherte Dateien in ms0:/CODE/: ";
-        int cnt = 0;
-        while (sceIoDread(dfd, &ent) > 0) {
-            if (ent.d_name[0] == '.') continue;
-            if (strlen(list) + strlen(ent.d_name) + 4 < sizeof(list)) {
-                if (cnt > 0) strcat(list, ", ");
-                strcat(list, ent.d_name);
-                cnt++;
-            }
-        }
-        sceIoDclose(dfd);
-        if (cnt == 0) snprintf(out, max_len, "Im Ordner ms0:/CODE liegen aktuell noch keine Dateien.");
-        else snprintf(out, max_len, "%s", list);
-        return 1;
-    }
-
-    if (strstr(q_norm, "zeige code") || strstr(q_norm, "lese code") || strstr(q_norm, "zeige projekt")) {
-        const char *target_path = NULL;
-        if (strstr(q_norm, "projekt psp")) target_path = "ms0:/CODE/projekt_psp/main.c";
-        else if (strstr(q_norm, "projekt web")) target_path = "ms0:/CODE/projekt_web/index.html";
-        else if (strstr(q_norm, "projekt python")) target_path = "ms0:/CODE/projekt_python/main.py";
-        else if (strstr(q_norm, "projekt android")) target_path = "ms0:/CODE/projekt_android/flash_all.bat";
-        else {
-            for (size_t i = 0; i < sizeof(CODE_TEMPLATES) / sizeof(CODE_TEMPLATES[0]); ++i) {
-                if (strstr(q_norm, CODE_TEMPLATES[i].key1) || strstr(q_norm, CODE_TEMPLATES[i].key2)) {
-                    target_path = CODE_TEMPLATES[i].path;
-                    break;
-                }
-            }
-        }
-        if (!target_path) target_path = "ms0:/CODE/script.py";
-        SceUID fd = sceIoOpen(target_path, PSP_O_RDONLY, 0777);
-        if (fd < 0) {
-            snprintf(out, max_len, "Die Datei %s wurde noch nicht erzeugt. Nutze zuerst das Plus-Menue oder Copilot.", target_path);
-            return 1;
-        }
-        char buf[420] = {0};
-        int r = sceIoRead(fd, buf, sizeof(buf) - 1);
-        sceIoClose(fd);
-        if (r > 0) {
-            snprintf(out, max_len, "Inhalt von %s:\n%s", target_path, buf);
-            return 1;
-        }
     }
     return 0;
 }
