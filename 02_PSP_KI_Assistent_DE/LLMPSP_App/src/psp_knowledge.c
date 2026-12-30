@@ -327,6 +327,23 @@ static int try_engineering_calc(const char *q_norm, char *out, size_t max_len) {
             return 1;
         }
     }
+    if (strstr(q_norm, "dezibel") || strstr(q_norm, " db")) {
+        float p_fac = powf(10.0f, val / 10.0f);
+        float u_fac = powf(10.0f, val / 20.0f);
+        snprintf(out, max_len, "%.1f Dezibel entsprechen dem %.2f-fachen Leistungsverhaeltnis und dem %.2f-fachen Spannungsverhaeltnis.", val, p_fac, u_fac);
+        return 1;
+    }
+    if ((strstr(q_norm, "download") || strstr(q_norm, "uebertragung") || strstr(q_norm, "dauer")) && strstr(q_norm, "mb")) {
+        const char *d2 = d;
+        while (*d2 && (isdigit((unsigned char)*d2) || *d2 == '.')) d2++;
+        while (*d2 && !isdigit((unsigned char)*d2)) d2++;
+        float mbit = (*d2) ? strtof(d2, NULL) : 50.0f;
+        if (mbit > 0.0f) {
+            float sec = (val * 8.0f) / mbit;
+            snprintf(out, max_len, "%.0f Megabyte dauern bei %.1f Megabit pro Sekunde rund %.1f Sekunden Uebertragungszeit.", val, mbit, sec);
+            return 1;
+        }
+    }
     if (strstr(q_norm, "kmh in ms") || strstr(q_norm, "km/h in m/s")) {
         snprintf(out, max_len, "%.1f Kilometer pro Stunde entsprechen %.2f Metern pro Sekunde.", val, val / 3.6f);
         return 1;
