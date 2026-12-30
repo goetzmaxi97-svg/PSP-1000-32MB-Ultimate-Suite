@@ -465,6 +465,83 @@ static void rebuild_globe_mesh(float sun_deg) {
     sceKernelDcacheWritebackInvalidateAll();
 }
 
+
+static void calc_maidenhead_6(float lon, float lat, char out[8]) {
+    float adj_lon = lon + 180.0f;
+    float adj_lat = lat + 90.0f;
+    if (adj_lon < 0.0f) adj_lon = 0.0f;
+    if (adj_lon >= 360.0f) adj_lon = 359.999f;
+    if (adj_lat < 0.0f) adj_lat = 0.0f;
+    if (adj_lat >= 180.0f) adj_lat = 179.999f;
+
+    int f0 = (int)(adj_lon / 20.0f);
+    int f1 = (int)(adj_lat / 10.0f);
+    float r_lon = adj_lon - f0 * 20.0f;
+    float r_lat = adj_lat - f1 * 10.0f;
+    int s0 = (int)(r_lon / 2.0f);
+    int s1 = (int)(r_lat / 1.0f);
+    float sub_lon = r_lon - s0 * 2.0f;
+    float sub_lat = r_lat - s1 * 1.0f;
+    int m0 = (int)(sub_lon * 12.0f);
+    int m1 = (int)(sub_lat * 24.0f);
+
+    out[0] = (char)('A' + f0);
+    out[1] = (char)('A' + f1);
+    out[2] = (char)('0' + s0);
+    out[3] = (char)('0' + s1);
+    out[4] = (char)('A' + m0);
+    out[5] = (char)('A' + m1);
+    out[6] = '\0';
+}
+
+static void draw_3d_building_block(float lon, float lat, float dlon, float dlat, float h_rad, uint32_t col_roof, uint32_t col_wall);
+static void draw_afu_dx_and_iss_3d(int tick) {
+    /* 1. Animierte 3D-ISS-Umlaufbahn (51.6 Grad Inklination) + aktueller ISS-Marker */
+    LineVertex *orb = (LineVertex *)sceGuGetMemory(73 * sizeof(LineVertex));
+    float node_shift = (float)tick * 0.08f;
+    for (int i = 0; i <= 72; ++i) {
+        float ang = ((float)i / 72.0f) * 2.0f * M_PI;
+        float lat = 51.6f * sinf(ang);
+        float lon = ((float)i / 72.0f) * 360.0f - 180.0f + node_shift;
+        while (lon > 180.0f) lon -= 360.0f;
+        orb[i].color = (i % 2 == 0) ? 0xAAFFFF00u : 0x5588FFFFu;
+        lonlat_to_xyz(lon, lat, 1.068f, &orb[i].x, &orb[i].y, &orb[i].z);
+    }
+    sceGumDrawArray(GU_LINE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 73, 0, orb);
+
+    float iss_ang = (float)tick * 0.015f;
+    float iss_lat = 51.6f * sinf(iss_ang);
+    float iss_lon = fmodf(iss_ang * (180.0f / M_PI) + node_shift, 360.0f) - 180.0f;
+    draw_3d_building_block(iss_lon, iss_lat, 0.9f, 0.45f, 0.075f, 0xFF00FFFFu, 0xFF0088FFu);
+
+    /* 2. 3D-DX-Grosskreis-Funkboegen von JN68 (Haiming) zu globalen DX-Zielen */
+    static const float DX_TARGETS[5][2] = {
+        { 26.10f, 44.43f }, /* KN34 Bukarest */
+        { -0.12f, 51.50f }, /* IO91 London */
+        {-74.01f, 40.71f }, /* FN31 New York */
+        {139.69f, 35.69f }, /* PM95 Tokio */
+        {151.21f,-33.87f }  /* QF56 Sydney */
+    };
+    const float h_lon = 12.825f, h_lat = 48.214f;
+    draw_3d_building_block(h_lon, h_lat, 0.35f, 0.35f, 0.032f, 0xFF44FF44u, 0xFF22AA22u);
+
+    for (int t = 0; t < 5; ++t) {
+        float t_lon = DX_TARGETS[t][0], t_lat = DX_TARGETS[t][1];
+        draw_3d_building_block(t_lon, t_lat, 0.35f, 0.35f, 0.028f, 0xFF44BBFFu, 0xFF2266DDu);
+        LineVertex *arc = (LineVertex *)sceGuGetMemory(33 * sizeof(LineVertex));
+        for (int s = 0; s <= 32; ++s) {
+            float u = (float)s / 32.0f;
+            float lon = h_lon + (t_lon - h_lon) * u;
+            float lat = h_lat + (t_lat - h_lat) * u;
+            float hop = sinf(u * M_PI) * 0.055f;
+            float r = get_relief_r(lon, lat) + 0.004f + hop;
+            arc[s].color = (s == (tick / 2) % 33) ? 0xFFFFFFFFu : 0xCC33AAFFu;
+            lonlat_to_xyz(lon, lat, r, &arc[s].x, &arc[s].y, &arc[s].z);
+        }
+        sceGumDrawArray(GU_LINE_STRIP, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D, 33, 0, arc);
+    }
+}
+
 /* Extrudierte 3D-Gebaeudebloecke & Wahrzeichen (Dach + 4 schattierte Waende) */
 static void draw_3d_building_block(float lon, float lat, float dlon, float dlat, float h_rad, uint32_t col_roof, uint32_t col_wall) {
     float r0 = get_relief_r(lon, lat);
@@ -985,6 +1062,7 @@ int main(void) {
             sceGuBlendFunc(GU_ADD, GU_SRC_ALPHA, GU_ONE_MINUS_SRC_ALPHA, 0, 0);
         }
         sceGuDisable(GU_BLEND);
+        draw_afu_dx_and_iss_3d(g_tiles_loaded_tick++);
         sceGuDisable(GU_FOG);
         }
 
@@ -1308,6 +1386,12 @@ int main(void) {
         int mid_x = vp_x + (vp_w / 2), mid_y = vp_y + (vp_h / 2);
         ui_rect(mid_x - 4, mid_y, 9, 1, 0xAAFFFFFF);
         ui_rect(mid_x, mid_y - 4, 1, 9, 0xAAFFFFFF);
+        char mhead[8];
+        calc_maidenhead_6(cam_lon, cam_lat, mhead);
+        char loc_badge[36];
+        snprintf(loc_badge, sizeof(loc_badge), "QTH: %s | ISS 145.8MHz", mhead);
+        ui_panel(480 - 154, vp_y + 6, 148, 13, 0xCC121E2A, 0xFF44CCFF);
+        ui_text(480 - 149, vp_y + 9, loc_badge, 0xFF66EEFF);
 
         if (ruler_state > 0) {
             float end_lon = (ruler_state == 1) ? cam_lon : r_lon_b;
