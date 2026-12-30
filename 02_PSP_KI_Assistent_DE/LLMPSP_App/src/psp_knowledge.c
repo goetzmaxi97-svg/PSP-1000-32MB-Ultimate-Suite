@@ -1139,8 +1139,9 @@ int psp_knowledge_lookup(const char *query, char *fact_out, size_t max_len) {
     if (try_afu_tools(qn, fact_out, max_len)) return 1;
     if (try_essential_radio(qn, fact_out, max_len)) return 1;
     if (try_dx_tools(qn, fact_out, max_len)) return 1;
-    /* Keine vorgefertigten wissen.bin-Texte erzwingen -> Falcon-H1 generiert frei & logisch mit RAG-Kontext! */
-    return 0;
+    if (strncmp(qn, "erklaer", 7) == 0 || strncmp(qn, "warum ", 6) == 0 || strncmp(qn, "schreib", 7) == 0)
+        return 0;
+    return search_wissen_bin(query, fact_out, max_len, 18);
 }
 
 int psp_knowledge_get_context(const char *query, char *ctx_out, size_t max_len) {
