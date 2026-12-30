@@ -1,7 +1,6 @@
 #include "psp_power_gov_drv.h"
 #include <psppower.h>
 volatile int g_llmpst_infer_busy = 0;
-    psp_gov_set_idle();
 #include "falcon_h1.h"
 
 #include <errno.h>
@@ -2038,6 +2037,7 @@ static int falcon_generate_internal(FalconModel *model, FalconRuntime *runtime,
         if (!logits) return 0;
     }
     g_llmpst_infer_busy = 0;
+    psp_gov_set_idle();
     if (generated_count) *generated_count = made;
     if (next_position) *next_position = position;
     if (pending_token) *pending_token = pending;
