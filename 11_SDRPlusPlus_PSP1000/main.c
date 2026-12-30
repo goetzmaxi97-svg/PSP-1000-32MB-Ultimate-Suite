@@ -176,6 +176,94 @@ static void load_saved_ip(void) {
     }
 }
 
+
+typedef struct {
+    uint64_t freq;
+    DemodMode mode;
+    uint8_t cat; /* 1=AFU, 2=SAT, 3=AIR, 4=KW */
+    char label[28];
+} WikiFreqItem;
+
+#define MAX_WIKI_FREQS 1024
+static WikiFreqItem g_wiki_freqs[MAX_WIKI_FREQS];
+static int g_wiki_count = 0;
+static int g_wiki_idx = 0;
+static int g_wiki_cat = 0; /* 0=ALLE, 1=AFU, 2=SAT, 3=AIR, 4=KW */
+static const char *WIKI_CAT_NAMES[5] = { "ALLE", "AFU 2m/70cm", "SAT/ISS/NOAA", "AIR/ADS-B", "KW/ZAHLENSENDER" };
+
+static DemodMode parse_demod_str(const char *m) {
+    if (strstr(m, "WFM")) return DEMOD_WFM;
+    if (strstr(m, "AM"))  return DEMOD_AM;
+    if (strstr(m, "USB")) return DEMOD_USB;
+    if (strstr(m, "LSB")) return DEMOD_LSB;
+    if (strstr(m, "CW"))  return DEMOD_CW;
+    return DEMOD_NFM;
+}
+
+static uint8_t classify_wiki_cat(uint64_t fq, const char *lbl) {
+    if (strstr(lbl, "SAT") || strstr(lbl, "Sat") || strstr(lbl, "ISS") || strstr(lbl, "NOAA") || strstr(lbl, "Space")) return 2;
+    if (strstr(lbl, "AIR") || strstr(lbl, "Air") || strstr(lbl, "Flug") || strstr(lbl, "ATIS") || strstr(lbl, "ADS-B") || (fq >= 108000000ULL && fq <= 137000000ULL)) return 3;
+    if (fq < 30000000ULL || strstr(lbl, "KW") || strstr(lbl, "FT8") || strstr(lbl, "GMDSS") || strstr(lbl, "UVB") || strstr(lbl, "Mitschnitt")) return 4;
+    return 1;
+}
+
+static void load_wiki_freq_csv(void) {
+    SceUID fd = sceIoOpen("ms0:/SDR/freq_lists.csv", PSP_O_RDONLY, 0);
+    if (fd < 0) return;
+    static char csv_buf[49152];
+    int r = sceIoRead(fd, csv_buf, sizeof(csv_buf) - 1);
+    sceIoClose(fd);
+    if (r <= 0) return;
+    csv_buf[r] = 0;
+
+    char *line = strtok(csv_buf, "\r\n");
+    while (line && g_wiki_count < MAX_WIKI_FREQS) {
+        if (line[0] >= '0' && line[0] <= '9') {
+            char *c1 = strchr(line, ',');
+            if (c1) {
+                *c1 = 0;
+                char *c2 = strchr(c1 + 1, ',');
+                if (c2) {
+                    *c2 = 0;
+                    uint64_t fq = (uint64_t)strtoull(line, NULL, 10);
+                    if (fq >= 100000ULL) {
+                        g_wiki_freqs[g_wiki_count].freq = fq;
+                        g_wiki_freqs[g_wiki_count].mode = parse_demod_str(c1 + 1);
+                        strncpy(g_wiki_freqs[g_wiki_count].label, c2 + 1, 27);
+                        g_wiki_freqs[g_wiki_count].label[27] = 0;
+                        g_wiki_freqs[g_wiki_count].cat = classify_wiki_cat(fq, g_wiki_freqs[g_wiki_count].label);
+                        g_wiki_count++;
+                    }
+                }
+            }
+        }
+        line = strtok(NULL, "\r\n");
+    }
+}
+
+static const char *find_wiki_label(uint64_t freq_hz) {
+    for (int i = 0; i < g_wiki_count; ++i) {
+        int64_t diff = (int64_t)g_wiki_freqs[i].freq - (int64_t)freq_hz;
+        if (diff < 0) diff = -diff;
+        if (diff <= 15000LL) return g_wiki_freqs[i].label;
+    }
+    return NULL;
+}
+
+static int step_wiki_scanner(int dir, uint64_t *freq_out, DemodMode *mode_out, char *status_out, size_t st_sz) {
+    if (g_wiki_count <= 0) return 0;
+    for (int tries = 0; tries < g_wiki_count; ++tries) {
+        g_wiki_idx = (g_wiki_idx + dir + g_wiki_count) % g_wiki_count;
+        if (g_wiki_cat == 0 || g_wiki_freqs[g_wiki_idx].cat == (uint8_t)g_wiki_cat) {
+            *freq_out = g_wiki_freqs[g_wiki_idx].freq;
+            *mode_out = g_wiki_freqs[g_wiki_idx].mode;
+            snprintf(status_out, st_sz, "[%s] %s", WIKI_CAT_NAMES[g_wiki_cat], g_wiki_freqs[g_wiki_idx].label);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static void load_bookmarks(void) {
     SceUID fd = sceIoOpen("ms0:/SDR/bookmarks.cfg", PSP_O_RDONLY, 0);
     if (fd < 0) return;
@@ -377,6 +465,7 @@ int main(void) {
 
     load_saved_ip();
     load_bookmarks();
+    load_wiki_freq_csv();
     SdrDspState dsp; sdr_dsp_init(&dsp);
     for (int i = 0; i < FFT_SIZE; ++i) g_peak_hold[i] = -110.0f;
 
@@ -408,6 +497,10 @@ int main(void) {
             if (pr & PSP_CTRL_START) {
                 int64_t df = ((int64_t)(cursor_x - WF_W / 2) * 250000LL) / WF_W;
                 freq_hz = (uint64_t)((int64_t)freq_hz + df); freq_changed = 1;
+            }
+            if (pr & PSP_CTRL_RTRIGGER) {
+                g_wiki_cat = (g_wiki_cat + 1) % 5;
+                snprintf(net_status, sizeof(net_status), "Kat: %s (%d CSV)", WIKI_CAT_NAMES[g_wiki_cat], g_wiki_count);
             }
             if (pr & PSP_CTRL_RIGHT) { auto_seek = 1; snprintf(net_status, sizeof(net_status), "CSV-Scan + ..."); }
             if (pr & PSP_CTRL_LEFT)  { auto_seek = -1; snprintf(net_status, sizeof(net_status), "CSV-Scan - ..."); }
@@ -481,6 +574,8 @@ int main(void) {
             if (spec_db[i] > g_peak_hold[i]) g_peak_hold[i] = spec_db[i];
         }
         update_cw_rds_adsb(mode, freq_hz, peak_db, squelch_db);
+        const char *wlbl = find_wiki_label(freq_hz);
+        if (wlbl) snprintf(g_cw_text, sizeof(g_cw_text), "%s", wlbl);
 
         if (auto_seek != 0) {
             if (peak_db >= squelch_db) {
@@ -496,7 +591,9 @@ int main(void) {
                     sceIoClose(cfd);
                 }
             } else {
-                freq_hz += (int64_t)auto_seek * (int64_t)steps[step_idx];
+                if (!step_wiki_scanner(auto_seek, &freq_hz, &mode, net_status, sizeof(net_status))) {
+                    freq_hz += (int64_t)auto_seek * (int64_t)steps[step_idx];
+                }
                 freq_changed = 1;
             }
         }
