@@ -546,6 +546,7 @@ static int try_code_file_viewer(const char *q_norm, char *out, size_t max_len) {
     return 0;
 }
 
+
 static int search_wissen_bin(const char *query, char *out, size_t max_len, int min_score) {
     if (!query || !query[0] || !out || max_len < 16) return 0;
     ensure_wdb_index();
