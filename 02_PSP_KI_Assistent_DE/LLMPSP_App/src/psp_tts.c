@@ -32,7 +32,7 @@ static int tts_rate = 165;
 
 static void ensure_audio_ch(void) {
     if (audio_ch < 0) {
-        audio_ch = psp_audio_drv_init(44100); /* DMA Ring-Treiber aktiv */ int _unused_ch = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, CHUNK_SAMPLES, PSP_AUDIO_FORMAT_STEREO);
+        audio_ch = psp_audio_drv_init(44100); psp_audio_drv_set_fx(1, 1); psp_audio_drv_beep(880, 55); psp_audio_drv_beep(1175, 70); /* DMA Ring-Treiber aktiv */ int _unused_ch = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, CHUNK_SAMPLES, PSP_AUDIO_FORMAT_STEREO);
     }
     if (audio_ch < 0) {
         for (int c = 0; c < 8; ++c) {
