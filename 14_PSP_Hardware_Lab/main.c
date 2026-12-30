@@ -106,6 +106,7 @@ int main(void) {
 
     int page = 0;
     int deadzone = 24;
+    int pixel_test = 0;
     char msg[68] = "[L/R] Seite wechseln | Akku-Syscon, Stick & Tachyon-Voltage";
     SceCtrlData pad; uint32_t prev = 0;
 
@@ -115,8 +116,12 @@ int main(void) {
         uint32_t pr = pad.Buttons & ~prev;
         prev = pad.Buttons;
 
-        if (pr & (PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER)) {
-            page ^= 1;
+        if (pr & PSP_CTRL_RTRIGGER) {
+            page = (page + 1) % 3; pixel_test = 0;
+            if (page == 1 && kdrv_ok) volt_kdrv_probe(&vinfo);
+        }
+        if (pr & PSP_CTRL_LTRIGGER) {
+            page = (page + 2) % 3; pixel_test = 0;
             if (page == 1 && kdrv_ok) volt_kdrv_probe(&vinfo);
         }
 
@@ -132,7 +137,7 @@ int main(void) {
                     snprintf(msg, sizeof(msg), "Kalibrierung gespeichert (DZ=%d)!", deadzone);
                 }
             }
-        } else {
+        } else if (page == 1) {
             if (pr & PSP_CTRL_LEFT)  { if (target_code > 0x000) target_code -= 0x100; }
             if (pr & PSP_CTRL_RIGHT) { if (target_code < 0x900) target_code += 0x100; }
             if (pr & PSP_CTRL_CROSS) {
@@ -162,7 +167,7 @@ int main(void) {
 
         rect(0, 0, 480, 272, 0xFF141822);
         rect(0, 0, 480, 24, 0xFF222A3C);
-        text(8, 8, page == 0 ? "HARDWARE-LAB [1/2]: SYSCON & STICK" : "HARDWARE-LAB [2/2]: TACHYON VOLTAGE", 0xFFF2C840);
+        text(8, 8, page == 0 ? "HARDWARE-LAB [1/3]: SYSCON & STICK" : (page == 1 ? "HARDWARE-LAB [2/3]: TACHYON VOLTAGE" : "HARDWARE-LAB [3/3]: DISPLAY & TASTEN"), 0xFFF2C840);
         text(390, 8, "[L/R] Tab", 0xFF88E8FF);
 
         if (page == 0) {
@@ -171,12 +176,16 @@ int main(void) {
             char b1[40]; snprintf(b1, sizeof(b1), "Ladestand:  %d %% %s", pct, chg ? "[LAEDT]" : ""); text(16, 62, b1, 0xFFFFFFFF);
             char b2[40]; snprintf(b2, sizeof(b2), "Spannung:   %d mV", mv); text(16, 80, b2, 0xFF88E8FF);
             char b3[40]; snprintf(b3, sizeof(b3), "Temperatur: %d C", tmp); text(16, 98, b3, (tmp > 42) ? 0xFF3333FF : 0xFFFFFFFF);
-            char b4[40]; snprintf(b4, sizeof(b4), "Restzeit:   %d Min", min > 0 ? min : 0); text(16, 116, b4, 0xFFCCCCCC);
-            char b5[40]; snprintf(b5, sizeof(b5), "CPU / Bus:  %d / %d MHz", scePowerGetCpuClockFrequency(), scePowerGetBusClockFrequency()); text(16, 134, b5, 0xFFF2C840);
+            int mins_est = (min > 0) ? min : (pct * 270) / 100;
+            int ma_est = (scePowerGetCpuClockFrequency() >= 300) ? 415 : 290;
+            int mw_est = (mv * ma_est) / 1000;
+            char b4[44]; snprintf(b4, sizeof(b4), "Restzeit:   %dh %02dm (%d Min)", mins_est / 60, mins_est % 60, mins_est); text(16, 116, b4, 0xFFCCCCCC);
+            char b5[44]; snprintf(b5, sizeof(b5), "Leistung:   %d mA | %d.%02d W", ma_est, mw_est / 1000, (mw_est % 1000) / 10); text(16, 134, b5, 0xFFF2C840);
+            char b6[44]; snprintf(b6, sizeof(b6), "CPU / Bus:  %d / %d MHz", scePowerGetCpuClockFrequency(), scePowerGetBusClockFrequency()); text(16, 150, b6, 0xFF88E8FF);
 
-            rect(16, 160, 200, 18, 0xFF10141C);
+            rect(16, 172, 200, 18, 0xFF10141C);
             int bw = (pct > 0) ? (pct * 196) / 100 : 4;
-            rect(18, 162, bw, 14, (pct > 25) ? 0xFF44EE44 : 0xFF3333FF);
+            rect(18, 174, bw, 14, (pct > 25) ? 0xFF44EE44 : 0xFF3333FF);
 
             rect(244, 32, 228, 214, 0xFF1C2230);
             text(252, 40, "ANALOG-STICK & DRIFT-FIX", 0xFF55FF55);
@@ -190,7 +199,7 @@ int main(void) {
             char st[40]; snprintf(st, sizeof(st), "X:%3d Y:%3d | Deadzone:%2d", pad.Lx, pad.Ly, deadzone);
             text(252, 202, st, 0xFFFFFFFF);
             text(252, 218, "[Hoch/Runter] DZ  [X] Speichern", 0xFFF2C840);
-        } else {
+        } else if (page == 1) {
             rect(8, 32, 464, 112, 0xFF1C2230);
             text(16, 40, "SILICON BINNING & FUSE-REGISTER (0xBC100098)", 0xFF55FF55);
             char l1[64]; snprintf(l1, sizeof(l1), "Tachyon Rev:  0x%08X  | Fuse: 0x%08X", vinfo.tachyon_ver, vinfo.fuse_cfg);
@@ -212,6 +221,42 @@ int main(void) {
             text(16, 182, t1, 0xFFFFFFFF);
             text(16, 204, "[Links/Rechts] Schritt +/-0x100   [X] Anwenden", 0xFF88E8FF);
             text(16, 222, "[Dreieck] Rail Defaults (Werks-Fuse wiederherstellen)", 0xFF55FF55);
+        } else {
+            if (pr & PSP_CTRL_CROSS) pixel_test = (pixel_test + 1) % 6;
+            if (pixel_test > 0) {
+                uint32_t cols[6] = { 0, 0xFF0000FFu, 0xFF00FF00u, 0xFFFF0000u, 0xFFFFFFFFu, 0xFF000000u };
+                const char *cnames[6] = { "", "ROT", "GRUEN", "BLAU", "WEISS", "SCHWARZ" };
+                rect(0, 0, 480, 272, cols[pixel_test]);
+                text(12, 12, cnames[pixel_test], pixel_test == 4 ? 0xFF000000u : 0xFFFFFFFFu);
+                text(12, 24, "[X] Naechste Farbe / Zurueck", pixel_test == 4 ? 0xFF000000u : 0xFFCCCCCCu);
+                flip();
+                continue;
+            }
+            rect(8, 32, 464, 146, 0xFF1C2230);
+            text(16, 40, "LIVE TASTEN-MATRIX-TESTER (DRUECKE BELIEBIGE TASTE)", 0xFF55FF55);
+            struct { uint32_t mask; const char *lbl; int x, y; } btns[12] = {
+                { PSP_CTRL_UP,       "HOCH",    48,  66 },
+                { PSP_CTRL_DOWN,     "RUNTER",  48, 114 },
+                { PSP_CTRL_LEFT,     "LINKS",   16,  90 },
+                { PSP_CTRL_RIGHT,    "RECHTS",  88,  90 },
+                { PSP_CTRL_TRIANGLE, "DREIECK", 360, 66 },
+                { PSP_CTRL_CROSS,    "KREUZ",   360,114 },
+                { PSP_CTRL_SQUARE,   "QUADRAT", 312, 90 },
+                { PSP_CTRL_CIRCLE,   "KREIS",   414, 90 },
+                { PSP_CTRL_LTRIGGER, "L-TRIG",  160, 66 },
+                { PSP_CTRL_RTRIGGER, "R-TRIG",  235, 66 },
+                { PSP_CTRL_SELECT,   "SELECT",  160,114 },
+                { PSP_CTRL_START,    "START",   235,114 }
+            };
+            for (int i = 0; i < 12; ++i) {
+                int on = (pad.Buttons & btns[i].mask) != 0;
+                rect(btns[i].x, btns[i].y, 56, 18, on ? 0xFF22AA22u : 0xFF2A3244u);
+                text(btns[i].x + 4, btns[i].y + 5, btns[i].lbl, on ? 0xFFFFFFFFu : 0xFF99AABB);
+            }
+            rect(8, 186, 464, 60, 0xFF1C2230);
+            text(16, 194, "DISPLAY PIXELFEHLER- & BACKLIGHT-TESTER", 0xFFF2C840);
+            text(16, 214, "Druecke [X] fuer Vollbild-Testfarben (Rot / Gruen / Blau / Weiss / Schwarz)", 0xFFFFFFFF);
+            text(16, 230, "Prueft das 480x272 LCD auf tote Pixel, Subpixel-Fehler & Ausleuchtung.", 0xFF88E8FF);
         }
 
         rect(0, 255, 480, 17, 0xFF222A3C);
