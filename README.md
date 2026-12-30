@@ -1,20 +1,20 @@
-# PSP-1000 32MB Ultimate Suite (v2026.29)
+# PSP-1000 32MB Ultimate Suite (v2026.30)
 
 Komplettpaket mit 15 nativen Modulen fuer die Sony PSP-1000 / 1001 (MIPS R4000, VFPU, GE, 32 MB RAM).
 
 ## Module (01 bis 20)
 1. **01_ARK5_Lite32_CFW** – Angepasste CFW mit 443-MHz-VSH und Flash-Plugins.
-2. **02_PSP_KI_Assistent_DE** – Lokales deutsches Sprachmodell (GPU-feingetuntes Falcon-H1 Q4, selbstgepruefte Wissensbank v25, 6.899 nahtlos polierte 44.1 kHz Neural-HD-Clips Katja & Conrad, Dual-Modelle 90M + Pro-90M, 40-Sprachen Code- & Projekt-Generator -> ms0:/CODE/, Technik-Rechner & 5-Runden-Quiz).
+2. **02_PSP_KI_Assistent_DE** – Lokales deutsches Sprachmodell (GPU-feingetuntes Falcon-H1 Q4, selbstgepruefte Wissensbank v30 (1.699 Eintraege inkl. Z:/Amateurfunk & Zahlensender), 6.899 nahtlos polierte 44.1 kHz Neural-HD-Clips Katja & Conrad, Dual-Modelle 90M + Pro-90M, autonomer Hintergrund-Agent (ms0:/INBOX/, QSO-Logger, Timer, To-Do), CW-Morse-WAV-Generator, DX-Peilung, 40-Sprachen Code-Generator -> ms0:/CODE/, Technik-Rechner & 5-Runden-Quiz).
 3. **03_Plugins_32MB_Optimiert** – Copilot-Overlay, App-Switcher (`[L+R+NOTE]`) und Screenshot (`[NOTE+R]`).
-4. **04_Tilefinch_2026_Browser_32MB** – Kompakter TLS-1.3-Webbrowser mit Extra-Speicher.
+4. **04_Tilefinch_2026_Browser_32MB** – Kompakter TLS-1.3-Webbrowser mit Offline-Suite-Portal (home.html) fuer ms0:/CODE/, SDR-Frequenzen & QSO-Log.
 5. **05_PSPFlipper_32MB** – IrDA-Fernbedienung, USB-Skripte und WLAN-Scanner.
 6. **06_SuiteManager_32MB** – Systemdiagnose, NTP-Uhrzeit und Display-Kalibrator.
 7. **07_Windows_PSP_Card_Formatter** – Windows-Skript zum Einrichten und Abgleichen der SD-Karte.
 8. **08_WaveOS_Audio_2026** – Audio-Player mit Equalizer, Raumklang und ATRAC3.
 9. **09_Cx_File_Explorer_2026** – Dateimanager mit WiFi-FTP, SMB und DLNA.
 10. **10_DratiniFS_exFAT_PSP1000** – exFAT-Treiber fuer Speicherkarten bis 2 TB.
-11. **11_SDRPlusPlus_PSP1000** – SDR-Empfaenger v9.0 mit VFPU-FFT, Wasserfall, Stereo, ADS-B, CSV-Scan und USB-RTL2832U.
-12. **12_PSP_Earth_Pro_3D** – 3D-Globus v10.0 (Maximum Silicon) mit 16-Bit 96x48 Mesh, EDRAM-Mipmaps, GE-2D Glas-HUD, Fresnel-Horizont OSK-Pins.
+11. **11_SDRPlusPlus_PSP1000** – SDR-Empfaenger v9.0 mit 5-Kategorien Funk-Wiki CSV-Scanner (2.500 Frequenzen), Live-Stations-HUD, Auto-Squelch-Stopp, VFPU-FFT & USB-RTL2832U.
+12. **12_PSP_Earth_Pro_3D** – 3D-Globus v10.0 (Maximum Silicon) mit 3D-DX-Grosskreis-Funkboegen, animierter 3D-ISS-Umlaufbahn, Live-Maidenhead-QTH-HUD, EDRAM-Mipmaps & Fresnel-Horizont.
 13. **13_PSP_Oscilloscope** – 2-Kanal-Oszilloskop (Headset-ADC) und Funktionsgenerator.
 14. **14_PSP_Hardware_Lab** – Akku-Syscon-Diagnose (`mV`, `°C`) und Analog-Stick-Kalibrator.
 15. **15_PSP_Earth_Android_M3** – Google Earth Android Material 3 (v29.1 Silicon Turbo) mit VFPU-Projektion, KML-LookAt & Offline-Pak.

@@ -33,8 +33,8 @@ static char info_line2[80] = "[X] Aktion | [< / >] Waehlen | [NOTE] Vorlesen";
 
 static const char *quick_labels[4] = {
     "System- & Akku-Analyse",
-    "Tagesbriefing & Tipp",
-    "Wissens-Impuls (WDB)",
+    "Notfunk & AFU-Frequenzen",
+    "Wissens-Impuls (1.699 WDB)",
     "Spieletipp unterwegs"
 };
 
