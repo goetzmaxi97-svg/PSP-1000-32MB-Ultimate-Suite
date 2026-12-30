@@ -997,12 +997,64 @@ static int try_afu_tools(const char *q_norm, char *out, size_t max_len) {
     return 0;
 }
 
+
+static const char *NATO_AZ[26] = {
+    "Alfa","Bravo","Charlie","Delta","Echo","Foxtrot","Golf","Hotel","India","Juliett",
+    "Kilo","Lima","Mike","November","Oscar","Papa","Quebec","Romeo","Sierra","Tango",
+    "Uniform","Victor","Whiskey","X-ray","Yankee","Zulu"
+};
+static const char *NATO_09[10] = {
+    "Null","Eins","Zwei","Drei","Vier","Fuenf","Sechs","Sieben","Acht","Neun"
+};
+
+static int try_essential_radio(const char *q_norm, char *out, size_t max_len) {
+    if (strncmp(q_norm, "buchstabiere ", 13) == 0 && strlen(q_norm) > 13) {
+        const char *w = q_norm + 13;
+        char res[440] = "Funk-Alphabet: ";
+        for (size_t i = 0; w[i] && i < 24; ++i) {
+            char c = w[i];
+            if (c >= 'a' && c <= 'z') c -= 32;
+            const char *tok = NULL;
+            if (c >= 'A' && c <= 'Z') tok = NATO_AZ[c - 'A'];
+            else if (c >= '0' && c <= '9') tok = NATO_09[c - '0'];
+            else if (c == '/') tok = "Schraegstrich";
+            if (tok && strlen(res) + strlen(tok) + 4 < sizeof(res)) {
+                if (strlen(res) > 15) strcat(res, " - ");
+                strcat(res, tok);
+            }
+        }
+        snprintf(out, max_len, "%s", res);
+        return 1;
+    }
+    if (strcmp(q_norm, "sos") == 0 || strstr(q_norm, "notfunk")) {
+        generate_cw_wav("SOS SOS SOS", "ms0:/CODE/sos_notruf.wav");
+        snprintf(out, max_len,
+                 "NOTFUNK AKTIV: SOS-Morse-WAV gespeichert unter ms0:/CODE/sos_notruf.wav! "
+                 "Wichtige Frequenzen: 121.500 MHz AM (Flugnot), 2182 kHz USB (Seenot), 145.500 MHz FM (2m Anruf), 446.00625 MHz (PMR Kanal 1).");
+        return 1;
+    }
+    if (strcmp(q_norm, "qth") == 0) { snprintf(out, max_len, "QTH bedeutet: Mein genauer Standort / geografische Position."); return 1; }
+    if (strcmp(q_norm, "qrz") == 0) { snprintf(out, max_len, "QRZ bedeutet: Wer ruft mich? Bitte Rufzeichen nennen."); return 1; }
+    if (strcmp(q_norm, "qsl") == 0) { snprintf(out, max_len, "QSL bedeutet: Empfangsbestaetigung (Verstanden / Karte wird gesendet)."); return 1; }
+    if (strcmp(q_norm, "qrm") == 0) { snprintf(out, max_len, "QRM bedeutet: Stoerung durch andere Funkstationen oder Elektronik."); return 1; }
+    if (strcmp(q_norm, "qrn") == 0) { snprintf(out, max_len, "QRN bedeutet: Atmosphaerische Stoerungen wie Gewitter oder Rauschen."); return 1; }
+    if (strcmp(q_norm, "qrp") == 0) { snprintf(out, max_len, "QRP bedeutet: Senden mit geringer Leistung (unter 5 Watt CW / 10 Watt SSB)."); return 1; }
+    if (strcmp(q_norm, "qro") == 0) { snprintf(out, max_len, "QRO bedeutet: Sendeleistung erhoehen / Betrieb mit hoher Leistung."); return 1; }
+    if (strcmp(q_norm, "qsy") == 0) { snprintf(out, max_len, "QSY bedeutet: Frequenzwechsel auf eine andere Frequenz durchfuehren."); return 1; }
+    if (strcmp(q_norm, "qrt") == 0) { snprintf(out, max_len, "QRT bedeutet: Funkbetrieb beenden / Station abschalten."); return 1; }
+    if (strcmp(q_norm, "qsb") == 0) { snprintf(out, max_len, "QSB bedeutet: Signalstaerke schwankt (Fading auf der Kurzwelle)."); return 1; }
+    if (strcmp(q_norm, "73") == 0)  { snprintf(out, max_len, "73 bedeutet im Funkverkehr: Viele Gruesse!"); return 1; }
+    if (strcmp(q_norm, "88") == 0)  { snprintf(out, max_len, "88 bedeutet im Funkverkehr: Liebe und Kuesse!"); return 1; }
+    return 0;
+}
+
 int psp_knowledge_lookup(const char *query, char *fact_out, size_t max_len) {
     ensure_agent_started();
     char qn[128] = {0};
     for (size_t i = 0; query[i] && i < 127; ++i) qn[i] = (query[i] >= 'A' && query[i] <= 'Z') ? (query[i] + 32) : query[i];
     if (try_agent_command(qn, fact_out, max_len)) return 1;
     if (try_afu_tools(qn, fact_out, max_len)) return 1;
+    if (try_essential_radio(qn, fact_out, max_len)) return 1;
     return search_wissen_bin(query, fact_out, max_len, 16);
 }
 
