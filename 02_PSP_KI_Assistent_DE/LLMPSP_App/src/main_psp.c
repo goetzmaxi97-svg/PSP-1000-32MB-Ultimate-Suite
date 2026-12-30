@@ -308,6 +308,18 @@ static void set_status(const char *format, ...);
 static void __attribute__((unused)) perform_full_chat_reset(char *prompt_buf, size_t prompt_sz) {
     prompt_buf[0] = '\0';
     gboard_update_suggestions(prompt_buf);
+    if (tts_enabled && reply_speech_len > spoken_offset + 8) {
+        char last_c = reply_speech_buf[reply_speech_len - 1];
+        if (last_c == '.' || last_c == '!' || last_c == '?') {
+            char sent_tmp[320];
+            size_t slen = reply_speech_len - spoken_offset;
+            if (slen >= sizeof(sent_tmp)) slen = sizeof(sent_tmp) - 1;
+            memcpy(sent_tmp, reply_speech_buf + spoken_offset, slen);
+            sent_tmp[slen] = '\0';
+            spoken_offset = reply_speech_len;
+            psp_tts_speak(sent_tmp);
+        }
+    }
     ui_shadow_valid = 0;
     gboard_mark_dirty();
 }
@@ -986,6 +998,12 @@ static int try_instant_hardware_tool(const char *prompt, char *out_buf, size_t m
         }
     }
 
+    if (strcmp(low, "hallo") == 0 || strcmp(low, "hi") == 0 || strstr(low, "guten tag") || strstr(low, "guten morgen") || strstr(low, "guten abend")) {
+        ScePspDateTime t; sceRtcGetCurrentClockLocalTime(&t);
+        const char *gr = (t.hour >= 5 && t.hour < 11) ? "Guten Morgen!" : ((t.hour >= 18 || t.hour < 5) ? "Guten Abend!" : "Guten Tag!");
+        snprintf(out_buf, max_len, "%s Ich bin bereit. Worueber moechtest du heute sprechen?", gr);
+        return 1;
+    }
     if (strstr(low, "zeit") || strstr(low, "uhr") || strstr(low, "datum")) {
         ScePspDateTime t;
         sceRtcGetCurrentClockLocalTime(&t);
