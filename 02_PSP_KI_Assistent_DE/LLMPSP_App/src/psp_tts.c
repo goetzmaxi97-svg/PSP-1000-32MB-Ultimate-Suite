@@ -265,58 +265,40 @@ static int play_edge_with_stem(int vidx, const char *tok) {
 }
 
 static int speak_number_de(int vidx, int n, int is_ein_uhr, int after_uhr) {
-    char b[16];
-    if (n == 0 && after_uhr) return 0;
+    (void)after_uhr;
+    static const char *W0_19[20] = {
+        "null", "eins", "zwei", "drei", "vier", "fuenf", "sechs", "sieben", "acht", "neun",
+        "zehn", "elf", "zwoelf", "dreizehn", "vierzehn", "fuenfzehn", "sechzehn", "siebzehn", "achtzehn", "neunzehn"
+    };
+    if (n < 0 || n > 99) {
+        char b[16];
+        snprintf(b, sizeof(b), "%d", n);
+        return play_edge_token(vidx, b);
+    }
     if (n == 1 && is_ein_uhr) {
         if (play_edge_token(vidx, "ein")) return 1;
-        return play_edge_token(vidx, "1");
+        return play_edge_token(vidx, "eins");
     }
-    snprintf(b, sizeof(b), "%d", n);
-    if (play_edge_token(vidx, b)) return 1;
-    if (n >= 1000 && n <= 99999) {
-        int th = n / 1000;
-        int rest = n % 1000;
-        int hits = 0;
-        if (th == 1) hits += (play_edge_token(vidx, "ein") || play_edge_token(vidx, "1"));
-        else if (th >= 20) { hits += speak_number_de(vidx, th, 0, 0); } else { snprintf(b, sizeof(b), "%d", th); hits += play_edge_token(vidx, b); }
-        if (play_edge_token(vidx, "tausend")) {
-            return hits + 1 + (rest > 0 ? speak_number_de(vidx, rest, 0, 0) : 0);
-        }
-        for (int p = 0; b[p]; ++p) { char d[2] = {b[p], 0}; play_edge_token(vidx, d); }
-        return 1;
+    if (n < 20) {
+        if (play_edge_token(vidx, W0_19[n])) return 1;
+        char b[8]; snprintf(b, sizeof(b), "%d", n);
+        return play_edge_token(vidx, b);
     }
-    if (n >= 100 && n <= 999) {
-        int h = n / 100;
-        int rest = n % 100;
-        int hits = 0;
-        if (h == 1) hits += (play_edge_token(vidx, "ein") || play_edge_token(vidx, "1"));
-        else { snprintf(b, sizeof(b), "%d", h); hits += play_edge_token(vidx, b); }
-        if (play_edge_token(vidx, "hundert")) {
-            return hits + 1 + (rest > 0 ? speak_number_de(vidx, rest, 0, 0) : 0);
-        }
-        snprintf(b, sizeof(b), "%d", n);
-        for (int p = 0; b[p]; ++p) { char d[2] = {b[p], 0}; play_edge_token(vidx, d); }
-        return 1;
+    int ones = n % 10;
+    int tens = (n / 10) * 10;
+    const char *tw = tens_word_de(tens);
+    int hits = 0;
+    if (ones == 0) {
+        if (tw && play_edge_token(vidx, tw)) return 1;
+    } else {
+        const char *ow = (ones == 1) ? "ein" : W0_19[ones];
+        if (play_edge_token(vidx, ow)) hits++;
+        if (play_edge_token(vidx, "und")) hits++;
+        if (tw && play_edge_token(vidx, tw)) hits++;
+        if (hits > 0) return hits;
     }
-    if (n >= 20 && n <= 99) {
-        int ones = n % 10;
-        int tens = (n / 10) * 10;
-        int hits = 0;
-        if (ones > 0) {
-            snprintf(b, sizeof(b), "%d", ones);
-            hits += play_edge_token(vidx, b);
-            hits += play_edge_token(vidx, "und");
-        }
-        const char *tw = tens_word_de(tens);
-        if (tw && play_edge_token(vidx, tw)) return hits + 1;
-        snprintf(b, sizeof(b), "%d", tens);
-        if (play_edge_token(vidx, b)) return hits + 1;
-        char d1[4], d2[4];
-        snprintf(d1, sizeof(d1), "%d", n / 10);
-        snprintf(d2, sizeof(d2), "%d", n % 10);
-        return play_edge_token(vidx, d1) + play_edge_token(vidx, d2);
-    }
-    return 0;
+    char b[8]; snprintf(b, sizeof(b), "%d", n);
+    return play_edge_token(vidx, b);
 }
 
 void psp_tts_speak(const char *raw_text) {
