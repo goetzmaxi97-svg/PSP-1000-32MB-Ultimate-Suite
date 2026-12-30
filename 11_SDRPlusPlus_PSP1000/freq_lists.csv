@@ -1,601 +1,2501 @@
 freq_hz,mode,label
-100000,USB,Bandpläne: Data Cave Link (20 bis 140 khz)
-101100,USB,Radargrundlagen: VIEW Ocean View Park-Norf
-101400,USB,Bandpläne: SRD Markierungskugel Orange (mi
-105000,USB,Image Communication on Short Waves: SVJ4 8
-110000,USB,Bandpläne: SRD inductive charging technolo
-112000,USB,Bandpläne: SRD Leitungssucher Leitungsfind
-115000,USB,Bandpläne: SRD Drahtgebundene Trgerfrequen
-116900,USB,Image Communication on Short Waves: BAF4 1
-117600,USB,Bandpläne: Frequenzbereich 115 - 1176 kHz
-119000,USB,Bandpläne: SRD inductive systems (119 - 13
-120000,USB,Bandpläne: SRD Lonwork System (120 and 140
-121500,USB,Notfunk: AM zivil
-121600,USB,Bandpläne: SRD Markierungskugel Grn (mit T
-121800,USB,Notfunk: AM Anruffrequenz
-121900,USB,Image Communication on Short Waves: BAF36 
-122500,USB,Image Communication on Short Waves: CFH 12
-122800,USB,Bandpläne: SRD Car Key Mazda Siemens SDK (
-123000,USB,Bandpläne: SRD SUUNTO Diver tank pod press
-125000,USB,Bandpläne: SRD Car Key Mazda Siemens SDK (
-126700,USB,Bandpläne: SRD Car Key Mazda Siemens SDK (
-127700,USB,Bandpläne: SRD Tesla WC1 Entriegelungssyst
-129100,USB,Bandpläne: Data DCF-49 Funkrundsteuerung (
-130000,USB,Bandpläne: SRD Drahtgebundene Trgerfrequen
-131000,USB,Bandpläne: SRD Leitungssucher Leitungsfind
-134000,USB,Bandpläne: SRD Markierungskugel (Rot/Blau 
-134200,USB,Bandpläne: SRD RFID Chips und Chipkarten (
-135000,USB,Bandpläne: SRD inductive systems (135 - 14
-135600,USB,Wiki: transmitter Lakihegy/Hungary.
-135700,USB,Bandpläne: Amateur Radio 2200M Band (135.7
-137700,USB,Bandpläne: Amateur Radio Very slow telegra
-137800,USB,Bandpläne: Frequenzteilbereich(e) 1357 - 1
-138000,USB,Bandpläne: 0.025875 MHz SRD ADSL Annex A (
-139000,USB,Bandpläne: Data DCF-39 Funkrundsteuerung (
-140000,USB,Bandpläne: SRD CENELEC Band D (140 - 148.5
-140200,USB,Bandpläne: Data DCF-60 (DCF-60 VLF Transmi
+100000,USB,Bandpläne: Data Cave Link (20 bis 140 khz) d
+100500,USB,Bandpläne: 19 6805 kHz 22 376 kHz und 26 100
+101100,LSB,Radargrundlagen: VIEW Ocean View Park-Norfol
+101400,LSB,Bandpläne: SRD Markierungskugel Orange (mit 
+103400,LSB,Wiki: wellenantenne durch zwei 60-kW-Sender 
+105000,LSB,Image Communication on Short Waves: SVJ4 810
+107700,LSB,DARC Inn-Salzach (C15): A 1077 kHz
+110000,LSB,Bandpläne: SRD inductive charging technology
+112000,LSB,Bandpläne: SRD Leitungssucher Leitungsfinder
+115000,LSB,Bandpläne: SRD Drahtgebundene Trgerfrequenz 
+116900,LSB,Image Communication on Short Waves: BAF4 101
+117600,LSB,Bandpläne: Frequenzteilbereich(e) 115 - 1176
+119000,LSB,Bandpläne: SRD inductive systems (119 - 135 
+120000,LSB,Bandpläne: SRD Lonwork System (120 and 140 k
+121500,AM,Notfunk: AM zivil
+121600,LSB,Bandpläne: SRD Markierungskugel Grn (mit Tra
+121800,AM,Notfunk: AM Anruffrequenz
+121900,LSB,Image Communication on Short Waves: BAF36 81
+122500,LSB,Image Communication on Short Waves: CFH 122.
+122800,LSB,Bandpläne: SRD Car Key Mazda Siemens SDK (PA
+123000,LSB,Bandpläne: SRD SUUNTO Diver tank pod pressur
+125000,LSB,Bandpläne: SRD Car Key Mazda Siemens SDK (PA
+126700,LSB,Bandpläne: SRD Car Key Mazda Siemens SDK (PA
+127700,LSB,Bandpläne: SRD Tesla WC1 Entriegelungssystem
+129100,LSB,Bandpläne: Data DCF-49 Funkrundsteuerung (10
+130000,LSB,Bandpläne: SRD Drahtgebundene Trgerfrequenz 
+131000,LSB,Bandpläne: SRD Leitungssucher Leitungsfinder
+134000,LSB,Bandpläne: SRD Markierungskugel (Rot/Blau mi
+134200,LSB,Bandpläne: SRD RFID Chips und Chipkarten (we
+135000,LSB,Bandpläne: SRD inductive systems (135 - 140 
+135600,LSB,Wiki: transmitter Lakihegy/Hungary.
+135700,AM,Bandpläne: Amateur Radio 2200M Band (135.7 -
+137000,AM,Software Manuals: known modulation patterns.
+137700,AM,Bandpläne: Amateur Radio Very slow telegraph
+137800,LSB,Bandpläne: Frequenzteilbereich(e) 1357 - 137
+138000,AM,Bandpläne: 0.025875 MHz SRD ADSL Annex A (AD
+139000,LSB,Bandpläne: Data DCF-39 Funkrundsteuerung (DC
+140000,LSB,Bandpläne: SRD CENELEC Band D (140 - 148.5 k
+140200,LSB,Bandpläne: Data DCF-60 (DCF-60 VLF Transmitt
+143400,LSB,DARC Inn-Salzach (C15): D 1434 kHz
+144218,LSB,Wiki: I have QRM lets move to 144.218 kHz an
 144260,USB,Notfunk: USB Empfehlung im 2m-Band
-144500,USB,Image Communication on Short Waves: callin
-145500,USB,Notfunk: FM Anruffrequenz im 2m-Band
-145700,USB,Bandpläne: SRD Markierungskugel Blau (mit 
-145850,USB,Image Communication on Short Waves: AO-27 
-145900,USB,Image Communication on Short Waves: link i
-145936,USB,Image Communication on Short Waves: VUSat 
-146400,USB,Image Communication on Short Waves: CBV 17
-146600,USB,Image Communication on Short Waves: IMB55 
-147000,USB,Bandpläne: Data DDH-47 Deutscher Wetterdie
-147300,USB,Wiki: 19-01-2018 1358 UTC Baudot 50Bd/82Hz
-148000,USB,Image Communication on Short Waves: 90 576
-148500,USB,Bandpläne: Frequenzbereich 130 - 1485 kHz
-150000,USB,Bandpläne: SRD LandisGyr G3 PLC SmartMeter
-151200,USB,Image Communication on Short Waves: NMC 17
-155000,USB,Bandpläne: SRD SKODA Mobiltelefon drahtlos
-155890,USB,Notfunk: Kanal 3
-155910,USB,Notfunk: Kanal 1
-155930,USB,Notfunk: Kanal 2
-156250,USB,Software Manuals: 156.25 kHz
-160000,USB,Bandpläne: SRD LowFER (LowFER 160 - 190 kh
-161252,USB,Bandpläne: Funksignal Datenbank Unidentifi
-165000,USB,Image Communication on Short Waves: HLL4 9
-169800,USB,Bandpläne: SRD Markierungskugel Rot (mit T
-175000,USB,Bandpläne: SRD Medtronic Medical Inplantat
-180000,USB,Bandpläne: SRD acoustic fish telemetry (13
-185000,USB,Bandpläne: Loc Cave Radiolocation USA
-190000,USB,Bandpläne: Air NDB ICAO non directional Be
-200000,USB,Bandpläne: Railway Induktionschleifen mit 
-228000,USB,Image Communication on Short Waves: CBV 42
-235000,USB,Image Communication on Short Waves: NMF 42
-236900,USB,Image Communication on Short Waves: BAF33 
-238000,USB,Image Communication on Short Waves: ZSJ 18
-239720,USB,Bandpläne: 240NWNDBY13147548.3NDolaZMBafKH
-241000,USB,Bandpläne: MIL Telefonfundspruch alt(Mil A
-243000,USB,Notfunk: AM militärisch
-247400,USB,Image Communication on Short Waves: ZKLF 3
-250000,USB,Bandpläne: Railway Induktionschleifen mit 
-253000,USB,Image Communication on Short Waves: VFF 32
-255000,USB,Bandpläne: BC Broadcasting Tonrundfunk (0.
-261000,USB,Image Communication on Short Waves: GYA 18
-271000,USB,Image Communication on Short Waves: CFH 42
-276000,USB,Bandpläne: 0.025875 MHz SRD ADSL Annex M (
-283500,USB,Bandpläne: Frequenzbereich 255 - 2835 kHz
-284000,USB,Bandpläne: Data DGPS (DGNSS DGPS 284 khz 2
-285000,USB,Bandpläne: Data NDGPS (NDGPS - Nationwide 
-286000,USB,Bandpläne: Air NDB (HFX ETIH) HOHENFELS DE
-287500,USB,Bandpläne: Data DGPS (DGNSS DGPS 287.5 khz
-289500,USB,Bandpläne: Data DGPS HAMMERODDE DANMARK
-290000,USB,Bandpläne: Data DGPS (DGNSS DGPS 290 khz 2
-291500,USB,Bandpläne: 300.5TBNDBY60.0IDx4  toneMys Te
-292500,USB,Bandpläne: Data DGPS (DGNSS DGPS 292.5 khz
-293500,USB,Bandpläne: Data DGPS (DGNSS DGPS 293.5 khz
-295000,USB,Bandpläne: Data DGPS (DGNSS DGPS 295 khz 1
-296000,USB,Bandpläne: Air NDB (MG Ljubljana NDB MG) L
-296500,USB,Bandpläne: Data DGPS (DGNSS DGPS 296.5 khz
-298000,USB,Image Communication on Short Waves: NOJ 42
-298500,USB,Wiki: Helgoland 2985 kHz
-299000,USB,Bandpläne: Data DGPS (DGNSS DGPS 299 khz 2
-300000,USB,Bandpläne: Railway Induktionschleifen mit 
-301500,USB,Bandpläne: Data DGPS (DGNSS DGPS 301.5 khz
-302000,USB,Bandpläne: Data DGPS (DGNSS DGPS 302 khz 1
-302500,USB,Wiki: Koblenz 3025 kHz
-303000,USB,Bandpläne: Air NDB (RTT) RATTENBERG STERRE
-303500,USB,Wiki: Zeven 3035 kHz
-305000,USB,Image Communication on Short Waves: JMH2 7
-305500,USB,Bandpläne: Data DGPS (DGNSS DGPS 305.5 khz
-307000,USB,Bandpläne: Data DGPS (DGNSS DGPS 307 khz 1
-308000,USB,Bandpläne: Data DGPS (DGNSS DGPS 308 khz 1
-311000,USB,Bandpläne: Data DGPS (DGNSS DGPS 311 khz 2
-312000,USB,Bandpläne: Data DGPS (DGNSS DGPS 312 khz 2
-312500,USB,Software Manuals: 312.5 kHz
-313500,USB,Bandpläne: Data DGPS (DGNSS DGPS 313.5 khz
-314500,USB,Bandpläne: Data DGPS (DGNSS DGPS 314.5 khz
-315000,USB,Bandpläne: Gov Government mobile services 
-316000,USB,Image Communication on Short Waves: JJC 43
-317900,USB,Image Communication on Short Waves: NMG 43
-318000,USB,Bandpläne: Air NDB (AUG) AUGSBURG DEUTSCHL
-336000,USB,Image Communication on Short Waves: RBW41 
-338000,USB,Bandpläne: Air NDB (MNW Mnchen MNW EDDM ) 
-340100,USB,Image Communication on Short Waves: ZKLF 1
-340500,USB,Image Communication on Short Waves: NMF 63
-345000,USB,Bandpläne: Air NDB (IGL) INGOLSTADT DEUTSC
-346000,USB,Image Communication on Short Waves: NMC 43
-356000,USB,Bandpläne: Air NDB (SU) SALZBURG STERREICH
-358000,USB,Bandpläne: Air NDB (MSE EDDM) MNCHEN DEUTS
-366900,USB,Image Communication on Short Waves: BAF8 1
-368000,USB,Bandpläne: Air NDB (RK) KOPENHAGEN DNEMARK
-369000,USB,Bandpläne: Air NDB (MNEEDDM) MNCHEN DEUTSC
-375000,USB,Bandpläne: Air NDB (NDG) MORDLINGEN DEUTSC
-382000,USB,Bandpläne: Air NDB (SBG Flugfunk Navigatio
-393000,USB,Bandpläne: Air NDB (EGG EGGENFELDEN DEUTSC
-393500,USB,Bandpläne: Maritime DGPS Betreiber WSV BAD
-396800,USB,Image Communication on Short Waves: HSW64 
-397200,USB,Bandpläne: SRD Netz Obersterreich (Trgerfr
-400000,USB,Bandpläne: Air NDB (MSW EDDM) MNCHEN DEUTS
-401000,USB,Bandpläne: Air NDB (MEG) MENGEN DEUTSCHLAN
-401500,USB,Bandpläne: Air NDB (BET ETHE) RHEINE-BENTL
-404900,USB,Image Communication on Short Waves: ATP57 
-405000,USB,Bandpläne: Air NDB ICAO non directional Be
-407000,USB,Bandpläne: Air NDB (LUP) LAUPENHEIM DEUTSC
-410000,USB,Bandpläne: Air NDB (SI) SALZBURG KLESSHEIM
-412500,USB,Image Communication on Short Waves: NOJ 12
-413000,USB,Bandpläne: Air NDB (KTI) KUHTAI STERREICH
-415000,USB,Bandpläne: Air NDB ICAO non directional Be
-416000,USB,Image Communication on Short Waves: VCO 44
-416700,USB,Bandpläne: SRD JSATS acoustic telemetry (U
-418000,USB,Bandpläne: Air NDB (ZW) ZELTWEG STERREICH
-420000,USB,Bandpläne: Air NDB (INN) INNSBRUCK STERREI
-425000,USB,Bandpläne: SRD Wireless Power Transfer (42
-426000,USB,Bandpläne: Air NDB (GBG) GLEICHENBERG ST S
-429000,USB,Bandpläne: Air NDB (OBI) OBERPAFFENHOFEN D
-430000,USB,Image Communication on Short Waves: 9VF/25
-432500,USB,Image Communication on Short Waves: narrow
-433400,USB,Image Communication on Short Waves: SSTV (
-433500,USB,Image Communication on Short Waves: HLL3 7
-434000,USB,Notfunk: FM Empfehlung für DACH
-435900,USB,Image Communication on Short Waves: CW/USB
-436000,USB,Image Communication on Short Waves: GYA 14
-436795,USB,Image Communication on Short Waves: AO-27 
-442200,USB,Bandpläne: SRD Personenerkennungs- und Kol
-445500,USB,Image Communication on Short Waves: RBW41 
-448000,USB,Bandpläne: Air NDB (LQ) LANDSBERG am LECH 
-450000,USB,Bandpläne: SRD Personenerkennungs- und Kol
-452000,USB,Bandpläne: Air NDB (ANS ETEB) ANSBACH DEUT
-455000,USB,Bandpläne: SRD Lowrance Scanning Sonar (45
-456000,USB,Bandpläne: E) LOM NT FREQ 456.000 KHZ OUT 
-456900,USB,Bandpläne: SRD Emergency detection of buri
-457000,USB,Bandpläne: SRD Lawinenverschttetensuchgert
-457100,USB,Bandpläne: Frequenzteilbereich(e) 4569 - 4
-457800,USB,Image Communication on Short Waves: VFA 84
-459000,USB,Image Communication on Short Waves: NOJ 84
-461900,USB,Image Communication on Short Waves: 3SD 84
-467500,USB,Image Communication on Short Waves: JJC 84
-469000,USB,Image Communication on Short Waves: VMC 20
-472000,USB,Bandpläne: Amateur Radio 630 Meter Band (4
-473000,USB,Bandpläne: Air NDB (FHA FRIEDRICHSHAFEN DE
-480000,USB,Bandpläne: SRD Wireless Power Transfer (48
-481000,USB,Image Communication on Short Waves: SVJ4 4
-488000,USB,Bandpläne: Air NDB (ILM ILLESHEIM DEUTSCHL
-490000,USB,Bandpläne: Maritime NAVTEX (Deutsch Call L
-491000,USB,Bandpläne: SRD Wireless Power Transfer (49
-495000,USB,Bandpläne: Air NDB ICAO non directional Be
-496000,USB,Bandpläne: Mil NATO Joint Civil-Military F
-496400,USB,Image Communication on Short Waves: CFH 64
-500000,USB,Bandpläne: Maritime NAVDAT Kstenfunkstelle
-503900,USB,Image Communication on Short Waves: NMG 85
-505000,USB,Bandpläne: Air NDB ICAO non directional Be
-506000,USB,Bandpläne: SRD Wireless Power Transfer (50
-508000,USB,Image Communication on Short Waves: ZSJ 75
-510000,USB,Bandpläne: SRD MedFER (MedFER 160 - 190 kh
-512500,USB,Software Manuals: Übertragung beispielswei
-513700,USB,Bandpläne: 514WMNDBY29941413.66UNIDXUUxxCa
-515788,USB,Software Manuals: gut beispielsweise bei 1
-516000,USB,Bandpläne: Railway EUROLOOP Zugsicherungss
-518000,USB,Bandpläne: Maritime NAVTEX (English Call S
-526500,USB,Bandpläne: Frequenzbereich 505 - 5265 kHz
-526900,USB,Image Communication on Short Waves: BAF6 5
-527000,USB,Image Communication on Short Waves: NMC 22
-530000,USB,Bandpläne: BC TIS and HAR Stations (Traffi
-535000,USB,Image Communication on Short Waves: VMW 75
-536000,USB,Image Communication on Short Waves: CFH 10
-538000,USB,Image Communication on Short Waves: ZSJ 13
-542000,USB,Image Communication on Short Waves: JJC 22
-550500,USB,Image Communication on Short Waves: ZKLF 1
-555000,USB,Image Communication on Short Waves: VMW 10
-556820,USB,Wiki: Copy of the weak ALE signal on 55682
-560000,USB,Image Communication on Short Waves: BMF 18
-570000,USB,Image Communication on Short Waves: HLL5 1
-585000,USB,Image Communication on Short Waves: HLL1 3
-597000,USB,Image Communication on Short Waves: JMH4 1
-597400,USB,Image Communication on Short Waves: IMB56 
-600000,USB,Wiki: 145.17500 0.6 MHz FM
-610000,USB,Image Communication on Short Waves: GYA 46
-615000,USB,Image Communication on Short Waves: VMW 15
-616000,USB,Image Communication on Short Waves: BMF 46
-617000,USB,Image Communication on Short Waves: RDD78 
-618500,USB,Image Communication on Short Waves: GYA 26
-620000,USB,Bandpläne: BC Border Crossing (Traffic Inf
-622500,USB,Image Communication on Short Waves: JMH 36
-625000,USB,Zahlensender/Neuer Ordner: Frequenzen 4.62
-628000,USB,Image Communication on Short Waves: VMC 26
-664500,USB,Wiki: frequency namely 12.6645 kHz as show
-665000,USB,Image Communication on Short Waves: PWZ-33
-677000,USB,Image Communication on Short Waves: CBV 86
-682000,USB,Image Communication on Short Waves: NMC 86
-695000,USB,Image Communication on Short Waves: 7695.0
-710000,USB,Image Communication on Short Waves: VFF 77
-745500,USB,Image Communication on Short Waves: JJC 12
-750000,USB,Image Communication on Short Waves: NMF 12
-755000,USB,Image Communication on Short Waves: VMW 57
-777500,USB,Image Communication on Short Waves: IMB51 
-786000,USB,Image Communication on Short Waves: NMC 12
-789900,USB,Image Communication on Short Waves: NMG 12
-800000,USB,Bandpläne: SRD Lowrance Scanning Sonar (80
-801000,USB,Bandpläne: BC Museumsradio WERTINGHEIM DEU
-807000,USB,Image Communication on Short Waves: ZKLF 5
-810000,USB,Bandpläne: BC Welle370 Radio FUNKERBERG 20
-823500,USB,Bandpläne: Railway Induktionschleifen (mit
-830000,USB,Image Communication on Short Waves: 3830.0
-831900,USB,Image Communication on Short Waves: 3SD 12
-834000,USB,Image Communication on Short Waves: GYA 68
-842000,USB,Image Communication on Short Waves: ATP65 
-850000,USB,Bandpläne: Railway Punktfoermige Zugbeeinf
-855000,USB,Image Communication on Short Waves: DDH3 3
-857500,USB,Image Communication on Short Waves: HLL2 5
-875000,USB,Bandpläne: Railway Induktionschleifen mit 
-880000,USB,Image Communication on Short Waves: DDK3 7
-882500,USB,Image Communication on Short Waves: 3855.0
-900000,USB,Bandpläne: BC KEC-701 (Traffic Information
-903900,USB,Image Communication on Short Waves: 3SD 16
-908800,USB,Image Communication on Short Waves: RBW41 
-915000,USB,Image Communication on Short Waves: VCO 69
-920000,USB,Image Communication on Short Waves: VMC 13
-936000,USB,Bandpläne: BC IRL BC (inductive loops) Gre
-940000,USB,Image Communication on Short Waves: BDG 18
-945000,USB,Bandpläne: BC ILR BC (ILR-2 inductive loop
-954000,USB,Bandpläne: BC IRL BC (inductive loops) Gre
-963000,USB,Bandpläne: BC ILR BC (ILR-2 inductive loop
-965985,USB,Wiki: von 5 kw-Stationen auf Frequenzen wi
-971000,USB,Image Communication on Short Waves: JJC 16
-978000,USB,Image Communication on Short Waves: PWZ-33
-980000,USB,Image Communication on Short Waves: RCC76 
-982500,USB,Image Communication on Short Waves: KVM70 
-984000,USB,Bandpläne: Railway EUROBALISE Zugsicherung
-987000,USB,Image Communication on Short Waves: 6987.0
-996000,USB,Image Communication on Short Waves: 9996.0
-999000,USB,Bandpläne: BC ILR BC (inductive loops) Uni
-1000000,USB,Bandpläne: SRD Gymmna Medizinische Ultrasc
-1134000,USB,Bandpläne: BC BFBS Gurkha Bramcote Catteri
-1200000,USB,Radargrundlagen: VIPIR (every 2 minutes) s
-1250000,USB,Software Manuals: 1.25 MHz
-1251000,USB,Bandpläne: BC BFBS Gurkha York
-1258500,USB,Wiki: WLO Mobile Radio AL/USA on 12585 kHz
-1287000,USB,Bandpläne: BC BFBS Gurkha Aldershot Blandf
-1333200,USB,Bandpläne: Meteosat-4 EUMETSAT 1989-03-06 
+144500,LSB,Image Communication on Short Waves: calling 
+145500,LSB,Notfunk: FM Anruffrequenz im 2m-Band
+145700,LSB,Bandpläne: SRD Markierungskugel Blau (mit Tr
+145850,LSB,Image Communication on Short Waves: AO-27 wi
+145900,LSB,Image Communication on Short Waves: link is 
+145936,CW,Image Communication on Short Waves: VUSat OS
+146400,LSB,Image Communication on Short Waves: CBV 1714
+146600,LSB,Image Communication on Short Waves: IMB55 81
+147000,LSB,Bandpläne: Data DDH-47 Deutscher Wetterdiens
+147300,USB,Wiki: 19-01-2018 1358 UTC Baudot 50Bd/82Hz. 
+148000,LSB,Image Communication on Short Waves: 90 576
+148500,LSB,Bandpläne: Frequenzteilbereich(e) 130 - 1485
+150000,LSB,Bandpläne: SRD LandisGyr G3 PLC SmartMeter (
+151200,LSB,Image Communication on Short Waves: NMC 1715
+155000,LSB,Bandpläne: SRD SKODA Mobiltelefon drahtlos l
+155890,LSB,Notfunk: Kanal 3
+155910,LSB,Notfunk: Kanal 1
+155930,LSB,Notfunk: Kanal 2
+156250,LSB,Software Manuals: 312.5 kHz 625 kHz
+159200,LSB,DARC Inn-Salzach (C15): B 1592 kHz
+160000,LSB,Bandpläne: SRD LowFER (LowFER 160 - 190 khz 
+161252,LSB,Bandpläne: Funksignal Datenbank Unidentified
+163000,LSB,Software Manuals: 27120 kHz  163.0 kHz 61.25
+165000,LSB,Image Communication on Short Waves: HLL4 916
+169800,LSB,Bandpläne: SRD Markierungskugel Rot (mit Tra
+174500,LSB,Bandpläne: D110 Die Frequenzen 2 1745 kHz 4 
+175000,LSB,Bandpläne: SRD Medtronic Medical Inplantat (
+177500,LSB,Bandpläne: D110 Die Frequenzen 2 1745 kHz 4 
+180000,LSB,Bandpläne: SRD acoustic fish telemetry (136-
+185000,LSB,Bandpläne: Loc Cave Radiolocation USA
+187500,USB,ALE - Automatic Link Establishment: 2187.5 k
+190000,CW,Bandpläne: Air NDB ICAO non directional Beac
+198400,LSB,Software Manuals: Cmax  198.4 kHz Bsc  363.4
+200000,LSB,Bandpläne: Railway Induktionschleifen mit ma
+207500,USB,ALE - Automatic Link Establishment: 4207.5 k
+209500,LSB,Bandpläne: D131 Die Frequenz 4 2095 kHz wird
+213500,LSB,Bandpläne: D137 Die Frequenzbereiche 6 200  
+228000,LSB,Image Communication on Short Waves: CBV 4228
+235000,LSB,Image Communication on Short Waves: NMF 4235
+236900,LSB,Image Communication on Short Waves: BAF33 18
+238000,LSB,Image Communication on Short Waves: ZSJ 1823
+239720,LSB,Bandpläne: 240NWNDBY13147548.3NDolaZMBafKH47
+241000,LSB,Bandpläne: MIL Telefonfundspruch alt(Mil Ala
+243000,AM,Notfunk: AM militärisch
+247400,LSB,Image Communication on Short Waves: ZKLF 324
+250000,LSB,Bandpläne: Railway Induktionschleifen mit ma
+253000,LSB,Image Communication on Short Waves: VFF 3253
+255000,WFM,Bandpläne: BC Broadcasting Tonrundfunk (0.14
+261000,LSB,Image Communication on Short Waves: GYA 1826
+266000,USB,GMDSS: 4 MHz (42660 kHz) On demand Operation
+271000,LSB,Image Communication on Short Waves: CFH 4271
+276000,AM,Bandpläne: 0.025875 MHz SRD ADSL Annex M (AD
+283500,LSB,Bandpläne: Frequenzteilbereich(e) 255 - 2835
+284000,USB,Bandpläne: Data DGPS (DGNSS DGPS 284 khz 200
+285000,LSB,Bandpläne: Data NDGPS (NDGPS - Nationwide Di
+285700,LSB,Software Manuals: 5.74 Additional allocation
+286000,AM,Bandpläne: Air NDB (HFX ETIH) HOHENFELS DEUT
+287500,LSB,Bandpläne: Data DGPS (DGNSS DGPS 287.5 khz 1
+289500,AM,Bandpläne: Data DGPS HAMMERODDE DANMARK
+290000,LSB,Bandpläne: Data DGPS (DGNSS DGPS 290 khz 200
+291500,LSB,Bandpläne: 300.5TBNDBY60.0IDx4  toneMys Teri
+292500,LSB,Bandpläne: Data DGPS (DGNSS DGPS 292.5 khz 1
+293500,LSB,Bandpläne: Data DGPS (DGNSS DGPS 293.5 khz 1
+295000,LSB,Bandpläne: Data DGPS (DGNSS DGPS 295 khz 100
+296000,AM,Bandpläne: Air NDB (MG Ljubljana NDB MG) LJU
+296500,LSB,Bandpläne: Data DGPS (DGNSS DGPS 296.5 khz 1
+298000,LSB,Image Communication on Short Waves: NOJ 4298
+298500,LSB,Bandpläne: Data DGPS (DGNSS DGPS 298.5 khz 1
+299000,LSB,Bandpläne: Data DGPS (DGNSS DGPS 299 khz 200
+300000,LSB,Bandpläne: Railway Induktionschleifen mit ma
+301500,LSB,Bandpläne: Data DGPS (DGNSS DGPS 301.5 khz 1
+302000,AM,Bandpläne: Data DGPS (DGNSS DGPS 302 khz 100
+302500,LSB,Bandpläne: Data DGPS (DGNSS DGPS 302.5 khz 1
+303000,AM,Bandpläne: Air NDB (RTT) RATTENBERG STERREIC
+303500,LSB,Wiki: this station plus some in its vicinity
+305000,LSB,Image Communication on Short Waves: JMH2 730
+305500,LSB,Bandpläne: Data DGPS (DGNSS DGPS 305.5 khz 2
+307000,LSB,Bandpläne: Data DGPS (DGNSS DGPS 307 khz 100
+308000,LSB,Bandpläne: Data DGPS (DGNSS DGPS 308 khz 100
+311000,LSB,Bandpläne: Data DGPS (DGNSS DGPS 311 khz 200
+312000,LSB,Bandpläne: Data DGPS (DGNSS DGPS 312 khz 200
+312500,LSB,Software Manuals: Modulating subcarrier with
+313500,LSB,Bandpläne: Data DGPS (DGNSS DGPS 313.5 khz 1
+314500,LSB,Bandpläne: Data DGPS (DGNSS DGPS 314.5 khz 1
+315000,LSB,Bandpläne: Gov Government mobile services (4
+316000,LSB,Image Communication on Short Waves: JJC 4316
+317900,LSB,Image Communication on Short Waves: NMG 4317
+318000,AM,Bandpläne: Air NDB (AUG) AUGSBURG DEUTSCHLAN
+336000,LSB,Image Communication on Short Waves: RBW41 53
+338000,AM,Bandpläne: Air NDB (MNW Mnchen MNW EDDM ) MN
+340100,LSB,Image Communication on Short Waves: ZKLF 163
+340500,LSB,Image Communication on Short Waves: NMF 6340
+345000,AM,Bandpläne: Air NDB (IGL) INGOLSTADT DEUTSCHL
+346000,LSB,Image Communication on Short Waves: NMC 4346
+356000,AM,Bandpläne: Air NDB (SU) SALZBURG STERREICH
+358000,AM,Bandpläne: Air NDB (MSE EDDM) MNCHEN DEUTSCH
+366500,AM,Bandpläne: D133B Im Frequenzbereich 5 3515  
+366900,LSB,Image Communication on Short Waves: BAF8 143
+368000,AM,Bandpläne: Air NDB (RK) KOPENHAGEN DNEMARK
+369000,AM,Bandpläne: Air NDB (MNEEDDM) MNCHEN DEUTSCHL
+375000,AM,Bandpläne: Air NDB (NDG) MORDLINGEN DEUTSCHL
+376500,LSB,Bandpläne: D110 Die Frequenzen 2 1745 kHz 4 
+382000,CW,Bandpläne: Air NDB (SBG Flugfunk Navigations
+392500,LSB,Software Manuals: Hier ist ein Beispiel für 
+393000,AM,Bandpläne: Air NDB (EGG EGGENFELDEN DEUTSCHL
+393500,LSB,Bandpläne: Maritime DGPS Betreiber WSV BAD A
+396800,LSB,Image Communication on Short Waves: HSW64 73
+397200,LSB,Bandpläne: SRD Netz Obersterreich (Trgerfreq
+400000,AM,Bandpläne: Air NDB (MSW EDDM) MNCHEN DEUTSCH
+401000,AM,Bandpläne: Air NDB (MEG) MENGEN DEUTSCHLAND
+401500,AM,Bandpläne: Air NDB (BET ETHE) RHEINE-BENTLAG
+404900,LSB,Image Communication on Short Waves: ATP57 74
+405000,CW,Bandpläne: Air NDB ICAO non directional Beac
+407000,AM,Bandpläne: Air NDB (LUP) LAUPENHEIM DEUTSCHL
+410000,AM,Bandpläne: Air NDB (SI) SALZBURG KLESSHEIM S
+412500,LSB,Image Communication on Short Waves: NOJ 1241
+413000,AM,Bandpläne: Air NDB (KTI) KUHTAI STERREICH
+413500,LSB,Software Manuals: harmful interference to ra
+414500,USB,ALE - Automatic Link Establishment: 8414.5 k
+415000,CW,Bandpläne: Air NDB ICAO non directional Beac
+416000,LSB,Image Communication on Short Waves: VCO 4416
+416500,LSB,Bandpläne: D132 Die Frequenzen 4 210 kHz 6 3
+416700,LSB,Bandpläne: SRD JSATS acoustic telemetry (Ult
+418000,AM,Bandpläne: Air NDB (ZW) ZELTWEG STERREICH
+420000,AM,Bandpläne: Air NDB (INN) INNSBRUCK STERREICH
+425000,LSB,Bandpläne: SRD Wireless Power Transfer (425 
+426000,AM,Bandpläne: Air NDB (GBG) GLEICHENBERG ST STE
+429000,AM,Bandpläne: Air NDB (OBI) OBERPAFFENHOFEN DEU
+430000,LSB,Image Communication on Short Waves: 9VF/252 
+432500,LSB,Image Communication on Short Waves: narrowba
+433400,LSB,Image Communication on Short Waves: SSTV (FM
+433500,LSB,Image Communication on Short Waves: HLL3 743
+434000,LSB,Notfunk: FM Empfehlung für DACH
+435900,USB,Image Communication on Short Waves: CW/USB.N
+436000,LSB,Image Communication on Short Waves: GYA 1443
+436795,LSB,Image Communication on Short Waves: AO-27 wi
+442200,LSB,Bandpläne: SRD Personenerkennungs- und Kolli
+445500,LSB,Image Communication on Short Waves: RBW41 64
+448000,AM,Bandpläne: Air NDB (LQ) LANDSBERG am LECH DE
+450000,LSB,Bandpläne: SRD Personenerkennungs- und Kolli
+452000,AM,Bandpläne: Air NDB (ANS ETEB) ANSBACH DEUTSC
+455000,LSB,Bandpläne: SRD Lowrance Scanning Sonar (455 
+456000,LSB,Bandpläne: E) LOM NT FREQ 456.000 KHZ OUT OF
+456900,CW,Bandpläne: SRD Emergency detection of buried
+457000,LSB,Bandpläne: SRD Lawinenverschttetensuchgerte 
+457100,LSB,Bandpläne: Frequenzteilbereich(e) 4569 - 457
+457800,LSB,Image Communication on Short Waves: VFA 8457
+459000,LSB,Image Communication on Short Waves: NOJ 8459
+461900,LSB,Image Communication on Short Waves: 3SD 8461
+467500,LSB,Image Communication on Short Waves: JJC 8467
+469000,LSB,Image Communication on Short Waves: VMC 2046
+472000,AM,Bandpläne: Amateur Radio 630 Meter Band (472
+473000,AM,Bandpläne: Air NDB (FHA FRIEDRICHSHAFEN DEUT
+480000,LSB,Bandpläne: SRD Wireless Power Transfer (480 
+481000,LSB,Image Communication on Short Waves: SVJ4 448
+488000,AM,Bandpläne: Air NDB (ILM ILLESHEIM DEUTSCHLAN
+490000,LSB,Bandpläne: Maritime NAVTEX (Deutsch Call L 5
+491000,LSB,Bandpläne: SRD Wireless Power Transfer (491 
+495000,CW,Bandpläne: Air NDB ICAO non directional Beac
+496000,LSB,Bandpläne: Mil NATO Joint Civil-Military Fre
+496400,LSB,Image Communication on Short Waves: CFH 6496
+500000,AM,Bandpläne: Maritime NAVDAT Kstenfunkstellen 
+503900,LSB,Image Communication on Short Waves: NMG 8503
+505000,CW,Bandpläne: Air NDB ICAO non directional Beac
+506000,LSB,Bandpläne: SRD Wireless Power Transfer (506 
+508000,LSB,Image Communication on Short Waves: ZSJ 7508
+510000,LSB,Bandpläne: SRD MedFER (MedFER 160 - 190 khz 
+512500,LSB,Software Manuals: Übertragung beispielsweise
+513700,LSB,Bandpläne: 514WMNDBY29941413.66UNIDXUUxxCarr
+515788,LSB,Software Manuals: gut beispielsweise bei 160
+516000,LSB,Bandpläne: Railway EUROLOOP Zugsicherungssys
+518000,LSB,Bandpläne: Maritime NAVTEX (English Call S 5
+526500,LSB,Bandpläne: Frequenzteilbereich(e) 505 - 5265
+526900,LSB,Image Communication on Short Waves: BAF6 552
+527000,LSB,Image Communication on Short Waves: NMC 2252
+530000,LSB,Bandpläne: BC TIS and HAR Stations (Traffic 
+535000,LSB,Image Communication on Short Waves: VMW 7535
+536000,LSB,Image Communication on Short Waves: CFH 1053
+538000,LSB,Image Communication on Short Waves: ZSJ 1353
+541667,LSB,Bandpläne: FHSS 16Bit BW 541.667 khz 1mW ERP
+542000,LSB,Image Communication on Short Waves: JJC 2254
+550500,LSB,Image Communication on Short Waves: ZKLF 135
+555000,LSB,Image Communication on Short Waves: VMW 1055
+556820,USB,Wiki: Copy of the weak ALE signal on 556820 
+560000,LSB,Image Communication on Short Waves: BMF 1856
+570000,LSB,Image Communication on Short Waves: HLL5 135
+580000,USB,GMDSS: 8 MHz (8580.0 kHz) 0230  RD (MET) 040
+585000,LSB,Image Communication on Short Waves: HLL1 358
+588000,LSB,Bandpläne: 588.5PBLNDBY3983946.7IDx1Vessel P
+597000,LSB,Image Communication on Short Waves: JMH4 135
+597400,LSB,Image Communication on Short Waves: IMB56 13
+600000,AM,Wiki: 145.62500 -0.6 MHz 173.8/173.8 UZHGORO
+606500,LSB,Bandpläne: Frequenzbereichen 5265  1 6065 kH
+610000,LSB,Image Communication on Short Waves: GYA 4610
+615000,LSB,Image Communication on Short Waves: VMW 1561
+616000,LSB,Image Communication on Short Waves: BMF 4616
+617000,LSB,Image Communication on Short Waves: RDD78 11
+618500,LSB,Image Communication on Short Waves: GYA 2618
+620000,LSB,Bandpläne: BC Border Crossing (Traffic Infor
+622500,LSB,Image Communication on Short Waves: JMH 3622
+625000,LSB,Zahlensender/Neuer Ordner: Frequenzen 4.6250
+628000,LSB,Image Communication on Short Waves: VMC 2628
+664500,AM,Wiki: frequency namely 12.6645 kHz as shown 
+665000,LSB,Image Communication on Short Waves: PWZ-33 1
+677000,LSB,Image Communication on Short Waves: CBV 8677
+680500,USB,Bandpläne: 19 6805 kHz 22 376 kHz und 26 100
+682000,LSB,Image Communication on Short Waves: NMC 8682
+695000,LSB,Image Communication on Short Waves: 7695.0 k
+709900,USB,GMDSS: 12 MHz (12709.9 kHz) 0230  RD (MET) 0
+710000,LSB,Image Communication on Short Waves: VFF 7710
+745500,LSB,Image Communication on Short Waves: JJC 1274
+750000,LSB,Image Communication on Short Waves: NMF 1275
+755000,LSB,Image Communication on Short Waves: VMW 5755
+777500,LSB,Image Communication on Short Waves: IMB51 47
+786000,LSB,Image Communication on Short Waves: NMC 1278
+789900,LSB,Image Communication on Short Waves: NMG 1278
+800000,LSB,Bandpläne: SRD Lowrance Scanning Sonar (800 
+800200,AM,Bandpläne: RADAR CODAR (Coastal Ocean Dynami
+801000,LSB,Bandpläne: BC Museumsradio WERTINGHEIM DEUTS
+804500,USB,ALE - Automatic Link Establishment: 16804.5 
+806500,LSB,Bandpläne: D132 Die Frequenzen 4 210 kHz 6 3
+807000,LSB,Image Communication on Short Waves: ZKLF 580
+810000,LSB,Bandpläne: BC Welle370 Radio FUNKERBERG 20 W
+823500,LSB,Bandpläne: Railway Induktionschleifen (mit m
+830000,LSB,Image Communication on Short Waves: 3830.0 k
+831900,LSB,Image Communication on Short Waves: 3SD 1283
+834000,LSB,Image Communication on Short Waves: GYA 6834
+842000,LSB,Image Communication on Short Waves: ATP65 14
+850000,LSB,Bandpläne: Railway Punktfoermige Zugbeeinflu
+855000,LSB,Image Communication on Short Waves: DDH3 385
+857500,LSB,Image Communication on Short Waves: HLL2 585
+875000,LSB,Bandpläne: Railway Induktionschleifen mit ma
+880000,LSB,Image Communication on Short Waves: DDK3 788
+882500,LSB,Image Communication on Short Waves: DDK6 138
+900000,LSB,Bandpläne: BC KEC-701 (Traffic Informations 
+903900,LSB,Image Communication on Short Waves: 3SD 1690
+908800,LSB,Image Communication on Short Waves: RBW41 79
+915000,LSB,Image Communication on Short Waves: VCO 6915
+920000,LSB,Image Communication on Short Waves: VMC 1392
+936000,LSB,Bandpläne: BC IRL BC (inductive loops) Great
+940000,LSB,Image Communication on Short Waves: BDG 1894
+945000,LSB,Bandpläne: BC ILR BC (ILR-2 inductive loops)
+954000,LSB,Bandpläne: BC IRL BC (inductive loops) Great
+963000,LSB,Bandpläne: BC ILR BC (ILR-2 inductive loops)
+965985,LSB,Wiki: von 5 kw-Stationen auf Frequenzen wie 
+971000,LSB,Image Communication on Short Waves: JJC 1697
+974000,USB,GMDSS: 16 MHz (16974.0 kHz) 0230  RD (MET) 0
+978000,LSB,Image Communication on Short Waves: PWZ-33 1
+980000,LSB,Image Communication on Short Waves: RCC76 10
+982500,LSB,Image Communication on Short Waves: KVM70 99
+984000,LSB,Bandpläne: Railway EUROBALISE Zugsicherungss
+987000,LSB,Image Communication on Short Waves: 6987.0 k
+996000,LSB,Image Communication on Short Waves: 9996.0 1
+999000,LSB,Bandpläne: BC ILR BC (inductive loops) Unive
+999990,LSB,Software Manuals: (b) Necessary bandwidths b
+999999,LSB,Software Manuals: If you dont use rig contro
+1000000,LSB,Bandpläne: SRD Gymmna Medizinische Ultrascha
+1001500,LSB,Software Manuals: auf 10015 kHz
+1077000,LSB,DARC Inn-Salzach (C15): D 1077 MHz
+1090000,USB,Software Manuals: nominalen Frequenz von 109
+1100000,AM,Wiki: spacing (paired with 40.710-40.890 1.1
+1134000,AM,Bandpläne: BC BFBS Gurkha Bramcote Catterick
+1200000,LSB,Bandpläne: Gov DHS Department of Homeland Se
+1210000,LSB,Bandpläne: SAT GOES 16 Satellite (HRIT downl
+1250000,LSB,Bandpläne: Kanalbandbreite  200 kHz / 125 MH
+1251000,LSB,Bandpläne: BC BFBS Gurkha York
+1258500,LSB,Wiki: WLO Mobile Radio AL/USA on 12585 kHz w
+1287000,LSB,Bandpläne: BC BFBS Gurkha Aldershot Blandfor
+1300000,AM,Bandpläne: Air UAT universal access Transcei
+1333200,LSB,Bandpläne: SAT METEOSAT 5 (downlink BW 1.333
 1360000,USB,Bandpläne: 2.1.360 MHz USB Notruf
-1476000,USB,Bandpläne: BC Museumsradio (Pirnis Platten
-1485000,USB,Bandpläne: BC Radio JOE (150W Dauer 600 W 
-1500000,USB,ALE - Automatic Link Establishment: below 
-1600000,USB,Wiki: 434.60000 -1.6 MHz D023 KIEV Solomya
-1606500,USB,Bandpläne: Frequenzbereich 5265 - 16065 kH
-1610000,USB,Bandpläne: BC TIS and HAR Stations (Traffi
-1612000,USB,Bandpläne: Air Aeronautical Non-Directiona
-1620000,USB,Bandpläne: BC Highway advisory Radio JAPAN
-1622200,USB,Bandpläne: Mil German Navy Gluecksburg Ger
-1624500,USB,Bandpläne: Lyngby Radio (working frequency
-1627500,USB,Bandpläne: Gov Kustwacht (USB voice) NIEDE
-1629000,USB,Bandpläne: BC Roadside Radio Stations JAPA
-1630000,USB,Bandpläne: BC TIS and HAR Stations (Traffi
-1640000,USB,Bandpläne: BC TIS and HAR Stations (Traffi
-1642000,USB,Bandpläne: SRD CT-1 (Channel-1 base transm
-1650000,USB,Bandpläne: BC TIS and HAR Stations (Traffi
-1655000,USB,Bandpläne: EMS DGzRS (DGzRS SARCOM Schiff-
-1660000,USB,Bandpläne: BC TIS and HAR Stations (Traffi
-1662000,USB,Bandpläne: SRD CT-1 (Channel-2 base transm
-1662500,USB,Bandpläne: EMS DGzRS (DGzRS SARCOM Schiff-
-1665000,USB,Bandpläne: EMS DGzRS (DGzRS SARCOM Peilfre
-1670000,USB,Bandpläne: BC TIS and HAR Stations (Traffi
-1674000,USB,Bandpläne: Maritime Stockholm Radio (Tings
-1675000,USB,Bandpläne: SRD Cordless Phones (remote Sta
-1682000,USB,Bandpläne: SRD CT-1 (Channel-3 base transm
-1690000,USB,Bandpläne: Air Aeronautical Non-Directiona
-1700000,USB,Bandpläne: BC Audio Broadcasting (Channell
-1702000,USB,Bandpläne: SRD CT-1 (Channel-4 base transm
-1710000,USB,Bandpläne: BC TIS and HAR Stations (Traffi
-1712500,USB,Bandpläne: SRD CT-1 Cordless Phones (1.712
-1715000,USB,Bandpläne: Maritime radio buoys for radiol
-1720000,USB,Bandpläne: SRD Medizinische Sendekapseln (
-1720400,USB,Bandpläne: Maritime Montenegro Radio (Mitt
-1722000,USB,Bandpläne: Gov Public Safety Pool Frequenc
-1730000,USB,Bandpläne: Gov Public Safety Pool Frequenc
-1734000,USB,Bandpläne: Maritime Lyngby Radio (TRX Loca
-1735000,USB,Bandpläne: Maritime radio buoys for radiol
-1742000,USB,Bandpläne: SRD CT-1 (Channel-6 base transm
-1755000,USB,Bandpläne: Maritime radio buoys for radiol
-1758000,USB,Bandpläne: Maritime Lyngby Radio (TRX Loca
-1762000,USB,Bandpläne: MHz CT-1 (paared 47.53125 or 47
-1767000,USB,Bandpläne: Maritime Lyngby Radio (TRX Loca
-1775000,USB,Bandpläne: Maritime radio buoys for radiol
-1782000,USB,Bandpläne: SRD CT-1 (Channel-8 base transm
-1785000,USB,Bandpläne: Maritime Fixed links for Mariti
-1789000,USB,Bandpläne: SRD Cordless Phones (CT-0 1.6/4
-1797000,USB,Bandpläne: Maritime Stockholm Radio (Gislv
-1797500,USB,Bandpläne: SRD CT-1 Cordless Phones (1.712
-1800000,USB,Bandpläne: Air NDB ICAO non directional Be
-1801100,USB,Bandpläne: Loc Radiolocation BRAZIL
-1810000,USB,Bandpläne: Amateur Radio 160 Meter Band (1
-1825000,USB,Bandpläne: Amateur Radio 160 Meter Band (1
-1838000,USB,Bandpläne: 18101838 MHz 200 Hz CW Aktivitä
-1840000,USB,Bandpläne: 18381840 MHz 500 Hz
-1843000,USB,Bandpläne: 18401843 MHz 2700 Hz
-1850000,USB,Bandpläne: 18431850 MHz 750 100 - alle Bet
-1873000,USB,Bandpläne: Amateur Radio (HB9NF Notfunk Zu
-1875000,USB,Bandpläne: Loc LORAN-A Navigationssystem (
-1890000,USB,Bandpläne: 18501890 MHz 75 75 - alle Betri
-1894500,USB,Bandpläne: Mil German Navy (DHO-26 Stanag 
-1900000,USB,Bandpläne: Amateur Radio 160 Meter Band (1
-1905000,USB,Bandpläne: Amateur Radio RAYNET-UK (Emerge
-1915000,USB,Bandpläne: Gov Coast Guard GERMANY KSTENWA
-1925000,USB,Bandpläne: Loc LORAN-A Navigationssystem (
-1940000,USB,Bandpläne: RADAR DAVIS MFSA Radar DAVIS ST
-1950000,USB,Bandpläne: Loc LORAN-A Navigationssystem (
-1975000,USB,Bandpläne: Loc LORAN-A Navigationssystem (
-1980000,USB,Bandpläne: RADAR Andenes MF Radar (50 KW) 
-1981000,USB,Bandpläne: Maritime radio buoys for radiol
-1982000,USB,Bandpläne: Maritime radio buoys for radiol
-1983000,USB,Bandpläne: Maritime radio buoys for radiol
-1984000,USB,Bandpläne: Maritime radio buoys for radiol
-1985000,USB,Bandpläne: Maritime radio buoys for radiol
-1986000,USB,Bandpläne: Maritime radio buoys for radiol
-1987000,USB,Bandpläne: Maritime radio buoys for radiol
-1988000,USB,Bandpläne: Maritime radio buoys for radiol
-1989000,USB,Bandpläne: Maritime radio buoys for radiol
-1995000,USB,Bandpläne: Maritime Lyngby Radio (TRX Loca
-1997000,USB,Bandpläne: Amateur Radio Cave Radio Net (U
-1998000,USB,Bandpläne: Amateur Radio Cave Radio (dedic
-1999000,USB,Bandpläne: Amateur Radio Cave Radio (dedic
-2000000,USB,ALE - Automatic Link Establishment: perfor
-2003000,USB,Bandpläne: Maritime Canadian Inter-Ship Lo
-2009000,USB,Bandpläne: PMR National Demonstration Chan
-2010000,USB,Australian Modernised High Frequency Commu
-2020000,USB,Bandpläne: EMS Royal Flying Doctor Service
-2021000,USB,Bandpläne: Gov NZ Civil Defense HF ZKST Ch
-2024000,USB,Bandpläne: Gov NZ Civil Defense HF ZKST Ch
-2025000,USB,Bandpläne: Met Meteoroglogical Aids (2.025
-2026400,USB,Bandpläne: Gov US States Research Faciliti
-2027000,USB,Bandpläne: NZ Civil Defense HF ZKNT Auckla
-2030000,USB,Bandpläne: NZ Civil Defense HF ZKST Christ
-2045000,USB,Bandpläne: Met Meteoroglogical Aids (2.025
-2046000,USB,Bandpläne: Maritime Ship to Ship communica
-2048000,USB,Bandpläne: Maritime Ship to Ship communica
-2049000,USB,Bandpläne: Maritime Ship to Ship communica
-2053000,USB,Bandpläne: Maritime Ship to Ship communica
-2056000,USB,Bandpläne: Maritime Ship to Ship communica
-2065000,USB,Bandpläne: Maritime (Intership Business) U
-2068000,USB,Bandpläne: Maritime Ship to Ship communica
-2068500,USB,Bandpläne: maritime Maritime mobile and Ma
-2070000,USB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAN
-2075500,USB,Bandpläne: maritime Maritime mobile and Ma
-2078000,USB,Bandpläne: Maritime Lyngby Radio (TRX Loca
-2079000,USB,Bandpläne: Maritime (Intership Business) U
-2080000,USB,Bandpläne: SRD Medizinische Sendekapseln (
-2082000,USB,Bandpläne: maritime Maritime mobile and Ma
-2082500,USB,Bandpläne: Maritime ITU (2 MHz maritime si
-2086000,USB,Bandpläne: Maritime ITU (2 MHz maritime si
-2093000,USB,Bandpläne: Maritime ITU (2 MHz maritime si
-2096000,USB,Bandpläne: maritime Maritime mobile and Ma
-2096500,USB,Bandpläne: Maritime (Intership Business) U
-2100000,USB,Bandpläne: maritime Maritime mobile and Ma
-2102000,USB,Bandpläne: Maritime Lyngby Radio (TRX Loca
-2103000,USB,Bandpläne: maritime Maritime mobile and Ma
-2103500,USB,Bandpläne: Gov US Coast Guard WASHINGTON U
-2111000,USB,Bandpläne: Maritime Lyngby Radio (TRX Loca
-2112000,USB,Bandpläne: Gov Police Marine New South Wal
-2116000,USB,Australian Modernised High Frequency Commu
-2129000,USB,Bandpläne: Maritime Lyngby Radio (TRX Loca
-2130000,USB,Bandpläne: Railway Russian Railways (FM HF
-2142000,USB,Australian Modernised High Frequency Commu
-2142500,USB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAN
-2145000,USB,Australian Modernised High Frequency Commu
-2148000,USB,Bandpläne: Gov Australian Customs Service 
-2149500,USB,Bandpläne: Gov Australian Customs Service 
-2150000,USB,Bandpläne: Railway Russian Railways (FM HF
-2159500,USB,Bandpläne: Lyngby Radio (working frequency
-2167000,USB,Bandpläne: Mil Swiss Airforce SCHWEIZ CH
-2173500,USB,NATO: 2170 kHz - 2173.5 kHz Maritime milit
-2174500,USB,Bandpläne: Maritime GMDSS International Gl
-2177000,USB,Bandpläne: Maritime DCS (DCS simplex Ship 
-2182000,USB,GMDSS Seenot & Anruf
-2187500,USB,Bandpläne: Maritime GMDSS Bremen Rescue Ra
-2189500,USB,Bandpläne: Maritime DCS Lyngby Radio (DCS 
-2190500,USB,NATO: 2194 kHz Maritime military systems
-2203000,USB,Bandpläne: Maritime Gulf of Mexico (inters
-2204000,USB,Bandpläne: Gov Water Police Marine Area Co
-2212000,USB,Bandpläne: Gov Public Safety Pool Frequenc
-2214000,USB,Bandpläne: Maritime ITU (2 MHz maritime si
-2221000,USB,Bandpläne: Gov FRO Frewilliga Radioorganis
-2222400,USB,Bandpläne: Gov FRO Frewilliga Radioorganis
-2224000,USB,Bandpläne: Gov Coast Guard (USB voice) GRE
-2226000,USB,Bandpläne: Gov Public Safety Pool Frequenc
-2236000,USB,Bandpläne: Gov Public Safety Pool Frequenc
-2244000,USB,Bandpläne: Gov Public Safety Pool Frequenc
-2256400,USB,Bandpläne: Gov FRO Frewilliga Radioorganis
-2260000,USB,Bandpläne: EMS Royal Flying Doctor Service
-2261000,USB,Bandpläne: Mil RAF Flight Watch Center Gre
-2264000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
-2266000,USB,Bandpläne: Mil RAF Flight Watch Center Gre
-2274000,USB,Bandpläne: Mil RAF Flight Watch Center Gre
-2280000,USB,Bandpläne: EMS Royal Flying Doctor Service
-2284000,USB,Bandpläne: Gov Australian Police HF Radio 
-2285000,USB,Bandpläne: Gov Water Police Marine Area Co
-2295000,USB,Bandpläne: Maritime Ship to Ship communica
-2296000,USB,Bandpläne: SAR RCC (Rescue Coordination Ce
-2300000,USB,Bandpläne: BC 120 Meters Tropical Broadcas
-2301000,USB,Bandpläne: Gov National Communication Syst
-2309000,USB,Bandpläne: Mil US ARMY National Guard (USB
-2316000,USB,Bandpläne: Gov Australian Police HF Radio 
-2318000,USB,Bandpläne: PMR New Zealand 4WD Radio Netwo
-2320000,USB,Bandpläne: Gov FEMA Region 10 (FNARS) WASH
-2326000,USB,Bandpläne: EMS American Red Cross USA
-2348000,USB,Bandpläne: PMR Mountain Radio Service Club
-2350000,USB,Bandpläne: Mil RAF Flight Watch Center Gre
-2355000,USB,Bandpläne: Gov FRO Frewilliga Radioorganis
-2360000,USB,Bandpläne: Mil US ARMY National Guard (USB
-2366000,USB,Bandpläne: Gov Public Safety Pool Frequenc
-2382000,USB,Bandpläne: Gov Public Safety Pool Frequenc
-2390000,USB,Bandpläne: Gov Public Safety Pool Frequenc
-2396000,USB,Bandpläne: Mil RAF Flight Watch Center Gre
-2400000,USB,Software Manuals: AirSpy Mini 3 MSPS (von 
-2404000,USB,Bandpläne: Mil RAF Flight Watch Center Gre
-2405000,USB,Bandpläne: Mil German Navy (DHO-26 Stanag 
-2406000,USB,Bandpläne: Gov Public Safety Pool Frequenc
-2411000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
-2414000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
-2419000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
-2422000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
-2430000,USB,Bandpläne: Gov Public Safety Pool Frequenc
-2439000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
-2442000,USB,Bandpläne: Gov Public Safety Pool Frequenc
-2444000,USB,Bandpläne: Railway Russian Subway (FM HF v
-2450000,USB,Bandpläne: Gov Public Safety Pool Frequenc
-2458000,USB,Bandpläne: Gov Public Safety Pool Frequenc
-2463000,USB,Bandpläne: EMS American Red Cross USA
-2464000,USB,Bandpläne: Railway Russian Subway (FM HF v
-2466000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
-2471000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
-2474000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
-2482000,USB,Bandpläne: Gov Public Safety Pool Frequenc
-2487000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
-2490000,USB,Bandpläne: Gov Public Safety Pool Frequenc
-2495000,USB,Bandpläne: BC 120 Meters Tropical Broadcas
-2500000,USB,Bandpläne: Gov Time/Frequency Standard Sta
-2505000,USB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAN
-2511000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
-2513000,USB,Bandpläne: Gov McMMurdo Station (HF Freque
-2520000,USB,Bandpläne: Mil US ARMY National Guard (USB
-2524000,USB,Bandpläne: EMS Pleasure boat safety volunt
-2535000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
-2538000,USB,Bandpläne: SAR MRCC Bremen (SARCOM Grenzwe
-2569000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
-2580000,USB,Bandpläne: EMS Red Cross NEW ZEALAND
-2583000,USB,Bandpläne: Maritime Schiffsfunkstellen (Do
-2584000,USB,Bandpläne: Mil Swiss Airforce SCHWEIZ CH
-2586000,USB,Bandpläne: Maritime Lungby Radio (TX Rnne)
-2587000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
-2591000,USB,Bandpläne: Mil RAF Architect Great Britain
-2596000,USB,Bandpläne: EMS Used in the UK for SAR purp
-2606500,USB,Bandpläne: EMS Austrian Red Cross OE
-2618500,USB,Wiki: GYA 2618.5kHz 2200Z-0500Z J3C 10 kw
-2621500,USB,Bandpläne: Gov Australian Police HF Radio 
-2624000,USB,Bandpläne: Maritime Wetterberichte auf Gre
-2627000,USB,Bandpläne: Mil US ARMY National Guard (USB
-2630500,USB,Bandpläne: Gov Australian Police HF Radio 
-2632000,USB,Bandpläne: Gov Australian Police HF Radio 
-2635000,USB,Bandpläne: Maritime (Intership ITU RR 4193
-2638000,USB,Bandpläne: Maritime (Intership) USA
-2640000,USB,Bandpläne: Met St.Peterburg Wx Fax RUS
-2642000,USB,Bandpläne: Gov Romaradio IAR I
-2650000,USB,Bandpläne: Gov US States Research Faciliti
-2651000,USB,Bandpläne: Mil German Navy (DHO-26 Stanag 
-2655000,USB,Bandpläne: Air Astrakhan Aero Serioshka RU
-2656000,USB,Bandpläne: EMS Royal Flying Doctor Service
-2670000,USB,Bandpläne: Gov US Coast Guard (Storm warni
-2673000,USB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAN
-2676000,USB,Bandpläne: EMS Royal Volunteer Coast Patro
-2677000,USB,Bandpläne: Gov Water Police Marine Area Co
-2700000,USB,Satelites Signals: Frequenzbänder untertei
-2709500,USB,Bandpläne: EMS St John Ambulance Service A
-2714000,USB,Bandpläne: Maritime Polish Rescue Radio (O
-2717400,USB,Bandpläne: Gov US States Research Faciliti
-2720000,USB,Bandpläne: Gov Australian Antarctic Divisi
-2722100,USB,Bandpläne: 0133 Punta del Este (CWC-34) 27
-2726000,USB,Bandpläne: EMS American Red Cross USA
-2730000,USB,Bandpläne: Maritime Wetterberichte auf Gre
-2738000,USB,Bandpläne: Maritime (Intership except Grea
-2768500,USB,Bandpläne: 0000 Punta Carretas (CWF) 2768.
-2775000,USB,Bandpläne: Maritime Kiel Radio (Ostsee USB
-2782000,USB,Bandpläne: Maritime ITU (2 MHz maritime si
-2792000,USB,Bandpläne: EMS Royal Flying Doctor Service
-2799000,USB,Bandpläne: Maritime Wetterberichte auf Gre
-2801000,USB,Bandpläne: EMS American Red Cross USA
-2802000,USB,Bandpläne: EMS US Red Cross USA
-2804000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
-2812000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
-2815000,USB,Bandpläne: Mil NATO STANAG 4481 (also know
-2830000,USB,Bandpläne: Maritime (Intership Gulf of Mex
-2839000,USB,Bandpläne: Maritime Seewarndienst Cuxhaven
-2840000,USB,Bandpläne: Gov FSB51 Interpol Paris FRANCE
-2850000,USB,Bandpläne: Air Flugfunk (2.850 - 3.025 MHz
-2851000,USB,Bandpläne: Air Flighttests USA
-2860000,USB,Bandpläne: Air MWARA NAT-I Shanwick IRL
+1400000,USB,Bandpläne: Gov Polizia Stradale (Repeater In
+1434000,LSB,DARC Inn-Salzach (C15): C 1434 MHz
+1476000,LSB,Bandpläne: BC Museumsradio (Pirnis Plattenki
+1485000,LSB,Bandpläne: BC Radio JOE (150W Dauer 600 W PE
+1500000,USB,ALE - Automatic Link Establishment: below 1.
+1523000,LSB,Bandpläne: 914.200 Ch Step 1.6 MHz LR-FHSS B
+1536000,AM,Bandpläne: DAB Kanal 5A Digital Audio Broadc
+1540000,LSB,Bandpläne: Kanalbandbreite 154 MHz
+1575300,LSB,Zahlensender/Books & Documents: (1.5753 MHz)
+1592000,LSB,DARC Inn-Salzach (C15): A 1592 MHz
+1600000,AM,Wiki: 434.60000 -1.6 MHz D023 KIEV Solomyans
+1606500,LSB,Bandpläne: Frequenzteilbereich(e) 5265 - 160
+1610000,LSB,Bandpläne: BC TIS and HAR Stations (Traffic 
+1612000,CW,Bandpläne: Air Aeronautical Non-Directional 
+1620000,LSB,Bandpläne: BC TIS and HAR Stations (Traffic 
+1622200,LSB,Bandpläne: Mil German Navy Gluecksburg Germa
+1624500,LSB,Bandpläne: Lyngby Radio (working frequency r
+1625000,AM,Bandpläne: IR3DV Amateur Radio Repeater (Shi
+1627500,USB,Bandpläne: Gov Kustwacht (USB voice) NIEDERL
+1629000,LSB,Bandpläne: BC Roadside Radio Stations JAPAN
+1630000,LSB,Bandpläne: BC TIS and HAR Stations (Traffic 
+1640000,LSB,Bandpläne: BC TIS and HAR Stations (Traffic 
+1642000,LSB,Bandpläne: SRD CT-1 (Channel-1 base transmit
+1650000,LSB,Bandpläne: BC TIS and HAR Stations (Traffic 
+1655000,LSB,Bandpläne: EMS DGzRS (DGzRS SARCOM Schiff-Sc
+1660000,LSB,Bandpläne: BC TIS and HAR Stations (Traffic 
+1662000,LSB,Bandpläne: SRD CT-1 (Channel-2 base transmit
+1662500,LSB,Bandpläne: EMS DGzRS (DGzRS SARCOM Schiff-Sc
+1665000,LSB,Bandpläne: EMS DGzRS (DGzRS SARCOM Peilfrequ
+1670000,LSB,Bandpläne: BC TIS and HAR Stations (Traffic 
+1674000,USB,Bandpläne: Maritime Stockholm Radio (Tingstd
+1675000,LSB,Bandpläne: SRD Cordless Phones (remote Stati
+1682000,LSB,Bandpläne: SRD CT-1 (Channel-3 base transmit
+1690000,CW,Bandpläne: Air Aeronautical Non-Directional 
+1700000,AM,Bandpläne: BC Audio Broadcasting (Channellin
+1702000,LSB,Bandpläne: SRD CT-1 (Channel-4 base transmit
+1710000,LSB,Bandpläne: BC TIS and HAR Stations (Traffic 
+1712500,LSB,Bandpläne: SRD CT-1 Cordless Phones (1.7125 
+1715000,LSB,Bandpläne: Maritime radio buoys for radioloc
+1720000,LSB,Bandpläne: SRD Medizinische Sendekapseln (1.
+1720400,LSB,Bandpläne: Maritime Montenegro Radio (Mittel
+1722000,LSB,Bandpläne: Gov Public Safety Pool Frequency 
+1728000,LSB,Bandpläne: Kanalbandbreite 1728 MHz
+1730000,LSB,Bandpläne: Gov Public Safety Pool Frequency 
+1734000,LSB,Bandpläne: Maritime Lyngby Radio (TRX Locati
+1735000,LSB,Bandpläne: Maritime radio buoys for radioloc
+1742000,LSB,Bandpläne: SRD CT-1 (Channel-6 base transmit
+1750000,LSB,Bandpläne: 128 Channels BW 1.75 MHz ERC Reco
+1755000,LSB,Bandpläne: Maritime radio buoys for radioloc
+1758000,LSB,Bandpläne: Maritime Lyngby Radio (TRX Locati
+1762000,LSB,Bandpläne: MHz CT-1 (paared 47.53125 or 47.4
+1767000,LSB,Bandpläne: Maritime Lyngby Radio (TRX Locati
+1775000,LSB,Bandpläne: Maritime radio buoys for radioloc
+1782000,LSB,Bandpläne: SRD CT-1 (Channel-8 base transmit
+1785000,LSB,Bandpläne: Maritime Fixed links for Maritime
+1789000,LSB,Bandpläne: SRD Cordless Phones (CT-0 1.6/49 
+1790000,LSB,Software Manuals: high-resolution timebase. 
+1797000,USB,Bandpläne: Maritime Stockholm Radio (Gislvsh
+1797500,LSB,Bandpläne: SRD CT-1 Cordless Phones (1.7125 
+1800000,CW,Bandpläne: Air NDB ICAO non directional Beac
+1801100,LSB,Bandpläne: Loc Radiolocation BRAZIL
+1810000,AM,Bandpläne: Amateur Radio 160 Meter Band (1.8
+1825000,AM,Bandpläne: Amateur Radio 160 Meter Band (1.8
+1838000,CW,Bandpläne: 18101838 MHz 200 Hz CW Aktivitäts
+1840000,LSB,DARC Inn-Salzach (C15): Frequenz 184 MHz im 
+1843000,LSB,Bandpläne: 18401843 MHz 2700 Hz
+1850000,LSB,Bandpläne: 18431850 MHz 750 100 - alle Betri
+1865000,LSB,DARC Inn-Salzach (C15): B 1865 MHz.
+1873000,LSB,Bandpläne: Amateur Radio (HB9NF Notfunk Zuer
+1875000,LSB,Bandpläne: Loc LORAN-A Navigationssystem (ob
+1890000,LSB,Bandpläne: 18501890 MHz 75 75 - alle Betrieb
+1894500,LSB,Bandpläne: Mil German Navy (DHO-26 Stanag 42
+1900000,AM,Bandpläne: Amateur Radio 160 Meter Band (1.8
+1905000,AM,Bandpläne: Amateur Radio RAYNET-UK (Emergenc
+1915000,LSB,Bandpläne: Gov Coast Guard GERMANY KSTENWACH
+1925000,LSB,Bandpläne: Loc LORAN-A Navigationssystem (ob
+1940000,LSB,Bandpläne: RADAR DAVIS MFSA Radar DAVIS STAT
+1950000,LSB,Bandpläne: Loc LORAN-A Navigationssystem (ob
+1975000,LSB,Bandpläne: Loc LORAN-A Navigationssystem (ob
+1980000,LSB,Bandpläne: RADAR Andenes MF Radar (50 KW) 69
+1981000,LSB,Bandpläne: Maritime radio buoys for radioloc
+1982000,LSB,Bandpläne: Maritime radio buoys for radioloc
+1983000,LSB,Bandpläne: Maritime radio buoys for radioloc
+1984000,LSB,Bandpläne: Maritime radio buoys for radioloc
+1985000,LSB,Bandpläne: Maritime radio buoys for radioloc
+1986000,LSB,Bandpläne: Maritime radio buoys for radioloc
+1987000,LSB,Bandpläne: Maritime radio buoys for radioloc
+1988000,LSB,Bandpläne: Maritime radio buoys for radioloc
+1989000,LSB,Bandpläne: Maritime radio buoys for radioloc
+1995000,AM,Bandpläne: Maritime Lyngby Radio (TRX Locati
+1997000,USB,Bandpläne: Amateur Radio Cave Radio Net (USB
+1998000,AM,Bandpläne: Amateur Radio Cave Radio (dedicat
+1999000,AM,Bandpläne: Amateur Radio Cave Radio (dedicat
+2000000,USB,ALE - Automatic Link Establishment: performa
+2003000,LSB,Bandpläne: Maritime Canadian Inter-Ship Lowe
+2009000,LSB,Bandpläne: PMR National Demonstration Channe
+2010000,LSB,Australian Modernised High Frequency Communi
+2020000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+2021000,LSB,Bandpläne: Gov NZ Civil Defense HF ZKST Chri
+2024000,LSB,Bandpläne: Gov NZ Civil Defense HF ZKST Chri
+2025000,LSB,Bandpläne: Met Meteoroglogical Aids (2.025 -
+2026400,LSB,Bandpläne: Gov US States Research Facilities
+2027000,LSB,Bandpläne: NZ Civil Defense HF ZKNT Auckland
+2030000,LSB,Bandpläne: NZ Civil Defense HF ZKST Christch
+2045000,LSB,Bandpläne: Met Meteoroglogical Aids (2.025 -
+2046000,USB,Bandpläne: Maritime Ship to Ship communicati
+2048000,USB,Bandpläne: Maritime Ship to Ship communicati
+2049000,USB,Bandpläne: Maritime Ship to Ship communicati
+2053000,USB,Bandpläne: Maritime Ship to Ship communicati
+2056000,USB,Bandpläne: Maritime Ship to Ship communicati
+2065000,LSB,Bandpläne: Maritime (Intership Business) USA
+2068000,USB,Bandpläne: Maritime Ship to Ship communicati
+2068500,LSB,Bandpläne: maritime Maritime mobile and Mari
+2070000,LSB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAND
+2070500,LSB,Software Manuals: 2072.5 kHz 2074.5 kHz 2076
+2072500,LSB,Software Manuals: 2072.5 kHz 2074.5 kHz 2076
+2074500,LSB,Software Manuals: 2072.5 kHz 2074.5 kHz 2076
+2075500,LSB,Bandpläne: maritime Maritime mobile and Mari
+2076500,LSB,Software Manuals: 2072.5 kHz 2074.5 kHz 2076
+2078000,LSB,Bandpläne: Maritime Lyngby Radio (TRX Locati
+2079000,LSB,Bandpläne: Maritime (Intership Business) USA
+2080000,LSB,Bandpläne: SRD Medizinische Sendekapseln (1.
+2082000,LSB,Bandpläne: maritime Maritime mobile and Mari
+2082500,LSB,Bandpläne: Maritime ITU (2 MHz maritime simp
+2086000,LSB,Bandpläne: Maritime ITU (2 MHz maritime simp
+2093000,LSB,Bandpläne: Maritime ITU (2 MHz maritime simp
+2096000,LSB,Bandpläne: maritime Maritime mobile and Mari
+2096500,LSB,Bandpläne: Maritime (Intership Business) USA
+2100000,LSB,Bandpläne: maritime Maritime mobile and Mari
+2102000,LSB,Bandpläne: Maritime Lyngby Radio (TRX Locati
+2103000,LSB,Bandpläne: maritime Maritime mobile and Mari
+2103500,LSB,Bandpläne: Gov US Coast Guard WASHINGTON USA
+2111000,LSB,Bandpläne: Maritime Lyngby Radio (TRX Locati
+2112000,USB,Bandpläne: Gov Police Marine New South Wales
+2116000,AM,Australian Modernised High Frequency Communi
+2129000,AM,Bandpläne: Maritime Lyngby Radio (TRX Locati
+2130000,LSB,Bandpläne: Railway Russian Railways (FM HF v
+2142000,LSB,Australian Modernised High Frequency Communi
+2142500,LSB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAND
+2145000,LSB,Australian Modernised High Frequency Communi
+2148000,LSB,Bandpläne: Gov Australian Customs Service an
+2149500,LSB,Bandpläne: Gov Australian Customs Service an
+2150000,LSB,Bandpläne: Railway Russian Railways (FM HF v
+2159500,LSB,Bandpläne: Lyngby Radio (working frequency r
+2167000,AM,Bandpläne: Mil Swiss Airforce SCHWEIZ CH
+2173500,LSB,Bandpläne: Frequenzteilbereich(e) 2170 - 217
+2174500,USB,Bandpläne: Maritime GMDSS International Glob
+2177000,LSB,Bandpläne: Maritime DCS (DCS simplex Ship to
+2182000,USB,Bandpläne: Maritime GMDSS Maritime Mobile Se
+2187500,USB,Bandpläne: Maritime GMDSS Bremen Rescue Radi
+2189500,LSB,Bandpläne: Maritime DCS Lyngby Radio (DCS ca
+2190500,LSB,Bandpläne: Frequenzbereich 21735 - 21905 kHz
+2192400,LSB,Software Manuals: (a) The assignable frequen
+2203000,LSB,Bandpläne: Maritime Gulf of Mexico (intershi
+2204000,LSB,Bandpläne: Gov Water Police Marine Area Comm
+2212000,LSB,Bandpläne: Gov Public Safety Pool Frequency 
+2214000,LSB,Bandpläne: Maritime ITU (2 MHz maritime simp
+2221000,USB,Bandpläne: Gov FRO Frewilliga Radioorganisat
+2222400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+2224000,USB,Bandpläne: Gov Coast Guard (USB voice) GREAT
+2226000,LSB,Bandpläne: Gov Public Safety Pool Frequency 
+2236000,LSB,Bandpläne: Gov Public Safety Pool Frequency 
+2244000,LSB,Bandpläne: Gov Public Safety Pool Frequency 
+2256400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+2260000,AM,Bandpläne: EMS Royal Flying Doctor Service (
+2261000,LSB,Bandpläne: Mil RAF Flight Watch Center Great
+2264000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2266000,LSB,Bandpläne: Mil RAF Flight Watch Center Great
+2274000,LSB,Bandpläne: Mil RAF Flight Watch Center Great
+2280000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+2284000,USB,Bandpläne: Gov Australian Police HF Radio Ne
+2285000,LSB,Bandpläne: Gov Water Police Marine Area Comm
+2295000,USB,Bandpläne: Maritime Ship to Ship communicati
+2296000,LSB,Bandpläne: SAR RCC (Rescue Coordination Cent
+2300000,LSB,Bandpläne: BC 120 Meters Tropical Broadcast 
+2301000,LSB,Bandpläne: Gov National Communication System
+2309000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+2316000,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+2318000,LSB,Bandpläne: PMR New Zealand 4WD Radio Network
+2320000,LSB,Bandpläne: Gov FEMA Region 10 (FNARS) WASHIN
+2326000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2348000,USB,Bandpläne: PMR Mountain Radio Service Club A
+2350000,LSB,Bandpläne: Mil RAF Flight Watch Center Great
+2355000,USB,Bandpläne: Gov FRO Frewilliga Radioorganisat
+2360000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+2366000,LSB,Bandpläne: Gov Public Safety Pool Frequency 
+2382000,LSB,Bandpläne: Gov Public Safety Pool Frequency 
+2390000,LSB,Bandpläne: Gov Public Safety Pool Frequency 
+2396000,LSB,Bandpläne: Mil RAF Flight Watch Center Great
+2400000,AM,Software Manuals: AirSpy Mini 3 MSPS (von 37
+2404000,LSB,Bandpläne: Mil RAF Flight Watch Center Great
+2405000,LSB,Bandpläne: Mil German Navy (DHO-26 Stanag 42
+2406000,LSB,Bandpläne: Gov Public Safety Pool Frequency 
+2411000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2414000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2419000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2422000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2430000,LSB,Bandpläne: Gov Public Safety Pool Frequency 
+2439000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2442000,LSB,Bandpläne: Gov Public Safety Pool Frequency 
+2444000,LSB,Bandpläne: Railway Russian Subway (FM HF voi
+2450000,LSB,Bandpläne: Gov Public Safety Pool Frequency 
+2458000,LSB,Bandpläne: Gov Public Safety Pool Frequency 
+2463000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2464000,LSB,Bandpläne: Railway Russian Subway (FM HF voi
+2466000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2471000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2474000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2482000,LSB,Bandpläne: Gov Public Safety Pool Frequency 
+2487000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2490000,LSB,Bandpläne: Gov Public Safety Pool Frequency 
+2495000,LSB,Bandpläne: BC 120 Meters Tropical Broadcast 
+2500000,AM,Bandpläne: Gov Time/Frequency Standard Stati
+2505000,LSB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAND
+2511000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2513000,LSB,Bandpläne: Gov McMMurdo Station (HF Frequenc
+2520000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+2524000,LSB,Bandpläne: EMS Pleasure boat safety voluntee
+2535000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2538000,USB,Bandpläne: SAR MRCC Bremen (SARCOM Grenzwell
+2560000,LSB,Software Manuals: R  2 Mbps Bn  2.56 MHz 2M5
+2569000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2580000,LSB,Bandpläne: EMS Red Cross NEW ZEALAND
+2583000,LSB,Bandpläne: Maritime Schiffsfunkstellen (Dona
+2584000,AM,Bandpläne: Mil Swiss Airforce SCHWEIZ CH
+2586000,LSB,Bandpläne: Maritime Lungby Radio (TX Rnne) L
+2587000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2590000,AM,Bandpläne: Radar Airport Radar (ARSR-4 -2.59
+2591000,LSB,Bandpläne: Mil RAF Architect Great Britain
+2596000,LSB,Bandpläne: EMS Used in the UK for SAR purpos
+2606500,LSB,Bandpläne: EMS Austrian Red Cross OE
+2616600,LSB,Software Manuals: It means that the transcei
+2618500,LSB,Seefunk: GYA 2618.5kHz 2200Z-0500Z J3C 10 kw
+2621500,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+2624000,LSB,Bandpläne: Maritime Wetterberichte auf Grenz
+2627000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+2630500,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+2632000,USB,Bandpläne: Gov Australian Police HF Radio Ne
+2635000,LSB,Bandpläne: Maritime (Intership ITU RR 4193) 
+2638000,LSB,Bandpläne: Maritime ITU (2 MHz maritime simp
+2640000,LSB,Bandpläne: Met St.Peterburg Wx Fax RUS
+2642000,LSB,Bandpläne: Gov Romaradio IAR I
+2650000,LSB,Bandpläne: Gov US States Research Facilities
+2651000,LSB,Bandpläne: Mil German Navy (DHO-26 Stanag 42
+2655000,AM,Bandpläne: Air ROSAVIATSIA Russian Domestic 
+2656000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+2670000,LSB,Bandpläne: Gov US Coast Guard (Storm warning
+2673000,LSB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAND
+2676000,LSB,Bandpläne: EMS Royal Volunteer Coast Patrol 
+2677000,LSB,Bandpläne: Gov Water Police Marine Area Comm
+2700000,AM,Satelites Signals: Frequenzbänder unterteilt
+2709500,AM,Bandpläne: EMS St John Ambulance Service AUS
+2714000,LSB,Bandpläne: Maritime Polish Rescue Radio (Ost
+2717400,LSB,Bandpläne: Gov US States Research Facilities
+2720000,LSB,Bandpläne: Gov Australian Antarctic Division
+2722100,CW,Bandpläne: 0133 Punta del Este (CWC-34) 2722
+2726000,LSB,Bandpläne: EMS Mennonit Disaster Service USA
+2730000,LSB,Bandpläne: Maritime Wetterberichte auf Grenz
+2738000,AM,Bandpläne: Maritime (Intership except Great 
+2768500,CW,Bandpläne: 0000 Punta Carretas (CWF) 2768.5 
+2775000,USB,Bandpläne: Maritime Kiel Radio (Ostsee USB v
+2782000,LSB,Bandpläne: Maritime ITU (2 MHz maritime simp
+2792000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+2799000,LSB,Bandpläne: Maritime Wetterberichte auf Grenz
+2800000,LSB,Software Manuals: Bn  2.8 MHz
+2801000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2802000,LSB,Bandpläne: EMS US Red Cross USA
+2804000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2812000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+2815000,LSB,Bandpläne: Mil NATO STANAG 4481 (also known 
+2830000,AM,Bandpläne: Maritime (Intership Gulf of Mexic
+2839000,USB,Bandpläne: Maritime Seewarndienst Cuxhaven (
+2840000,LSB,Bandpläne: Gov FSB51 Interpol Paris FRANCE
+2850000,AM,Bandpläne: Air Flugfunk (2.850 - 3.025 MHz R
+2851000,AM,Bandpläne: Air Flighttests USA
+2860000,AM,Bandpläne: Air MWARA NAT-I Shanwick IRL
 2863000,USB,Bandpläne: Air Hongkong Volmet x15x45 HKG
-2869000,USB,Bandpläne: Air MWARA CEP-2 San Francisco C
-2872000,USB,Bandpläne: Air Gander Radio C CAN
-2881000,USB,Bandpläne: Air Ezeiza Volmet x01 ARG
-2887000,USB,Bandpläne: Air MWARA CAR-A New York NY
-2890000,USB,Bandpläne: Air MWARA NAT-I Shanwick IRL
-2899000,USB,Bandpläne: Air Com.Rivadavia Volmet x30 AR
-2941000,USB,Bandpläne: Air Rostov Volmet x2555 RUS
-2944000,USB,Bandpläne: Air Barrow HFDL (ID9) ALS
-2950000,USB,Bandpläne: Air Kangerlussuaq Airport GREEN
-2962000,USB,Bandpläne: Air MWARA NAT-E Canaries (AFI s
-2965000,USB,Bandpläne: Air Bangkok Volmet x10x40 THA
-2971000,USB,Bandpläne: Air MWARA NAT-D Bod NOR Gander 
-2980000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
-2983000,USB,Bandpläne: Air RDARA 1C Bod NOR
-2989000,USB,Bandpläne: Air RDARA 1D Greek Aero Net (17
-2992000,USB,Bandpläne: Air Barrow HFDL (ID9) ALS
-2998000,USB,Bandpläne: Air HFDL Shannon IRL
-3000000,USB,Bandpläne: SRD Ultraschall Untersuchung am
-3004000,USB,Bandpläne: Air RDARA 11B US Flight Test
-3005000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
-3007000,USB,Bandpläne: Air Barrow HFDL (ID9) ALS
-3010000,USB,Bandpläne: Data Automatic DTS-Mail and Voi
-3016000,USB,Bandpläne: Air Gander Radio A CAN
-3017000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
-3023000,USB,Bandpläne: Air SAR Search and Rescue (Aero
-3025000,USB,Bandpläne: Air Flugfunk (2.850 - 3.025 MHz
-3026000,USB,Bandpläne: Air Flugfunk (3.026 - 3.155 MHz
-3028000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
-3032000,USB,Bandpläne: Mil NZ NAVY NEW ZEALAND
-3035000,USB,Bandpläne: Mil Norway Navy LBJ Harstad NOR
-3038000,USB,Bandpläne: Mil US Navy HF CWC Net ANDVT/US
+2869000,AM,Bandpläne: Air MWARA CEP-2 San Francisco CA 
+2872000,AM,Bandpläne: Air MWARA NAT-C Gander NF Reykjav
+2881000,AM,Bandpläne: Air MWARA NAT-I Shanwick IRL
+2887000,AM,Bandpläne: Air New York Radio CAR-A USA
+2890000,AM,Bandpläne: Air MWARA NAT-I Shanwick IRL
+2899000,AM,Bandpläne: Air MWARA NAT-B Gander NF Reykjav
+2941000,USB,Bandpläne: Air VOLMET VRUS Rostov-na-Donu RU
+2944000,AM,Bandpläne: Air HFDL Utqiagvik AK (ex-Barrow)
+2950000,AM,Bandpläne: Air Kangerlussuaq Airport GREENLA
+2962000,AM,Bandpläne: Air MWARA NAT-E Canaries (AFI sta
+2965000,USB,Bandpläne: Air VOLMET VSEA Bangkok THA Kolka
+2971000,AM,Bandpläne: Air MWARA NAT-D Bod NOR Gander NF
+2980000,LSB,Bandpläne: PMR Russia Arctic Thundra People 
+2983000,AM,Bandpläne: Air RDARA 1C Bod NOR
+2989000,AM,Bandpläne: Air RDARA 1D Greek Aero Net (1700
+2992000,AM,Bandpläne: Air HFDL Utqiagvik AK (ex-Barrow)
+2998000,CW,Bandpläne: Air MWARA CWP-1/2 San Francisco (
+3000000,AM,Bandpläne: SRD Ultraschall Untersuchung am K
+3004000,AM,Bandpläne: Air RDARA 11B US Flight Test
+3005000,LSB,Bandpläne: PMR Russia Arctic Thundra People 
+3007000,AM,Bandpläne: Air HFDL Utqiagvik AK (ex-Barrow)
+3010000,LSB,Bandpläne: Data Automatic DTS-Mail and Voice
+3016000,AM,Bandpläne: Air MWARA NAT-A Gander NF New Yor
+3017000,LSB,Bandpläne: PMR Russia Arctic Thundra People 
+3023000,AM,Bandpläne: Air SAR Search and Rescue (Aerona
+3025000,AM,Bandpläne: Air Flugfunk (2.850 - 3.025 MHz R
+3026000,AM,Bandpläne: Air Flugfunk (3.026 - 3.155 MHz O
+3028000,LSB,Bandpläne: PMR Russia Arctic Thundra People 
+3032000,LSB,Bandpläne: Mil US DoD Link-11 (TADIL-A/Mil-S
+3035000,LSB,Bandpläne: Mil Norway Navy LBJ Harstad NOR
+3038000,USB,Bandpläne: Mil US Navy HF CWC Net ANDVT/USB
 3044000,USB,Bandpläne: Mil FUE French Navy USB/FSK F
-3046000,USB,Bandpläne: Mil NATO STANAG 4481 (also know
-3047000,USB,Bandpläne: Mil CanForce MACS Trenton ON/Ed
-3050000,USB,Bandpläne: Mil US Navy HF CWC Net USA
-3053000,USB,Bandpläne: SAR RCC (Rescue Coordination Ce
-3059000,USB,Bandpläne: Mil US Airforce USA
-3062000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
-3068000,USB,Bandpläne: Mil USAF HFGCS NIPRNet Network 
-3069000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
-3074000,USB,Bandpläne: Gov by SINGAPORE is subject to 
-3079000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
-3080000,USB,Bandpläne: Gov by MALAYSIA is subject to c
-3081000,USB,Bandpläne: Mil NATO E-3 AWACS frequency ca
-3086000,USB,Bandpläne: Mil UK DHFCS TASCOMM ALE Networ
-3089000,USB,Bandpläne: Mil US DoD Link-11 (TADIL-A/Mil
-3089500,USB,High Frequency Global Communication System
-3092000,USB,Bandpläne: Mil CanForce MACS Trenton ON/Ed
-3093000,USB,Bandpläne: Mil ROYAL NAVY Rescue Ops Cente
-3095000,USB,Bandpläne: Gov by SINGAPORE is subject to 
-3098000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
-3100000,AM,German Airforce: 5-W.S. 09 - 31 MHz 5 Watt
-3101000,USB,Bandpläne: Gov by SINGAPORE is subject to 
-3103000,USB,Bandpläne: Gov US States Research Faciliti
+3046000,LSB,Bandpläne: Mil NATO STANAG 4481 (also known 
+3047000,USB,Bandpläne: Mil CanForce MACS Trenton ON/Edmo
+3050000,CW,Bandpläne: Mil US Navy HF CWC Net USA
+3053000,LSB,Bandpläne: SAR RCC (Rescue Coordination Cent
+3059000,AM,Bandpläne: Mil US Airforce USA
+3062000,LSB,Bandpläne: PMR Russia Arctic Thundra People 
+3068000,USB,Bandpläne: Mil USAF HFGCS NIPRNet Network (A
+3069000,LSB,Bandpläne: PMR Russia Arctic Thundra People 
+3074000,LSB,Bandpläne: Gov by SINGAPORE is subject to co
+3079000,LSB,Bandpläne: PMR Russia Arctic Thundra People 
+3080000,LSB,Bandpläne: Gov by MALAYSIA is subject to coo
+3081000,LSB,Bandpläne: Mil NATO E-3 AWACS frequency call
+3086000,USB,Bandpläne: Mil UK DHFCS TASCOMM ALE Network 
+3089000,LSB,Bandpläne: Mil US DoD Link-11 (TADIL-A/Mil-S
+3089500,USB,High Frequency Global Communication System (
+3092000,USB,Bandpläne: Mil CanForce MACS Trenton ON/Edmo
+3093000,LSB,Bandpläne: Mil ROYAL NAVY Rescue Ops Center 
+3095000,LSB,Bandpläne: Gov by SINGAPORE is subject to co
+3098000,LSB,Bandpläne: PMR Russia Arctic Thundra People 
+3100000,AM,German Airforce: 5-W.S. 09 - 31 MHz 5 Watt 1
+3101000,LSB,Bandpläne: Gov by SINGAPORE is subject to co
+3103000,AM,Bandpläne: Gov US States Research Facilities
 3107000,USB,Bandpläne: Mil Armor French Ny USB/FSK F
-3109000,USB,Bandpläne: Mil ITA AF 46th Aerial Brigade 
-3110000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
-3113000,USB,Bandpläne: USAF HFGCS SIPRNet Network Stat
-3116000,USB,Bandpläne: Air Irkutsk Volmet x25x55 RUS
-3121000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
-3122000,USB,Bandpläne: Gov Public Protection and Disas
-3125000,USB,Bandpläne: Maritime Maritim Broadcast (OYS
-3131000,USB,Bandpläne: Mil US Navy HF CWC Net Air Warf
-3133000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
-3137000,USB,Bandpläne: Mil USAF HFGCS Scope Command AL
-3143000,USB,Bandpläne: Mil German Air Force Air Transp
-3146000,USB,Bandpläne: Mil Defence High Frequency Comm
-3155000,USB,Bandpläne: Air Flugfunk (3.026 - 3.155 MHz
-3160000,USB,Bandpläne: Mil USAF 352 SO Bosnia
-3170000,USB,Bandpläne: EMS American Red Cross USA
-3171000,USB,Bandpläne: EMS US Red Cross USA
-3173000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
+3109000,USB,Bandpläne: Mil ITA AF 46th Aerial Brigade Pi
+3110000,LSB,Bandpläne: PMR Russia Arctic Thundra People 
+3113000,USB,Bandpläne: USAF HFGCS SIPRNet Network Statio
+3116000,USB,Bandpläne: Air VOLMET VRUS RR Irkutsk Khabar
+3121000,LSB,Bandpläne: PMR Russia Arctic Thundra People 
+3122000,AM,Bandpläne: Gov Public Protection and Disaste
+3125000,LSB,Bandpläne: Maritime Maritim Broadcast (OYS A
+3131000,CW,Bandpläne: Mil US Navy HF CWC Net Air Warfar
+3133000,LSB,Bandpläne: PMR Russia Arctic Thundra People 
+3137000,USB,Bandpläne: Mil USAF HFGCS Scope Command ALE 
+3143000,AM,Bandpläne: Mil German Air Force Air Transpor
+3146000,LSB,Bandpläne: Mil Defence High Frequency Commun
+3155000,AM,Bandpläne: Air Flugfunk (3.026 - 3.155 MHz O
+3160000,LSB,Bandpläne: Mil USAF 352 SOG callsigns BLACK 
+3170000,LSB,Bandpläne: RADAR Saura-MF-Radar (116 KW) 69.
+3171000,LSB,Bandpläne: EMS US Red Cross USA
+3173000,LSB,Bandpläne: PMR Russia Arctic Thundra People 
+3175000,LSB,Bandpläne: Gov Australian Antarctic Division
+3178000,AM,Bandpläne: Mil Airforce ISRAEL 3823 3824 386
+3180000,LSB,Bandpläne: RADAR Juliusruh-MF-Radar (64 KW 2
+3192000,LSB,Bandpläne: Mil Navy RUSSIA
+3200000,USB,ALE - Automatic Link Establishment: This ant
+3201000,LSB,Bandpläne: EMS Mennonit Disaster Service USA
+3208000,LSB,Bandpläne: Gov McMMurdo Station (HF Frequenc
+3213000,LSB,Bandpläne: PMR Russia Arctic Thundra People 
+3216000,LSB,Zahlensender/Neuer Ordner: Frequenz 321600 k
+3218500,LSB,Bandpläne: Mil Russian Forces RUS
+3225000,LSB,Bandpläne: Mil NATO E-3 AWACS frequency call
+3230000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+3240000,LSB,Bandpläne: Mil IFOR NATO
+3243000,LSB,Bandpläne: Mil Russian Forces RUS
+3248400,LSB,Bandpläne: Gov US States Research Facilities
+3252000,USB,Bandpläne: Gov Australian Police HF Radio Ne
+3253000,LSB,Bandpläne: Gov Water Police Marine Area Comm
+3253500,USB,Bandpläne: Gov VKG Police Airwing (USB) Tx B
+3261000,USB,Bandpläne: PMR Mountain Radio Service Club N
+3276000,LSB,Bandpläne: Maritime Maritim Broadcast (OYN A
+3280000,LSB,Bandpläne: Maritime Maritim Broadcast (OYJ A
+3295000,USB,Bandpläne: Gov FRO Frewilliga Radioorganisat
+3296400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+3299000,AM,Bandpläne: Mil US Airforce MARS USA
+3310000,LSB,Bandpläne: Maritime Maritim Broadcast (ESA) 
+3310400,LSB,Software Manuals: 1650.0-1655.0 kHz 3300.4-3
+3311000,LSB,Bandpläne: Mil MARS USA
+3315000,LSB,Bandpläne: Mil MARS USA
+3330000,LSB,Bandpläne: Gov CHU Time Signal (Call CHU Mod
+3331000,USB,Bandpläne: Gov Federal Aviation Administrati
+3335000,LSB,Bandpläne: Gov DOE SECOM Transportation Secu
+3336000,USB,Bandpläne: PMR Mountain Radio Service Club A
+3336400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+3341000,AM,Bandpläne: Gov Public Protection and Disaste
+3345000,USB,Bandpläne: PMR Mountain Radio Service Club S
+3354000,LSB,Bandpläne: Gov NZ Civil Defense HF ZKNT Auck
+3357000,LSB,Bandpläne: Gov NZ Civil Defense HF ZKNT Auck
+3360000,LSB,Bandpläne: Gov NZ Civil Defense HF ZKST Chri
+3364000,LSB,Bandpläne: Mil The Squeaky Wheel RUS
+3372000,USB,Bandpläne: PMR Hawks Bay Mountain Radio Serv
+3378000,LSB,Bandpläne: PMR New Zealand 4WD Radio Network
+3379000,USB,High Frequency Global Communication System (
+3385000,USB,High Frequency Global Communication System (
+3388000,USB,High Frequency Global Communication System (
+3390000,LSB,Bandpläne: Mil MARS USA
+3395000,USB,High Frequency Global Communication System (
+3400000,LSB,Bandpläne: SRD hearing aid devices (3.155 - 
+3407000,USB,Bandpläne: Air VOLMET VRUS RR Alma-Alta KAZ 
+3413000,AM,Bandpläne: Air MWARA CEP-1 San Francisco CA 
+3418000,LSB,Bandpläne: Gov Australian Antarctic Division
+3422000,AM,Bandpläne: Air Arkhangelsk Aero RUS
+3425000,AM,Bandpläne: Air New Zealand FIR) Nadi FJI (Na
+3432000,AM,Bandpläne: Air Nizhnevartovsk Aero RUS
+3434000,USB,Bandpläne: Air Crdoba Volmet x25 x45 ARG
+3446000,AM,Bandpläne: Air MWARA NAT-J Shanwick IRL
+3450000,USB,Bandpläne: Air Khanty-Mansiysk Volmet RUS
+3452000,AM,Bandpläne: Air MWARA CEP-3 San Francisco CA 
+3455000,CW,Bandpläne: Air MWARA CWP-1 San Francisco (Mo
+3458000,USB,Bandpläne: Air Guangzhou Volmet x0030 CHN
+3460000,USB,ALE - Automatic Link Establishment: a lowest
+3461000,AM,Bandpläne: Air RDARA 14A Australia Southern
+3467000,AM,Bandpläne: Air MWARA SP-6 Auckland NZL Brisb
+3470000,AM,Bandpläne: Air MWARA SEA-3 Brisbane AUS
+3473000,AM,Bandpläne: Air MWARA NAT-I and J Shanwick IR
+3476000,AM,Bandpläne: Air MWARA NAT-F Gander NF Shanwic
+3485000,USB,Bandpläne: Air VOLMET VNAT Gander NF (Note N
+3488000,AM,Bandpläne: Air MWARA NAT-I Shanwick IRL
+3491000,AM,Bandpläne: Air MWARA NAT-H Shanwick IRL
+3494000,AM,Bandpläne: Air LDOC New York NY San Francisc
+3497000,AM,Bandpläne: Air HFDL Utqiagvik AK (ex-Barrow)
+3500000,USB,ALE - Automatic Link Establishment: rated fo
+3510000,LSB,DARC Inn-Salzach (C15): VFO auf 351 MHz eing
+3512000,AM,Bandpläne: Amateur Radio (80 Meter 3.500 - 3
+3523000,LSB,Bandpläne: Mil Channel Marker V UZB
+3525000,AM,Bandpläne: Amateur Radio (Emergency Frequenc
+3533000,CW,CW: K3TF und KB9XE. Wir unterhalten uns meis
+3535000,AM,Bandpläne: Amateur Radio (Emergency communic
+3536005,LSB,Zahlensender/Neuer Ordner: YL OM ET SWL. LOP
+3540000,LSB,DARC Inn-Salzach (C15): C 354 MHz
+3550000,AM,Bandpläne: Amateur Radio (80 Meter 3.500 - 3
+3553800,LSB,Bandpläne: MIL Stanag4285 ANKARA TURKEY
+3555000,AM,Bandpläne: Air MinVody Aero Shpora RUS
+3560000,CW,Bandpläne: 35103560 MHz 200 Hz CW bevorzugte
+3562500,AM,Bandpläne: Amateur Radio (80 Meter 3.550 - 3
+3570000,LSB,DARC Inn-Salzach (C15): D 357 MHz
+3573000,AM,Bandpläne: Amateur Radio (FT-8) EUROPA
+3580000,CW,Bandpläne: 35603580 MHz 200 Hz CW niedrige S
+3583000,LSB,Software Manuals: Send frequency change comm
+3585000,LSB,Bandpläne: Met HLL Seoul Meteo Fax KOR
+3587000,USB,Bandpläne: Gov Guarda Civil (ALE TVV TXX) SP
+3590000,LSB,Bandpläne: 35803590 MHz 500 Hz
+3593700,CW,Bandpläne: Mil Russia Navy (Morse RCV Cluste
+3593800,CW,Bandpläne: Mil Russia Navy (Morse RMP Cluste
+3593900,CW,Bandpläne: Mil Russia Navy (Morse RIT Cluste
+3594000,CW,Bandpläne: Mil Russia Navy (Morse RIW Cluste
+3594200,CW,Bandpläne: Mil Russia Navy (Morse RJS Cluste
+3594500,CW,Bandpläne: Mil Russia Navy (Morse RCC Cluste
+3595000,LSB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAND
+3596000,LSB,Bandpläne: EMS International Committee Red C
+3598500,AM,Bandpläne: OE6XPD Winlink Amateur Radio DOBL
+3600000,LSB,Wiki: Holland V.E.R.ON. - Afukarte IRC 36 mh
+3605500,AM,Bandpläne: OE5XIR Winlink Amateur Radio HESS
+3607000,AM,Bandpläne: OE3XEC Winlink Amateur Radio OSTA
+3610000,AM,Bandpläne: Amateur Radio (APRS 300 Bd 1600 H
+3613500,LSB,Bandpläne: OE9XRK WinLink (Pactor 1 2 3 4 FS
+3616000,AM,Bandpläne: OE3XEC Winlink Amateur Radio OSTA
+3620000,LSB,Bandpläne: 36003620 MHz 2700 Hz
+3622500,LSB,Wiki: JMH 3622.5 kHz ALL BROADCAST TIMES J3C
+3624000,AM,Bandpläne: Amateur Radio (Civile Emergency S
+3640000,LSB,Bandpläne: SRD Short Range Devices (limited 
+3643000,LSB,Bandpläne: Amateur Radio (HB9NF Notfunk Zuer
+3648000,LSB,DARC Inn-Salzach (C15): B 3648 MHz und 3650 
+3650000,LSB,Antennenbau: Beispiel 365 MHz x 2  73 MHz x 
+3652000,LSB,DARC Inn-Salzach (C15): D 3648 MHz und 3652 
+3655000,LSB,Bandpläne: Gov VC01 Number Station CHINA
+3663000,AM,Bandpläne: Amateur Radio (RAYNET-UK Amateur 
+3673000,LSB,Bandpläne: Gov Coast Guard (Den Helder Coast
+3677000,LSB,Bandpläne: Gov Gendarmerie FRANCE
+3700000,LSB,Antennenbau: Einsatzfrequenz  hier z.B. 37 M
+3701500,USB,Australian Modernised High Frequency Communi
+3705000,LSB,Bandpläne: EMS OEH Austrian Red Cross STERRE
+3714000,LSB,Bandpläne: EMS OEH Austrian Red Cross STERRE
+3717500,AM,Bandpläne: EMS St John Ambulance Service AUS
+3724000,LSB,Bandpläne: Gov Gendarmerie FRANCE
+3730000,LSB,DARC Inn-Salzach (C15): befindet sich auf ..
+3734000,LSB,Bandpläne: Gov OEH Austrian Red Cross OE
+3740000,LSB,Bandpläne: Maritime Maritim Broadcast (LZW) 
+3746000,AM,Australian Modernised High Frequency Communi
+3747000,LSB,Bandpläne: Mil Navy RUSSIA
+3750000,AM,Bandpläne: SRD VDSL (VDSL downstream 1 138 k
+3752000,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+3756000,LSB,Bandpläne: Mil Russian Forces RUS
+3760000,AM,Bandpläne: Amateur Radio (Emergency Centre o
+3773000,LSB,Bandpläne: PMR VMS-469 Reids Radio Data - Bu
+3775000,LSB,Bandpläne: 37003775 MHz 2700 Hz
+3780000,LSB,Bandpläne: Gov Gendarmerie FRANCE
+3790000,AM,Bandpläne: Amateur Radio (79 Meter 3.790 - 3
+3791000,USB,Bandpläne: Amateur Radio (System ALE Emergen
+3795000,AM,Bandpläne: Amateur Radio (DX Window) SOUTH K
+3800000,AM,Bandpläne: Amateur Radio (80 Meter 3.500 - 3
+3801500,LSB,Bandpläne: EMS DEK23 Deutsches Rotes Kreuz B
+3801600,LSB,Bandpläne: EMS International Committee Red C
+3802500,LSB,Bandpläne: Gov REMER Proteccion Civil (CH 1H
+3803600,LSB,Bandpläne: EMS International Committee Red C
+3803700,LSB,Bandpläne: EMS DRK Deutsches Rotes Kreuz
+3805000,LSB,Bandpläne: EMS Rotes Kreuz sterreich
+3810000,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+3815000,LSB,Bandpläne: Gov National Hurican Center (Cari
+3819500,LSB,Wiki: calling outposts DEK38 and DEK39.
+3819700,LSB,Bandpläne: EMS DRK Deutsches Rotes Kreuz
+3820000,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+3823000,AM,Bandpläne: Mil Airforce ISRAEL
+3824000,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+3828000,LSB,Bandpläne: Mil Russian Forces RUS
+3830000,USB,Bandpläne: ORG UNHCR (USB voice) BOSNIEN
+3831000,LSB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAND
+3840000,LSB,Bandpläne: SRD Bernafon Hrgerte induktive be
+3850000,LSB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAND
+3851000,LSB,Bandpläne: Gov Gendarmerie FRANCE
+3853100,USB,Image Communication on Short Waves: you must
+3855000,LSB,Bandpläne: Met Deutscher Wetterdienst DWD (D
+3865000,AM,Bandpläne: Mil Airforce ISRAEL
+3879000,LSB,Bandpläne: Gov Gendarmerie FRANCE
+3885000,AM,Bandpläne: Amateur Radio (AM Modulation call
+3890500,LSB,Bandpläne: PMR VKE-237 HF Radio Club AUSTRAL
+3900000,AM,Bandpläne: Amateur Radio (80 Meter 3.500 - 3
+3903000,AM,Bandpläne: Mil German Airforce DEUTSCHLAND
+3915000,LSB,Bandpläne: EMS DGzRS (DGzRS SARCOM Schiff-Sc
+3921000,LSB,Bandpläne: Mil ROYAL NAVY Culdrose Ops (Nigh
+3925000,AM,Bandpläne: Gov Public Protection and Disaste
+3933000,AM,Bandpläne: Mil Spanish Airforce SPAIN
+3940000,LSB,Bandpläne: Gov National Hurican Center (Nort
+3950000,AM,Bandpläne: Amateur Radio (Hurican Watch Net)
+3951000,LSB,Bandpläne: Railway Eurobalise (Eurobalise Up
+3955000,LSB,Bandpläne: BC BBC Great Britain
+3975000,LSB,Bandpläne: BC Shortwaveradio.de (licenced fr
+3985000,AM,Bandpläne: Amateur Radio (Civile Emergency S
+3995000,LSB,Bandpläne: BC HCJB Radio (1.5 kW) WEENERMOOR
+3996000,AM,Bandpläne: Amateur Radio Cave Radio Net (alt
+3997000,AM,Bandpläne: Amateur Radio (used in emergency 
+4000000,AM,Bandpläne: Amateur Radio (80 Meter 3.500 - 4
+4010000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+4014700,LSB,Bandpläne: EMS DRK Deutsches Rotes Kreuz
+4018000,LSB,Bandpläne: Mil MARS USA
+4023000,LSB,Bandpläne: Mil Canadian Forces CANADA
+4030000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+4031000,LSB,Bandpläne: PMR RALLY PARIS-DAKAR
+4040000,LSB,Bandpläne: SRD Short Range Devices (limited 
+4041000,AM,Bandpläne: Mil US Airforce MARS
+4042000,LSB,Bandpläne: PMR National Demonstration Channe
+4045000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+4051000,LSB,Bandpläne: Mil Navy RUSSIA
+4055000,USB,Bandpläne: Gov Federal Aviation Administrati
+4061000,LSB,Bandpläne: Gov Gendarmerie FRANCE
+4063000,LSB,Bandpläne: Maritime Shared maritime 4 MHz si
+4063300,LSB,Bandpläne: Maritime Maritime bertragung von 
+4064800,LSB,Bandpläne: Maritime Maritime bertragung von 
+4065000,LSB,Bandpläne: Maritime 4 MHz Duplex (Channel 40
+4068000,LSB,Bandpläne: Mil NATO LINK-11 (SLEW) Data NATO
+4071000,LSB,Bandpläne: Maritime 4 MHz Duplex (ITU Ch 403
+4074000,LSB,Bandpläne: Maritime 4 MHz Duplex (ITU Ch 404
+4077000,LSB,Bandpläne: Maritime 4 MHz Duplex (ITU Ch 405
+4079000,LSB,Bandpläne: Mil Navy RUSSIA
+4089000,LSB,Bandpläne: Maritime Simplex MISSISSIPPI RIVE
+4090000,LSB,Bandpläne: EMS International Committee Red C
+4100000,LSB,Bandpläne: Offset 41 MHz 98 MHz 46 MHz 50 MH
+4116000,LSB,Bandpläne: Maritime Simplex MISSISSIPPI RIVE
+4125000,USB,Bandpläne: Maritime SAR Search and Rescue Mi
+4131000,LSB,Bandpläne: Maritime 4 MHz Duplex (ITU Ch 423
+4134000,USB,Bandpläne: Gov Australian Police HF Radio Ne
+4135000,LSB,Bandpläne: Gov Water Police Marine Area Comm
+4137000,LSB,Bandpläne: Maritime 4 MHz Duplex (ITU Ch 425
+4140000,LSB,Bandpläne: Maritime 4 MHz Duplex (ITU Ch 426
+4143000,LSB,Bandpläne: Maritime 4 MHz Duplex (Step 3 khz
+4146000,LSB,Bandpläne: Maritime Maritim simplex USA
+4149000,LSB,Bandpläne: Maritime Maritim simplex USA
+4152000,LSB,Bandpläne: Mil CFARS Canadian Forces Affilia
+4153500,LSB,Bandpläne: Maritime Datenbertragung im Seefu
+4154500,LSB,Bandpläne: Mil DHJ59 GN Wilhelmshaven
+4162900,LSB,Bandpläne: Met Radio Robot for Meteorologica
+4164700,LSB,Bandpläne: Met Radio Robot for Meteorologica
+4168500,LSB,Bandpläne: Maritime Datenbertragung im Seefu
+4177500,USB,Bandpläne: Maritime GMDSS distress and safet
+4182000,LSB,Bandpläne: Mil Russian Forces RUS
+4199750,LSB,Wiki: XSQ 4199.75 kHz ALL BROADCAST TIMES F3
+4200000,LSB,Software Manuals: M  4.2 MHz Standard defini
+4207500,USB,Bandpläne: Maritime DSC (GMDSS) distress and
+4209500,USB,Bandpläne: Maritime GMDSS Navtex Iraklion Gr
+4210000,LSB,Bandpläne: Maritime Transmission by coast st
+4220000,LSB,Bandpläne: Mil Russian Forces RUS
+4224000,LSB,Bandpläne: Mil Russian Forces RUS
+4226000,AM,Bandpläne: Maritime NAVDAT (NAVDAT Channel C
+4228000,LSB,Wiki: CBV 4228.0 kHz ALL BROADCAST TIMES J3C
+4234000,LSB,Bandpläne: Railway Transport and Traffic Tel
+4242000,LSB,Bandpläne: Gov US States Research Facilities
+4272000,LSB,DARC Inn-Salzach (C15): B 4272 MHz
+4310000,LSB,Bandpläne: Mil Russian Forces RUS
+4316000,LSB,Bandpläne: Gov US Coastguard (Weather Voice 
+4317900,LSB,Wiki: NMG 4317.9 kHz ALL BROADCAST TIMES J3C
+4319000,AM,Bandpläne: Mil American Forces Network Diego
+4322000,LSB,Wiki: CBM 4322.0 kHz ALL BROADCAST TIMES J3C
+4340000,LSB,Bandpläne: Mil NATO Combinde Submarine Ditre
+4350000,LSB,DARC Inn-Salzach (C15): C 435 MHz.
+4351000,LSB,Bandpläne: Maritime 4 MHz Duplex (ITU Channe
+4354000,LSB,Bandpläne: Maritime 4 MHz Duplex (ITU Channe
+4357000,LSB,Bandpläne: Maritime 4 MHz Duplex (Channel 40
+4360000,LSB,Bandpläne: Maritime 4 MHz Duplex (ITU Ch 402
+4363000,LSB,Bandpläne: Maritime 4 MHz Duplex (ITU Ch 403
+4366000,LSB,Bandpläne: Maritime 4 MHz Duplex (ITU Ch 404
+4368000,LSB,Bandpläne: Maritime 4 MHz Duplex (ITU Ch 405
+4375000,AM,Australian Modernised High Frequency Communi
+4376000,LSB,Bandpläne: Gov Water Police Marine Area Comm
+4379000,LSB,Bandpläne: Mil Canadaian Forces HALIFAX CANA
+4400000,LSB,Bandpläne: RADAR Ocean Radar (Ocean Waves) I
+4405000,LSB,Bandpläne: Met Istanbul Meteo
+4408000,LSB,Bandpläne: Maritime Maritime (simplex) MISSI
+4417000,LSB,Bandpläne: Mar Maritime Maritim simplex USA
+4423000,LSB,Bandpläne: Maritime 4 MHz Duplex (ITU Ch 423
+4426000,USB,Bandpläne: Gov Australian Police HF Radio Ne
+4427000,LSB,Bandpläne: Gov Water Police Marine Area Comm
+4429000,LSB,Bandpläne: Maritime 4 MHz Duplex (ITU Ch 425
+4432000,LSB,Bandpläne: Maritime 4 MHz Duplex (ITU Ch 426
+4435000,LSB,Bandpläne: Maritime 4 MHz Duplex (Channel 42
+4438000,LSB,Bandpläne: Loc Radio Location Service (RLS 4
+4442000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+4445000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+4450000,USB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+4453000,LSB,Bandpläne: RADAR CODAR Ocanic Radar (HFR-FIN
+4460000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+4463000,AM,Bandpläne: RADAR CODAR (Coastal Ocean Dynami
+4466000,AM,Bandpläne: Gov CAP Civil Air Patrol USA
+4469000,AM,Bandpläne: Gov CAP Civil Air Patrol USA
+4469300,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+4474000,LSB,Bandpläne: Mar Maritime Schiffsfunkstellen (
+4475000,USB,Bandpläne: Gov Federal Aviation Administrati
+4476000,LSB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+4479000,LSB,Bandpläne: Gov DOE Dept of Energy USA
+4480000,LSB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+4483000,LSB,Bandpläne: Mil DHO 91 GAF Cologne
+4488000,LSB,Bandpläne: Loc Radio Location Service (RLS 4
+4495000,AM,Australian Modernised High Frequency Communi
+4496000,LSB,Bandpläne: EMS Rotes Kreuz sterreich
+4500000,LSB,Bandpläne: SRD periphere Gefe Untersuchung (
+4504000,LSB,Bandpläne: Gov Gendarmerie FRANCE
+4506000,AM,Bandpläne: Gov CAP Civil Air Patrol USA
+4507000,LSB,Bandpläne: Gov Gendarmerie FRANCE
+4508000,LSB,Bandpläne: Gov Gendarmerie FRANCE
+4509000,AM,Bandpläne: Gov CAP Civil Air Patrol USA
+4516000,LSB,Bandpläne: geeignet Mittelfrequenz alt 4.516
+4517000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+4519000,AM,Bandpläne: Mil USAF EC-130 Battlestaff BOOKS
+4520000,LSB,Bandpläne: Gov State AreaCommand STARC (alte
+4525000,AM,Bandpläne: RADAR CODAR (Coastal Ocean Dynami
+4529000,LSB,Bandpläne: Gov CRS Compagnie Republicaine de
+4530000,USB,Bandpläne: Gov FRO Frewilliga Radioorganisat
+4531400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+4536000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+4537500,LSB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAND
+4540000,LSB,Bandpläne: Gov Australian Antarctic Division
+4542000,LSB,Bandpläne: Mil NATO E-3 AWACS callsign MAGIC
+4550000,LSB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+4551000,USB,Bandpläne: Gov FRO Frewilliga Radioorganisat
+4552400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+4553500,LSB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAND
+4555200,LSB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAND
+4557000,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+4557700,CW,Bandpläne: Mil Channel Marker D -CW RUS
+4557800,CW,Bandpläne: Mil Channel Marker P -CW RUS
+4557900,CW,Bandpläne: Mil Channel Marker S -CW RUS
+4558000,CW,Bandpläne: Mil Channel Marker C -CW RUS
+4558100,CW,Bandpläne: Mil Channel Marker A -CW RUS
+4558200,CW,Bandpläne: Mil Channel Marker F -CW RUS
+4558300,CW,Bandpläne: Mil Channel Marker K -CW RUS
+4558400,CW,Bandpläne: Mil Channel Marker M -CW RUS
+4560000,USB,Bandpläne: Gov Australian Police HF Radio Ne
+4561500,USB,Bandpläne: Gov VKG Police Airwing (USB) Tx B
+4562000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+4574000,LSB,Bandpläne: Mil ARMY NZ MILITARY Tactical Exe
+4577000,LSB,Bandpläne: SAR RCC (Rescue Coordination Cent
+4580000,LSB,Bandpläne: Gov State Area Command STARC (pri
+4582000,AM,Bandpläne: Gov CAP Civil Air Patrol (alterna
+4583000,LSB,Bandpläne: Met F1B DDK 2 RTTY Seewetterberic
+4585000,AM,Bandpläne: Gov CAP Civil Air Patrol (primary
+4586000,USB,Bandpläne: PMR Mountain Radio Service Club A
+4589700,LSB,Bandpläne: DRK Deutsches Rotes Kreuz
+4590000,AM,Australian Modernised High Frequency Communi
+4600000,AM,Airport & Space: 20 kHz. Der Bandabstand zwi
+4601000,AM,Bandpläne: Gov CAP Civil Air Patrol USA
+4603000,CW,Bandpläne: Mil Channel Marker D -CW RUS
+4604000,AM,Bandpläne: Gov CAP Civil Air Patrol USA
+4604500,USB,High Frequency Global Communication System (
+4607000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+4608000,USB,Bandpläne: Air VOLMET UK RAF Shanwick (Inski
+4610000,LSB,Bandpläne: Met GYA Northwood Meteo Fax GB
+4612000,LSB,Bandpläne: Mil METO-IFOR in Bosnia
+4615000,LSB,Bandpläne: Mil Russian Forces RUS
+4618000,LSB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAND
+4620000,LSB,Bandpläne: Mil UK RAF Northwood/Inskip GBR G
+4625000,USB,Bandpläne: Gov Federal Aviation Administrati
+4627000,AM,Bandpläne: Gov CAP Civil Air Patrol USA
+4630000,AM,Bandpläne: Gov CAP Civil Air Patrol USA
+4637000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+4638500,LSB,Zahlensender/Neuer Ordner: 20-09 2332 UTC Ru
+4647000,LSB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+4650000,AM,Bandpläne: Air Flugfunk (4.650 - 4.700 MHz R
+4651000,AM,Bandpläne: Air MWARA/RDARA NAT-J/10E Shanwic
+4654000,AM,Bandpläne: Air HFDL Utqiagvik AK (ex-Barrow)
+4657000,USB,Bandpläne: Air Com. Rivadavia Volmet x30 ARG
+4660000,AM,Bandpläne: Air HFDL Santa Cruz BOL (Slot 3)
+4663000,USB,Bandpläne: Air VOLMET Novosibirsk RUS (H20/5
+4666000,CW,Bandpläne: Air MWARA CWP-1 San Francisco (Mo
+4669000,USB,Bandpläne: Air MWARA MID Aktyubinsk KAZ Nuku
+4672000,AM,Bandpläne: Air RDARA Russian Domestic Aero N
+4675000,AM,Bandpläne: Air MWARA NAT-D Bod NOR Gander NF
+4678000,LSB,Bandpläne: Gov Australian Antarctic Division
+4681000,AM,Bandpläne: Air HFDL Johannesburg AFS (Slot 6
+4683000,LSB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+4684000,AM,Bandpläne: Air MWARA/RDARA NAT-J/10E Shanwic
+4687000,AM,Bandpläne: Air HFDL Utqiagvik AK (ex-Barrow)
+4700000,AM,Bandpläne: Air Flugfunk (4.650 - 4.700 MHz R
+4703000,LSB,Bandpläne: SAR RCC (Rescue Coordination Cent
+4709000,AM,Bandpläne: Mil US Airforce SIGONELLA
+4712000,AM,Bandpläne: Air Chelyabinsk Aero Brazka RUS
+4718000,LSB,Bandpläne: Gov by SINGAPORE is subject to co
+4719500,AM,Bandpläne: Gov US States Research Facilities
+4720000,LSB,Bandpläne: Mil NATO E-3 AWACS frequency call
+4721000,AM,Bandpläne: Mil German Airforce DEUTSCHLAND
+4724000,AM,Bandpläne: Mil US AIRFORCE HFGCS (High Frequ
+4728000,LSB,Bandpläne: Mil Nursultan/Astana Aero KAZ
+4735000,LSB,Bandpläne: Mil Bulg.Military PROMR Ch BUL
+4736000,LSB,Bandpläne: Mil Stavropol Aero Tom RUS
+4739000,LSB,Bandpläne: Gov by MALAYSIA is subject to coo
+4740000,LSB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+4742000,LSB,Bandpläne: Mil Defence High Frequency Commun
+4745000,AM,Bandpläne: Air Upernavik Greenland (Domestic
+4750000,AM,Bandpläne: Air Flugfunk (4.700 - 4.750 MHz O
+4758000,LSB,Bandpläne: Mil NATO E-3 AWACS frequency call
+4761000,LSB,Bandpläne: Gov Gendarmerie FRANCE
+4763000,LSB,Bandpläne: Data Automatic DTC-Mail and voice
+4770000,AM,Bandpläne: Gov Amundsen_Scott South Pole Sta
+4771000,LSB,Bandpläne: Gov US States Research Facilities
+4776000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+4777000,LSB,Bandpläne: Mil NATO Freq
+4780000,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+4785000,LSB,Bandpläne: RADAR CODAR Ocanic Radar (LOO1) L
+4800000,LSB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+4818000,LSB,Bandpläne: Gov Police FRANCE
+4821000,LSB,Bandpläne: Gov FAA USA
+4832000,LSB,Bandpläne: Maritime Northern Irish fisherman
+4856000,LSB,Bandpläne: PMR New Zealand 4WD Radio Network
+4857000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+4872000,LSB,Bandpläne: Gov US States Research Facilities
+4900000,AM,Bandpläne: Mil US Airforce Huricane Continge
+4921000,LSB,Bandpläne: Gov Gendarmerie FRANCE
+4928000,LSB,Bandpläne: Gov CRS Compagnie Republicaine de
+4940000,LSB,Bandpläne: Mil Russian Forces RUS
+4946000,LSB,Bandpläne: PMR New Zealand 4WD Radio Network
+4950000,LSB,Software Manuals: Bn  4.95 MHz (5.75 MHz w/g
+4957000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+4979000,LSB,Bandpläne: Mil Navy RUSSIA
+4980000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+4996000,LSB,Bandpläne: Gov RWM Time Signal (5 KW) MOSCOW
+5000000,LSB,Bandpläne: Offset 41 MHz 98 MHz 46 MHz 50 MH
+5008000,LSB,Bandpläne: Gov DOT USA
+5015000,USB,Bandpläne: Mil US Corps of Engineers (Channe
+5020000,LSB,Radargrundlagen: 5.000  5.020 MHz (5.000 WWV
+5033000,LSB,Bandpläne: Gov CRS Compagnie Republicaine de
+5056000,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+5060000,LSB,Bandpläne: BC 60 Meters Tropical Broadcast B
+5062000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+5070800,LSB,Bandpläne: Mil IFOR
+5072000,LSB,Bandpläne: Mil IFOR
+5080000,AM,Bandpläne: Mil US Airforce Western Missle Ra
+5087000,AM,Bandpläne: Mil US Army Amterial Command USA
+5100000,AM,Bandpläne: RR3DAC Amateur Radio Repeater (DM
+5105000,LSB,Bandpläne: PMR Australian HF Touring Club AX
+5110000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+5124500,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+5125000,LSB,Bandpläne: Mil Russian Forces RUS
+5126000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+5127000,LSB,Bandpläne: PMR Austravel HF Safety Network V
+5130000,LSB,Bandpläne: Mil Russian Forces RUS
+5135000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+5136000,LSB,Bandpläne: EMS US Red Cross USA
+5137000,LSB,Bandpläne: Gov Gendarmerie FRANCE
+5137500,CW,Grundlagen Wiki: Signal der Bake D on 51375 
+5140000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+5141000,LSB,Bandpläne: EMS US Red Cross USA
+5141500,AM,Bandpläne: EMS St John Ambulance Service AUS
+5142000,LSB,Bandpläne: EMS SMil Mil Mil ICRC SARAJEVCO B
+5144000,LSB,Bandpläne: EMS International Committee Red C
+5145000,AM,Bandpläne: EMS Royal Flying Doctor Service (
+5147000,LSB,Bandpläne: Gov Gendarmerie FRANCE
+5149000,LSB,Bandpläne: EMS International Committee Red C
+5153700,CW,Bandpläne: Mil Channel Marker D -CW RUS
+5153800,CW,Bandpläne: Mil Channel Marker P -CW RUS
+5153900,CW,Bandpläne: Mil Channel Marker S -CW RUS
+5154000,LSB,Bandpläne: EMS International Committee Red C
+5154100,CW,Bandpläne: Mil Channel Marker A -CW RUS
+5154200,CW,Bandpläne: Mil Channel Marker F -CW FE
+5154300,CW,Bandpläne: Mil Channel Marker K -CW FE
+5154400,CW,Bandpläne: Mil Channel Marker M -CW FE
+5156800,CW,Bandpläne: Mil Channel Marker L -CW RUS
+5159000,LSB,Bandpläne: EMS International Committee Red C
+5167500,LSB,Bandpläne: EMS Alaska Emergency Frequency (1
+5168900,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+5169000,LSB,Bandpläne: EMS International Committee Red C
+5170000,AM,Bandpläne: PME SADA hamoniced Frequency (Fix
+5180000,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+5190000,LSB,Bandpläne: Gov NASA Atlantic Recovery Net US
+5192000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+5195000,CW,Bandpläne: Gov DRA5 Propagation information 
+5198000,LSB,Bandpläne: Mil Canadian Forces Maritim Comma
+5200000,AM,Bandpläne: SRD VDSL2 Deutsche Telekom (VDSL2
+5202000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+5202500,LSB,Bandpläne: EMS Austrian Red Cross OE
+5203000,LSB,Bandpläne: Mil North Carolina National Guard
+5204000,AM,Bandpläne: Mil US Airforce SF EUROPE
+5210000,LSB,Bandpläne: Gov Police FRANCE
+5211000,LSB,Bandpläne: Gov FEMA USA
+5217000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+5218000,USB,Bandpläne: Mil NATO Bookshelf Network (USB) 
+5232000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+5236000,AM,Bandpläne: Gov Civil Air Patrol USA
+5245000,USB,Bandpläne: Gov Test (USB) Republic of IRELAN
+5250000,LSB,Bandpläne: Loc Radio Location Service (RLS 5
+5254000,USB,Bandpläne: PMR Mountain Radio Service Club A
+5255000,USB,Bandpläne: Gov FRO Frewilliga Radioorganisat
+5256400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+5258500,LSB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAND
+5262000,LSB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+5263000,LSB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+5264000,LSB,Bandpläne: PMR Australian HF Touring Club AX
+5265000,LSB,Bandpläne: Gov CRS Compagnie Republicaine de
+5267000,LSB,Bandpläne: Mil NATO Freq
+5267500,LSB,Bandpläne: RADAR WERA ocean backscatter rada
+5270000,LSB,Bandpläne: PMR Austravel HF Safety Network V
+5272000,LSB,Bandpläne: Mil ARMY NZ MILITARY Training Net
+5273000,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+5274000,LSB,Bandpläne: Gov CRS Compagnie Republicaine de
+5275000,LSB,Bandpläne: Loc Radio Location Service (RLS 5
+5277000,LSB,Bandpläne: Gov DEA (night primary alpha) USA
+5278000,LSB,Bandpläne: EMS Red Cross NEW ZEALAND
+5278500,AM,Bandpläne: Amateur Radio (RAYNET-UK Amateur 
+5282000,LSB,Bandpläne: Gov Gendarmerie FRANCE
+5286500,LSB,Bandpläne: Gov Australian Customs Service an
+5288800,CW,Bandpläne: 9A5ADI/B Amateur Radio Bake (100m
+5289500,CW,Bandpläne: OV1BCN Amateur Radio Bake DANMARK
+5290000,CW,Bandpläne: ZS1OA Amateur Radio Bake (WSPR) C
+5291000,CW,Bandpläne: HB9AW Amateur Radio Bake (10W to 
+5292000,LSB,Bandpläne: Mil Russian Forces RUS
+5298000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+5299000,USB,Bandpläne: PMR Mountain Radio Service Club A
+5300000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+5308000,LSB,Bandpläne: Gov DOE SECOM Transportation Secu
+5310000,USB,Bandpläne: ORG UNPROFOR (USB voice) BOSNIEN
+5320000,LSB,Bandpläne: Gov USCG tactical USA
+5323000,USB,Bandpläne: Mil US ARMY National Guard (USB A
+5326000,USB,Bandpläne: Mil US Corps of Engeneers Net (Ch
+5330000,AM,Bandpläne: PMR SADA hamoniced Frequency (Fix
+5330500,LSB,Bandpläne: Mil NATO warships in Adriatic
+5332000,AM,Bandpläne: Amateur Radio single Frequency 60
+5335000,USB,Bandpläne: Gov FRO Frewilliga Radioorganisat
+5336400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+5340000,LSB,DARC Inn-Salzach (C15): D 5340 MHz
+5342000,LSB,Bandpläne: Mil Channel Marker V UZB
+5348000,AM,Bandpläne: Amateur Radio single Frequency 60
+5349000,LSB,Bandpläne: Mil NATO Training Net Channel 661
+5350000,AM,Bandpläne: 60 Meter Amateur Radio Band (5.35
+5351500,LSB,Bandpläne: Frequenzteilbereich(e) 5275 - 535
+5354000,CW,Bandpläne: 53515 - 53540 kHz 200 CW Schmalba
+5356000,USB,Bandpläne: Gov Federal Aviation Administrati
+5357000,USB,ALE - Automatic Link Establishment: 2. The A
+5358500,AM,Bandpläne: Amateur Radio single Frequency 60
+5360000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+5361000,USB,Bandpläne: ORG UNPROFOR (USB voice) BOSNIEN
+5365000,LSB,Bandpläne: Gov CRS Compagnie Republicaine de
+5366000,USB,Bandpläne: 53540 - 53660 kHz 2700 Alle Betri
+5366500,AM,Wiki: 5B4AIF - Callsign Lookup by QRZ Ham Ra
+5372000,LSB,Bandpläne: Mil Russian Forces RUS
+5373000,AM,Bandpläne: Amateur Radio single Frequency 60
+5377000,LSB,Bandpläne: Mil ARMY NZ MILITARY Training Net
+5383000,LSB,Bandpläne: Gov NZ Civil Defense HF ZKNT Auck
+5386000,LSB,Bandpläne: Gov NZ Civil Defence HF ZKHQ Well
+5389000,LSB,Bandpläne: Gov NZ Civil Defense HF ZKNT Auck
+5392000,LSB,Bandpläne: Gov NZ Civil Defense HF ZKST Chri
+5395000,LSB,Bandpläne: Gov CRS Compagnie Republicaine de
+5397000,LSB,Bandpläne: Mil ARMY NZ MILITARY (75Bd/850 wi
+5399000,LSB,Bandpläne: Gov USCG tactical USA
+5400000,LSB,Bandpläne: Gov Australian Antarctic Division
+5403500,USB,High Frequency Global Communication System (
+5405000,AM,Bandpläne: Amateur Radio single Frequency 60
+5406400,LSB,Software Manuals: US23 In the band 5330.5-54
+5407000,LSB,Bandpläne: Gov NZ Civil Defense HF ZKST Chri
+5422000,USB,Bandpläne: Gov Secret Service (USB Numbers T
+5425000,LSB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAND
+5428500,LSB,Bandpläne: Gov Gendarmerie FRANCE
+5446000,AM,Bandpläne: Mil American Forces Network Key W
+5448000,LSB,Bandpläne: Mil The Pip (Kaplya) Rostov RUS
+5450000,AM,Bandpläne: 60 Meter Amateur Radio Band (5.35
+5451000,AM,Bandpläne: Air Agana Guam HFDL (ID16) GUM
+5455000,LSB,Bandpläne: EMS VKS-737 Channel 1 Royal Flyin
+5460000,AM,Bandpläne: Air Shannon Aeradio IRL
+5465900,CW,Grundlagen Wiki: Einige der Einzelbaken zum 
+5466000,LSB,Bandpläne: Mil Channel Marker UZB
+5471500,CW,Bandpläne: ITU LA2A propagation experimental
+5473000,LSB,Bandpläne: Mil The Squeaky Wheel RUS
+5475000,USB,Bandpläne: Air Crdoba Volmet x25 x45 ARG
+5481000,AM,Bandpläne: Air Shannon Aeradio IRL
+5484000,AM,Bandpläne: Air Shannon Aeradio IRL
+5499000,USB,Bandpläne: Air Antanan.Volmet x25x50 MDG
+5500000,LSB,Bandpläne: SRD Schwangerenvorsorge Untersuch
+5502000,AM,Bandpläne: Air Seoul Muan HFDL (ID10) KOR
+5505000,USB,Bandpläne: Air VOLMET VEUR SHANNON IRLAND
+5508000,AM,Bandpläne: Air San Francisco HFDL(ID1) USA
+5514000,AM,Bandpläne: Air Molokai HFDL (ID2) HWA
+5517000,AM,Bandpläne: Air Mogadishu Radio SOM
+5520000,AM,Bandpläne: Air New York Radio CAR-B USA
+5525000,LSB,Bandpläne: Met BAF Beijing Meteo Fax CHN
+5526000,AM,Bandpläne: Air Airport Ilulissat (Jakobshavn
+5529000,AM,Bandpläne: Air Johannesburg HFDL (ID8) AFS
+5538000,AM,Bandpläne: Air Barrow HFDL (ID9) ALS
+5541000,AM,Bandpläne: Air Stockholm Radio (Air) S
+5544000,AM,Bandpläne: Air Al Muharraq HFDL (ID15) BHR
+5547000,AM,Bandpläne: Air San Francisco Radio CEP USA
+5550000,AM,Bandpläne: Air New York Radio CAR-A USA
+5559000,AM,Bandpläne: Air Shannon Aeradio IRL
+5565000,AM,Bandpläne: Air Dakar Radio SEN
+5565800,AM,Wiki: changes at 202502 UTC to 55658 kHz wit
+5568000,AM,Bandpläne: Air CIS Aero Net KRASNODAR RUSSIA
+5570000,LSB,DARC Inn-Salzach (C15): B 557 MHz
+5574000,AM,Bandpläne: Air San Francisco Radio CEP USA
+5577000,AM,Bandpläne: Air Shannon Aeradio IRL
+5583000,AM,Bandpläne: Air Auckland HFDL (ID5) NZL
+5584800,LSB,Wiki: At 202444 UTC DB5 calls DBE on 55848 k
+5589000,AM,Bandpläne: Air Albrook HFDL (ID11) PNR
+5590000,AM,Bandpläne: Air Channel Marker UZB
+5596000,AM,Bandpläne: Air Syktyvkar Aero Sivkar RUS
+5598000,AM,Bandpläne: Air New York Radio NAT-A USA
+5600000,AM,Wiki: Transmissions take place within the 5.
+5601000,USB,Bandpläne: Air Ezeiza Volmet x01 ARG
+5616000,AM,Bandpläne: Air Shannon Aeradio IRL
+5617000,AM,Bandpläne: Air Russian Airforce
+5622000,AM,Bandpläne: Air Krasnoyarsk HFDL (ID14) RUS
+5628000,AM,Bandpläne: Air San Francisco Radio NP USA
+5637000,AM,Bandpläne: Air Bucuresti Aero ROU
+5640000,USB,Bandpläne: Air Shannon Volmet ganztgig (Wett
+5643000,CW,Bandpläne: Air San Francisco Radio CWP USA
+5649000,AM,Bandpläne: Air Shannon Aeradio C IRL
+5650000,USB,Bandpläne: Air RUS Khanty-Mansiysk Volmet RU
+5652000,CW,Bandpläne: Air San Francisco Radio CWP USA
+5655000,AM,Bandpläne: Air Hat Yai HFDL (ID6) THA
+5658000,AM,Bandpläne: Air Kabul Airport AFGHANISTAN
+5673000,USB,Bandpläne: Air Guangzhou Volmet x0030 CHN
+5675000,USB,Bandpläne: Air VOLMET MOSKAU RUS
+5680000,AM,Bandpläne: Air AIR Routed (5.450 MHz - 5.680
+5684000,LSB,Bandpläne: Mil Canadian Forces ST JOHNES CAN
+5687000,LSB,Bandpläne: Mil DHM91 GAF Muenster (Channel E
+5688000,AM,Bandpläne: Air Vladikavkaz Aero Stavok RUS
+5691000,LSB,Bandpläne: Mil NATO E-3 AWACS frequency call
+5694000,LSB,Bandpläne: Mil Canadian Forces HALIFAX CANAD
+5696000,LSB,Bandpläne: Mil Military Ditress Frequency AU
+5697000,AM,Bandpläne: Gov US States Research Facilities
+5700000,LSB,Radargrundlagen: 5.660  5.700 MHz (5.680 Sea
+5702000,LSB,Bandpläne: Mil Defence High Frequency Commun
+5708000,AM,Bandpläne: Mil French Airforce
+5711000,AM,Bandpläne: Mil USAF Thule Air Base GREENLAND
+5714000,USB,Bandpläne: Mil FUE French Navy USB/FSK F
+5717000,AM,Bandpläne: Mil German Airforce DEUTSCHLAND
+5726000,AM,Bandpläne: Gov Amundsen_Scott South Pole Sta
+5727500,AM,Bandpläne: Gov US States Research Facilities
+5730000,LSB,Software Manuals: Table of Frequency Allocat
+5734000,LSB,Bandpläne: PMR Australian HF Touring Club AX
+5736000,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+5744000,LSB,Bandpläne: PMR VMS-469 Reids Radio Data - Bu
+5746000,USB,Bandpläne: Gov Secret Service (USB Numbers T
+5750000,LSB,Bandpläne: Gov National Emergency Management
+5751000,LSB,Bandpläne: Gov DOE SECOM Transportation Secu
+5763000,USB,Bandpläne: Mil NATO Bookshelf Network (USB) 
+5765000,AM,Bandpläne: Mil American Forces Network Guam
+5775000,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+5779000,LSB,Bandpläne: Mil ARMY NZ MILITARY Tactical Exe
+5781000,LSB,Bandpläne: Mil ARMY NZ MILITARY (75Bd/850 wi
+5786000,LSB,Bandpläne: Gov Police FRANCE
+5788000,LSB,Bandpläne: Gov Police FRANCE
+5797000,LSB,Bandpläne: Mil Navy RUSSIA
+5800000,LSB,Bandpläne: Gov CRS Compagnie Republicaine de
+5809000,LSB,Bandpläne: PMR National Demonstration Channe
+5810000,LSB,Bandpläne: Gov US States Research Facilities
+5821000,USB,High Frequency Global Communication System (
+5835000,LSB,Bandpläne: Gov Australian Antarctic Division
+5836000,LSB,Bandpläne: PMR VMS-469 Reids Radio Data - Bu
+5855000,LSB,Bandpläne: Gov CRS Compagnie Republicaine de
+5857500,LSB,Wiki: HLL2 5857.5 kHz ALL BROADCAST TIMES J3
+5860000,USB,Bandpläne: Gov Federal Aviation Administrati
+5878000,LSB,Bandpläne: Gov VCN2 AUSTRALIA
+5881000,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+5900000,LSB,Bandpläne: BC 49 Meters Broadcast Band (5.90
+5905000,AM,Bandpläne: Met DWD (AM Sprachaussendung Test
+5910000,LSB,Bandpläne: BC EMERGENCY BROADCASTING FRANCE
+5915000,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+5920000,LSB,Bandpläne: BC HCJB Radio (1.5 kW) WEENERMOOR
+5945000,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+5947000,LSB,Bandpläne: Gov DOE SECOM Transportation Secu
+5960000,LSB,Bandpläne: BC Radiostation MOOSBRUNN STERREI
+5961000,USB,High Frequency Global Communication System (
+6000000,LSB,Bandpläne: SRD Gynkologie Untersuchung (2500
+6005000,LSB,Bandpläne: BC HCJB Radio QUITIO EQUADOR
+6035000,LSB,Bandpläne: BC BBC Dhabbaya
+6050000,LSB,Bandpläne: BC HCJB HCJB Voice of Andes EQUAD
+6080000,LSB,Bandpläne: BC Radiostation NAUEN DEUTSCHLAND
+6095000,LSB,Bandpläne: BC Radiostation NAUEN DEUTSCHLAND
+6108000,USB,High Frequency Global Communication System (
+6150000,LSB,Bandpläne: BC Radiostation MOOSBRUNN STERREI
+6160000,LSB,Bandpläne: BC Shortwaveradio.de (licenced fr
+6170000,LSB,Bandpläne: BC BBC Radio Ascension Island GB
+6180000,AM,Bandpläne: Met DWD (AM Sprachaussendung Test
+6195000,LSB,Bandpläne: BC BBC Radio Great Britain
+6200000,AM,Australian Modernised High Frequency Communi
+6206000,USB,Bandpläne: Gov Australian Police HF Radio Ne
+6207000,LSB,Bandpläne: Gov Water Police Marine Area Comm
+6209000,LSB,Bandpläne: Maritime Simplex MISSISSIPPI RIVE
+6212000,LSB,Bandpläne: Maritime Simplex MISSISSIPPI RIVE
+6213500,LSB,Bandpläne: Frequenzteilbereich(e) 6200 - 621
+6215000,USB,Bandpläne: Maritime GMDSS distress and safet
+6216000,LSB,Bandpläne: Gov Water Police Marine Area Comm
+6218600,LSB,Bandpläne: 0235 Inuvik N.W.T. (VFA) 2558 436
+6221000,LSB,Bandpläne: Maritime (6 MHz Maritime duplex C
+6224000,LSB,Bandpläne: Maritime Maritim simplex USA
+6227000,LSB,Bandpläne: Maritime Tas Maritime Weather For
+6230000,LSB,Bandpläne: Maritime Maritim simplex USA
+6234500,LSB,Bandpläne: Maritime Datenbertragung im Seefu
+6243500,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+6244900,LSB,Bandpläne: Met Radio Robot for Meteorologica
+6247000,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+6250000,LSB,Software Manuals: letter M in lieu of the de
+6255500,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+6258500,LSB,Bandpläne: Maritime Datenbertragung im Seefu
+6261300,LSB,Bandpläne: Maritime bertragung von ozeanogra
+6262500,LSB,Bandpläne: Maritime bertragung von ozeanogra
+6268000,USB,Bandpläne: Maritime GMDSS Telex distress and
+6300000,LSB,Software Manuals: Bn  6.3 MHz (typ. rounded 
+6312000,LSB,Bandpläne: Maritime DSC distress and safety 
+6313000,USB,Bandpläne: Maritime GMDSS Maritim Digital se
+6313500,USB,Bandpläne: Maritime GMDSS Maritim Digital se
+6314000,AM,Bandpläne: Gov Public Protection and Disaste
+6337500,AM,Bandpläne: Maritime NAVDAT (NAVDAT Channel C
+6340500,AM,Wiki: Fair signal but noisy NMF von 63405 kH
+6341700,AM,Bandpläne: Gov Public Protection and Disaste
+6350000,AM,Bandpläne: Mil American Forces Network Pearl
+6379500,LSB,Wiki: 8PO Barbados
+6397000,LSB,Bandpläne: Gov US States Research Facilities
+6425000,LSB,Bandpläne: Maritime Transmission by coast st
+6430700,LSB,Russia Freq: like V on 5342 and 6430.7 kHz.
+6445500,LSB,Seefunk: ALL BROADCAST TIMES J3C
+6450100,AM,Bandpläne: Gov Public Protection and Disaste
+6454000,LSB,Bandpläne: Maritime Irish Fisherman
+6464000,LSB,Bandpläne: Maritime Irish Fisherman
+6475000,USB,Bandpläne: ORG UNHCR (USB voice) BOSNIEN
+6485000,USB,Bandpläne: Gov Secret Service (USB Numbers T
+6500000,LSB,Bandpläne: SRD Pdiatrie Untersuchung (3.000 
+6501000,LSB,Bandpläne: Gov US Coastguard (Weather Voice 
+6507000,USB,Bandpläne: Gov Australian Police HF Radio Ne
+6508000,LSB,Bandpläne: Gov Water Police Marine Area Comm
+6510000,AM,Australian Modernised High Frequency Communi
+6513000,LSB,Bandpläne: Maritime Simplex MISSISSIPPI RIVE
+6515700,LSB,Bandpläne: 0000 Port Moresby (P2M) 4407 6515
+6517400,LSB,Software Manuals: also may be so authorized.
+6522000,LSB,Bandpläne: Maritime (6 MHz Maritime duplex C
+6529000,AM,Bandpläne: Air Canarias HFDL (ID17) CNR
+6532000,AM,Bandpläne: Air San Francisco Radio USA
+6535000,AM,Bandpläne: Air Auckland HFDL (ID5) NZL
+6547000,AM,Bandpläne: Air Kabul Airport AFGHANISTAN
+6550000,AM,Bandpläne: Air Shannon Aeradio IRL
+6556000,AM,Bandpläne: Air Shannon Aeradio IRL
+6559000,AM,Bandpläne: Air San Francisco HFDL(ID1) USA
+6565000,AM,Bandpläne: Air Molokai HFDL (ID2) HWA
+6577000,AM,Bandpläne: Air New York Radio (Oceanic Area)
+6586000,AM,Bandpläne: Air New York Radio CAR-B USA
+6589000,AM,Bandpläne: Air Albrook HFDL (ID11) PNR
+6592000,AM,Bandpläne: Air Moscow Aero RUS
+6593000,LSB,Bandpläne: Mil US Navy Adriatic Taskforce
+6595000,AM,Bandpläne: Air Shannon Aeradio IRL
+6596000,AM,Bandpläne: Air Krasnoyarsk HFDL (ID14) RUS
+6600000,LSB,HFDL: Figure 8 One cluster around 66 MHz zoo
+6604000,USB,Bandpläne: Air VOLMET Gander Radio (Volmet) 
+6607000,LSB,Bandpläne: Mil 4XZ Israeli Navy Haifa ISR
+6610000,LSB,Bandpläne: Gov Australian Antarctic Division
+6617000,USB,Bandpläne: Air StPeterbg Volmet x0535 RUS
+6619000,AM,Bandpläne: Air Seoul Muan HFDL (ID10) KOR
+6622000,AM,Bandpläne: Air Shannon Aeradio IRL
+6628000,LSB,Bandpläne: Mil Radar (OTH Radar) User unid
+6640000,AM,Bandpläne: Air San Francisco R. LDOC USA
+6643000,AM,Bandpläne: Air Aeronautical Simplex
+6646000,AM,Bandpläne: Air Barrow HFDL (ID9) ALS
+6649000,AM,Bandpläne: Air COCESNA Cenamer Control HND
+6651000,LSB,Bandpläne: SAR RCC (Rescue Coordination Cent
+6652000,AM,Bandpläne: Air Agana Guam HFDL (ID16) GUM
+6655000,AM,Bandpläne: Air San Francisco Radio NP USA
+6660000,AM,Bandpläne: Air CHU Ottawa CAN
+6661000,AM,Bandpläne: Air Riverhead HFDL (ID4) USA
+6662000,LSB,Bandpläne: Mil CFARS Canadian Forces Affilia
+6667000,AM,Bandpläne: Air Santa Maria Radio AZR
+6673000,AM,Bandpläne: Air San Francisco Radio USA
+6676000,USB,Bandpläne: Air Singapore Volmet x20x50 SNG
+6679000,USB,Bandpläne: Air Auckland Volmet x20x50 NZL
+6685000,LSB,Bandpläne: Gov by SINGAPORE is subject to co
+6688000,LSB,Bandpläne: Mil ROYAL NAVY Yeovilton Ops Grea
+6691000,LSB,Bandpläne: Mil DHN66 GAF Geilenkirchen
+6693000,USB,Bandpläne: Air VOLMET CIS NOVOSIBIRSK RUSSIA
+6694000,LSB,Bandpläne: Gov by SINGAPORE is subject to co
+6695000,LSB,Bandpläne: Mil NATO E-3 AWACS frequency call
+6700000,LSB,Bandpläne: Gov by SINGAPORE is subject to co
+6701500,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+6706000,LSB,Bandpläne: Mil ROYAL NAVY Rescue Ops Center 
+6709500,AM,Bandpläne: Gov US States Research Facilities
+6712000,AM,Bandpläne: Mil US AIRFORCE HFGCS (High Frequ
+6715000,AM,Bandpläne: Mil German Airforce DEUTSCHLAND
+6723000,LSB,Bandpläne: Mil Link-11 Co-ordination Net for
+6724000,LSB,Bandpläne: Gov by MALAYSIA is subject to coo
+6728000,LSB,Bandpläne: Mil NATO E-3 AWACS Co-ordination 
+6730000,LSB,Bandpläne: Gov by SINGAPORE is subject to co
+6733000,LSB,Bandpläne: Mil Defence High Frequency Commun
+6739000,AM,Bandpläne: Mil US AIRFORCE HFGCS (High Frequ
+6743500,USB,High Frequency Global Communication System (
+6750000,LSB,Bandpläne: SRD RFID - Radio Frequency Identi
+6751000,AM,Bandpläne: Mil German Airforce DEUTSCHLAND
+6753000,AM,Bandpläne: Air ehemalige Interflug Berlin (C
+6754000,LSB,Bandpläne: Mil German Navy P-3 Orion Germany
+6760000,LSB,Bandpläne: Gov by SINGAPORE is subject to co
+6765000,LSB,Bandpläne: ISM (Industrial scientific and me
+6768000,LSB,DARC Inn-Salzach (C15): B 6768 MHz
+6770000,LSB,Bandpläne: SAR RCC (Rescue Coordination Cent
+6771000,AM,Bandpläne: Gov Public Protection and Disaste
+6780000,LSB,Bandpläne: SRD inductive charging technology
+6790000,LSB,Bandpläne: PMR VKE-237 HF Radio Club AUSTRAL
+6792000,LSB,Bandpläne: Mil ARMY NZ MILITARY Tactical Exe
+6793000,LSB,Bandpläne: PMR Austravel HF Safety Network V
+6794000,LSB,Bandpläne: Mil ARMY NZ MILITARY (75Bd/850 wi
+6795000,LSB,Bandpläne: ISM (Industrial scientific and me
+6796000,LSB,Bandpläne: EMS VKS-737 Channel 6 Royal Flyin
+6800000,USB,GMDSS: Indonesia Amboina 005250006 0341.57S 
+6809000,USB,High Frequency Global Communication System (
+6819000,LSB,Bandpläne: Mil METO-IFOR in Bosnia
+6820000,LSB,Bandpläne: PMR Australian HF Touring Club AX
+6823000,LSB,Bandpläne: SAR RCC (Rescue Coordination Cent
+6827000,LSB,Bandpläne: Mil Navy RUSSIA
+6834000,LSB,Bandpläne: SAR RCC (Rescue Coordination Cent
+6840000,USB,Bandpläne: Gov Federal Aviation Administrati
+6844500,LSB,Bandpläne: Mil NATO (Norway)
+6845000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+6848000,LSB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAND
+6850000,LSB,Bandpläne: Gov Australian Antarctic Division
+6858000,AM,Bandpläne: EMS American Red Cross USA
+6859000,LSB,Bandpläne: Mil US Red Cross USA
+6865000,AM,Bandpläne: Mil US Airforce EC-130 AVIANO ITA
+6870000,USB,Bandpläne: Gov Federal Aviation Administrati
+6873000,LSB,Bandpläne: Mil Navy RUSSIA
+6878000,LSB,Bandpläne: Mil CFARS Canadian Forces Affilia
+6880000,LSB,Bandpläne: Mil Royal Flying Doctor Service (
+6890000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+6899000,LSB,Bandpläne: Mil ARMY NZ MILITARY Training Net
+6900000,USB,Bandpläne: Gov Secret Service (USB Numbers T
+6901000,LSB,Bandpläne: Mil ARMY NZ MILITARY (75Bd/850 wi
+6903500,AM,Bandpläne: EMS St John Ambulance Service AUS
+6904000,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+6904900,LSB,Bandpläne: Gov Australian Antarctic Division
+6905000,LSB,Bandpläne: Gov Australian Antarctic Division
+6906000,USB,Bandpläne: Gov VKG (USB) Tx/Rx Broken Hill A
+6910000,LSB,Bandpläne: PMR Australian HF Touring Club AX
+6911400,LSB,Bandpläne: SAR Search and Rescue NEW ZEALAND
+6912000,AM,Bandpläne: Mil French Air Force
+6915100,LSB,Seefunk: VCO 6915.1 kHz 1121-1741 J3C
+6920000,LSB,Software Manuals: Bc  3 MHz Bn  6.92MHz
+6922000,LSB,Bandpläne: Mil CFARS Canadian Forces Affilia
+6932500,USB,Bandpläne: Mil NATO Bookshelf Network (USB) 
+6942000,AM,Bandpläne: Mil Link-11 US NAval Air Station 
+6945000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+6950000,USB,Bandpläne: Gov FRO Frewilliga Radioorganisat
+6951400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+6958700,LSB,Bandpläne: EMS DRK Deutsches Rotes Kreuz
+6959000,USB,Bandpläne: Gov Secret Service (USB Numbers T
+6960000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+6965000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+6972000,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+6982500,USB,High Frequency Global Communication System (
+6983500,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+6989000,LSB,Bandpläne: Mil Navy RUSSIA
+6990000,USB,Bandpläne: Gov FRO Frewilliga Radioorganisat
+6991000,LSB,Bandpläne: Gov Red Radio de Emergencia (Span
+6991400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+6991500,LSB,Bandpläne: Gov REMER CH2HF Proteccion Civil 
+6994000,LSB,Bandpläne: EMS Red Cross NEW ZEALAND
+6995000,LSB,Bandpläne: EMS DEK25 German Red Cross STUTTG
+6995500,LSB,Bandpläne: EMS International Committee Red C
+6996000,USB,Bandpläne: EMS DRK German Red Cross (USB voi
+6997000,LSB,Bandpläne: Mil Italian Navy warships Adriati
+6997400,LSB,Bandpläne: EMS International Committee Red C
+6998000,LSB,Zahlensender/Neuer Ordner: Tag-Frequenz 6998
+6998500,USB,Bandpläne: EMS DRK German Red Cross (USB voi
+6999000,AM,Bandpläne: EMS American Red Cross (Sitor-A) 
+7000000,AM,Bandpläne: Amateur Radio (40 Meter Band 7.00
+7001000,LSB,Bandpläne: Mil Polish Military (Mil-188-141A
+7001500,LSB,Radargrundlagen: Mysterious sawtooth generat
+7010000,LSB,Bandpläne: Mil AT3004D MOSCOW RUSSIA
+7011000,LSB,Bandpläne: Mil AT3004D STAVROPOL RUSSIA
+7012800,LSB,Software Manuals: operating at 7.0164 MHz bu
+7016400,LSB,Software Manuals: operating at 7.0164 MHz bu
+7016500,CW,Software Manuals: Rauschen es schwierig das 
+7018000,AM,Bandpläne: Mil Airforce Russia MOSCOW RUSSIA
+7020000,LSB,DARC Inn-Salzach (C15): B 702 MHz
+7022000,LSB,Bandpläne: Mil AT3004D MOSCOW RUSSIA
+7030000,AM,Bandpläne: Amateur Radio (Emergency Communic
+7031000,LSB,Software Manuals: An audio tone appearing in
+7031500,AM,Bandpläne: Amateur Radio (APRS R300 Robust P
+7033000,AM,Bandpläne: Amateur Radio (SSTV - 3 khz) SOUT
+7035000,AM,Bandpläne: Amateur Radio (APRS 300 Bd 1600 H
+7039000,LSB,Russia Freq: kHz und C auf 70390 kHz
+7040000,CW,Bandpläne: 70007040 MHz 200 Hz CW Aktivitäts
+7047000,LSB,Bandpläne: 70407047 MHz 500 Hz
+7050000,AM,Bandpläne: Amateur Radio (Emergency communic
+7051000,LSB,Bandpläne: Mil Russian Datalink (AKKORD-SS-P
+7054500,LSB,Bandpläne: OE9XRK WinLink (Pactor 3 and 4 FS
+7060000,AM,Bandpläne: Amateur Radio Emergency Communica
+7064000,LSB,Bandpläne: Mil Radar (OTH Radar BW 12khz RX 
+7074000,AM,Bandpläne: Amateur Radio (FT-8) EUROPA
+7075000,LSB,Bandpläne: Amateur Radio WICEN Emergency Com
+7077000,LSB,Bandpläne: Unknown 07.077 MHz
+7085000,LSB,Bandpläne: Amateur Radio (HB9NF Notfunk Zuer
+7100000,AM,Bandpläne: Amateur Radio (7.100 - 7.200 MHz 
+7109000,LSB,Bandpläne: Mil Radar (OTH Radar BW 12khz RX 
+7110000,AM,Bandpläne: Amateur Radio Emergency Centre of
+7112500,LSB,Bandpläne: 47.1125 MHz Gov TETRA DMO (DMO BW
+7120000,LSB,DARC Inn-Salzach (C15): C 7120 MHz
+7125000,LSB,DARC Inn-Salzach (C15): A 7125 MHz
+7165000,LSB,Bandpläne: 71007200 MHz 2700 Hz alle Betrieb
+7170000,LSB,Bandpläne: Mil Radar (OTH Radar BW 12khz RX 
+7185000,USB,ALE - Automatic Link Establishment: 1. The o
+7185500,USB,ALE - Automatic Link Establishment: 1. The o
+7190000,LSB,Bandpläne: Mil Radar (OTH Radar BW 12khz RX 
+7200000,LSB,Bandpläne: 71007200 MHz 2700 Hz alle Betrieb
+7240000,AM,Bandpläne: Amateur Radio (EMC Emergency Comm
+7242500,AM,Bandpläne: Amateur Radio Cave Radio Net (alt
+7268000,AM,Bandpläne: Amateur Radio (Florida Hurican Wa
+7275000,AM,Bandpläne: Amateur Radio (Emergency Communic
+7290000,AM,Bandpläne: Amateur Radio (AM Modulation call
+7300000,LSB,Antennenbau: Beispiel 365 MHz x 2  73 MHz x 
+7302500,LSB,Bandpläne: Gov REMER Proteccion Civil SPAIN
+7305000,LSB,Bandpläne: BC BBC Woofferton
+7313500,AM,Bandpläne: Mil US Airforce MARS USA
+7325000,LSB,Bandpläne: BC BBC Great Britain
+7337000,USB,Bandpläne: Gov Secret Service (USB Numbers T
+7348000,LSB,Bandpläne: Gov FEMA Region 10 (FNARS) WASHIN
+7365000,LSB,Bandpläne: BC HCJB Radio (1.5 kW) WEENERMOOR
+7371320,LSB,Software Manuals: (a) In Alaska the assigned
+7395000,USB,Bandpläne: ORG UNHCR (USB voice) BOSNIEN
+7400000,LSB,Bandpläne: SRD inductive systems (7.400 - 8.
+7403000,LSB,Bandpläne: Gov Police FRANCE
+7418000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+7433500,LSB,Wiki: HLL2 7433.5 kHz ALL BROADCAST TIMES J3
+7441000,LSB,Bandpläne: Gov Police FRANCE
+7446000,AM,Bandpläne: Maritime DDH7 Seewetterdienste Ha
+7450000,LSB,Software Manuals: US142 In the bands 7.2-7.3
+7455000,LSB,Bandpläne: Mil US NAVY STANAG 4481 Davidsonv
+7460000,LSB,DARC Inn-Salzach (C15): A 7460 MHz.
+7465000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+7475000,USB,Bandpläne: Federal Aviation Administration (
+7477000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+7479000,AM,Bandpläne: SADA hamoniced Frequency (Fixed a
+7480000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+7484000,LSB,Bandpläne: Railway EUROBALISE Zugsicherungss
+7485000,USB,Bandpläne: Gov Federal Aviation Administrati
+7500000,USB,ALE - Automatic Link Establishment: between 
+7507000,LSB,Bandpläne: Gov USCG USN hurican net USA
+7517000,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+7532000,LSB,Bandpläne: Gov SHX Interpol Sockholm SWEDEN 
+7542000,LSB,Bandpläne: Mil ARMY NZ MILITARY Tactical Exe
+7543000,LSB,Bandpläne: EMS REMER CH3HF Proteccion Civil 
+7544000,LSB,Bandpläne: Mil ARMY NZ MILITARY (75Bd/850 wi
+7544500,LSB,Bandpläne: EMS REMER Proteccion Civil SPAIN
+7548000,LSB,Bandpläne: Gov VC03 unid Voice CHINA
+7549000,AM,Bandpläne: EMS American Red Cross USA
+7550000,LSB,Bandpläne: EMS US Red Cross USA
+7556000,LSB,Bandpläne: EMC National Emergency Management
+7574000,USB,Bandpläne: Gov Federal Aviation Administrati
+7575000,LSB,Bandpläne: Gov Police FRANCE
+7576000,LSB,Bandpläne: Gov Gendarmerie FRANCE
+7580000,LSB,Bandpläne: Mil Russian Forces RUS
+7600000,AM,Wiki: 431.17500 7.6 MHz CC1 Ivano-Frankivsk 
+7605000,LSB,Bandpläne: Mil ARMY NZ MILITARY Tactical Exe
+7611000,USB,Bandpläne: Gov Federal Aviation Administrati
+7635000,AM,Bandpläne: Gov Civil Air Patrol USA
+7646000,LSB,Bandpläne: Maritime F1B DDH7 RTTY Seewetterb
+7650000,AM,Bandpläne: Gov SADA hamoniced Frequency (Fix
+7652000,LSB,Bandpläne: PMR Austravel HF Safety Network V
+7655000,LSB,Bandpläne: Gov Police FRANCE
+7657000,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+7660000,USB,Bandpläne: Gov Australian Police HF Radio Ne
+7661000,USB,Bandpläne: Gov VKG (USB) Tx/Rx Broken Hill A
+7661500,USB,Bandpläne: Gov VKG Police Airwing (USB) Tx B
+7697000,AM,Bandpläne: EMS American Red Cross USA
+7698000,LSB,Bandpläne: EMS US Red Cross USA
+7700000,LSB,Bandpläne: Gov DOE SECOM Transportation Secu
+7701000,AM,Bandpläne: Mil Royal Air Force GB
+7755000,USB,Bandpläne: Gov Secret Service (USB Numbers T
+7756000,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+7765000,USB,Bandpläne: Gov FRO Frewilliga Radioorganisat
+7766400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+7771000,LSB,Bandpläne: Mil Danish Army 25 PVH Standard D
+7777000,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+7795000,LSB,Bandpläne: EMS Red Cross NEW ZEALAND
+7800000,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+7802000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+7805000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+7811000,AM,Bandpläne: American Forces Network Key West 
+7830000,LSB,Bandpläne: EMS Red Cross NEW ZEALAND
+7850000,LSB,Bandpläne: Gov CHU Time Signal (Call CHU Mod
+7861000,LSB,Bandpläne: Mil Navy RUSSIA
+7865000,USB,Bandpläne: Gov FRO Frewilliga Radioorganisat
+7866400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+7871500,CW,Bandpläne: ITU LA2A propagation experimental
+7880000,LSB,Bandpläne: Met F1C DDK3 Faksimile Deutscher 
+7890000,LSB,Bandpläne: PMR New Zealand 4WD Radio Network
+7899000,LSB,Bandpläne: PMR VKE-237 HF Radio Club AUSTRAL
+7899700,LSB,Bandpläne: EMS DRK Deutsches Rotes Kreuz
+7900000,LSB,Radargrundlagen: An 500 ms delay ocurrs at 7
+7902000,LSB,Bandpläne: Gov Police FRANCE
+7908800,LSB,Seefunk: 1900-0600 J3C
+7916000,LSB,Bandpläne: Gov Presse-Dienst Deutschland
+7919000,LSB,Bandpläne: Mil METO-IFOR in Bosnia
+7921000,LSB,Bandpläne: Gov Australian Antarctic Division
+7922500,LSB,Bandpläne: Gov Australian Antarctic Division
+7932000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+7935000,LSB,Bandpläne: Gov SECURE (Sate Emergency Capabi
+7950000,LSB,Software Manuals: (2) Second octave 4.150 to
+7960000,LSB,Bandpläne: Gov Australian Customs Service an
+7961500,LSB,Bandpläne: Gov Australian Customs Service an
+7990000,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+7995000,AM,Bandpläne: Gov Amundsen_Scott South Pole Sta
+7996000,LSB,Bandpläne: Gov US States Research Facilities
+7999000,LSB,Bandpläne: PMR Australian HF Touring Club AX
+8000000,AM,Bandpläne: SRD Mammadiagnostik Untersuchung 
+8013500,LSB,Bandpläne: Gov DOE SECOM Transportation Secu
+8015000,LSB,Bandpläne: Mil ARMY NZ MILITARY Tactical Exe
+8022000,LSB,Bandpläne: EMS VKS-737 Channel 2 Royal Flyin
+8027000,LSB,Bandpläne: PMR VMS-469 Reids Radio Data - Bu
+8033000,LSB,Bandpläne: Mil Russian Forces RUS
+8040000,LSB,Wiki: GYA 8040.0kHz Alternative 24 hour J3C 
+8043000,LSB,Bandpläne: PMR Australian HF Touring Club AX
+8055000,LSB,Bandpläne: Mil ROYAL NZ ARMY AUCKLAND NEW ZE
+8083000,LSB,Bandpläne: PMR VMS-469 Reids Radio Data - Bu
+8086000,LSB,Bandpläne: Mil NATO STANAG 4481 also known a
+8087000,USB,Bandpläne: Mil NATO Bookshelf Network (USB) 
+8090000,LSB,Bandpläne: Gov US States Research Facilities
+8092000,LSB,Bandpläne: Gov US States Research Facilities
+8101000,LSB,Bandpläne: MHz Maritime Shared maritime 8 MH
+8110000,LSB,Bandpläne: Gov Australian Antarctic Division
+8120000,LSB,Bandpläne: Mil Navy RUSSIA
+8125000,USB,Bandpläne: GovFederal Aviation Administratio
+8128000,LSB,Bandpläne: Mil Navy RUSSIA
+8131000,AM,Bandpläne: Mil Russian Air Force RUS
+8150000,LSB,Software Manuals: Bn  8.15 MHz
+8160000,LSB,Bandpläne: PMR Australian HF Touring Club AX
+8165000,LSB,Bandpläne: EMS Royal Flying Doctor Service (
+8169000,LSB,Bandpläne: BC Star-Star Bc.Station TWN
+8176000,LSB,Bandpläne: Gov Port Hedland Radio AUS
+8182600,LSB,Bandpläne: EMS International Committee Red C
+8186400,LSB,Bandpläne: EMS International Committee Red C
+8191000,LSB,Bandpläne: MHz Maritime Shared maritime 8 MH
+8195000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8200000,LSB,Bandpläne: SRD Warensicherungssystem (Bgel b
+8201000,LSB,Bandpläne: Maritime Simplex MISSISSIPPI RIVE
+8213000,LSB,Bandpläne: Maritime Simplex MISSISSIPPI RIVE
+8288000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8291000,USB,Bandpläne: Maritime GMDSS International dist
+8291100,LSB,Bandpläne: 0233 Luanda (D3E) 4143.6 8291.1 k
+8294000,LSB,Bandpläne: Maritime Maritim simplex USA
+8297000,AM,Australian Modernised High Frequency Communi
+8298400,LSB,Bandpläne: Gov US States Research Facilities
+8300000,LSB,Bandpläne: RADAR WERA Ocean backscatter Rada
+8301500,LSB,Bandpläne: Maritime Datenbertragung im Seefu
+8328000,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+8330000,LSB,DARC Inn-Salzach (C15): C 833 MHz
+8330200,LSB,Bandpläne: Met Radio Robot for Meteorologica
+8330800,LSB,Bandpläne: Met Radio Robot for Meteorologica
+8337500,LSB,Bandpläne: Maritime Datenbertragung im Seefu
+8340000,LSB,Bandpläne: RADAR WERA ocean backscatter rada
+8340300,LSB,Bandpläne: Maritime bertragung von ozeanogra
+8341500,LSB,Bandpläne: Maritime bertragung von ozeanogra
+8345000,LSB,Bandpläne: Mil Navy RUSSIA
+8350000,LSB,Bandpläne: RADAR ocean backscatter radar (30
+8360000,LSB,Radargrundlagen: 8.34  8.36 MHz
+8364000,LSB,Bandpläne: Maritime Maritime Survival Craft
+8376500,USB,Bandpläne: GMDSS distress and safety traffic
+8380000,LSB,Radargrundlagen: 8.340  8.380 MHz
+8382000,LSB,Bandpläne: Mil ROYAL NZ ARMY AUCKLAND NEW ZE
+8400000,AM,Bandpläne: F1ZJL Amateur Radio Repeater (FM 
+8412500,LSB,Wiki: XSQ 8412.5 kHz ALL BROADCAST TIMES F3C
+8414500,USB,Bandpläne: Maritime DSC (GMDSS) distress and
+8416500,USB,Bandpläne: Maritime GMDSS Transmission by co
+8420000,LSB,Bandpläne: Gov US States Research Facilities
+8440000,LSB,Bandpläne: Mil Navy RUSSIA
+8443000,AM,Bandpläne: Maritime NAVDAT (NAVDAT Channel C
+8464000,USB,Bandpläne: Gov Secret Service (USB Numbers T
+8467500,LSB,Seefunk: JJC 8467.5 kHz ALL BROADCAST TIMES 
+8478500,LSB,Wiki: in STANAG4285
+8497800,CW,Zahlensender/Station Profiles: 2011. At the 
+8500000,AM,Bandpläne: SRD VDSL2 Deutsche Telekom (VDSL2
+8502000,LSB,Bandpläne: Gov US Coastguard (Weather Voice 
+8503900,LSB,Seefunk: ALL BROADCAST TIMES J3C 4 kW
+8516000,LSB,Bandpläne: Railway EUROLOOP Zugsicherungssys
+8537500,AM,Bandpläne: F5ZIM Amateur Radio Repeater (FM 
+8540000,LSB,DARC Inn-Salzach (C15): schwingen.
+8545000,LSB,DARC Inn-Salzach (C15): B VFO 2365 MHz CO1 5
+8554400,LSB,Software Manuals: 6400.5 8490 and 8554.4 kHz
+8560000,LSB,Software Manuals: Bn  8.56 MHz
+8589000,LSB,Software Manuals: (local) on 6.446 and 8.589
+8600000,AM,Wiki: 439.67500 -8.6 MHz CC1 ROKOSOVO Tovsta
+8647800,AM,Software Manuals: Examples are 8480.3 8626.8
+8650000,AM,Bandpläne: F1ZUA Amateur Radio Repeater (FM 
+8675000,AM,Bandpläne: F5ZFZ Amateur Radio Repeater (Shi
+8677000,LSB,Wiki: CBV 8677.0 kHz ALL BROADCAST TIMES J3C
+8696000,LSB,Wiki: CBM 8696.0 kHz ALL BROADCAST TIMES J3C
+8700000,AM,Bandpläne: F5ZGG Amateur Radio Repeater (FM 
+8704500,LSB,Software Manuals: 6.418 8.314 8.7045 MHz (ce
+8707000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8710000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8713000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8716000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8719000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8722000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8725000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8728000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8731000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8734000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8737000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8737500,AM,Bandpläne: F5ZHW Amateur Radio Repeater (Shi
+8740000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8743000,LSB,Bandpläne: Met Bangkok Meteo
+8750000,AM,Bandpläne: F5ZHT Amateur Radio Repeater (FM 
+8764000,LSB,Bandpläne: Gov US Coastguard (Weather Voice 
+8797000,LSB,Bandpläne: Gov Stockholm Radio S
+8800000,LSB,Bandpläne: SRD inductive systems (7.400 - 8.
+8803000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8805700,LSB,Bandpläne: 0030 Mahina 2620 8805.7 kHz FRENC
+8806000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8809000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8812000,LSB,Bandpläne: Maritime (8 MHz Maritime duplex C
+8819000,USB,Bandpläne: Air Tashkent Volmet x20x50 UZB
+8825000,USB,Bandpläne: Air Com.Rivadavia Volmet x30 ARG
+8828000,USB,Bandpläne: Air Auckland Volmet x20x50 NZL
+8831000,AM,Bandpläne: Air Shannon Aeradio IRL
+8834000,AM,Bandpläne: Air Johannesburg HFDL (ID8) AFS
+8843000,AM,Bandpläne: Air San Francisco Radio USA
+8846000,AM,Bandpläne: Air New York Radio CAR-A USA
+8847000,AM,Bandpläne: Air Russia Airforce RUS
+8849000,USB,Bandpläne: Air Guangzhou Volmet x0030 CHN
+8855000,AM,Bandpläne: Air Cayenne Radio GUF
+8861000,AM,Bandpläne: Air Las Palmas Radio CNR
+8864000,AM,Bandpläne: Air Shannon Aeradio IRL
+8867000,AM,Bandpläne: Air San Francisco Radio USA
+8870000,AM,Bandpläne: Air San Francisco Radio UAS
+8876800,AM,Bandpläne: Air DZS4 Manila Radio PHL
+8878000,AM,Bandpläne: Air Bucuresti Aero ROU
+8879000,AM,Bandpläne: Air Nordatlantik C-Route (Kurzwel
+8885000,AM,Bandpläne: Air Al Muharraq HFDL (ID15) BHR
+8886000,AM,Bandpläne: Air Krasnoyarsk HFDL (ID14) RUS
+8888000,USB,Bandpläne: Air Novosibir Volmet x1040 RUS
+8891000,AM,Bandpläne: Air Shannon Aeradio IRL
+8894000,AM,Bandpläne: Air Albrook HFDL (ID11) PNR
+8900000,AM,Bandpläne: F1ZIX Amateur Radio Repeater (FM 
+8903000,CW,Bandpläne: Air San Francisco Radio CWP USA
+8906000,USB,Bandpläne: Air Crdoba Volmet x25 x45 ARG
+8912000,USB,Bandpläne: Gov Federal Aviation Administrati
+8915000,AM,Bandpläne: Air San Francisco Radio USA
+8918000,AM,Bandpläne: Air New York Radio CAR-B USA
+8921000,AM,Bandpläne: Air Auckland HFDL (ID5) NZL
+8927000,AM,Bandpläne: Air San Francisco HFDL(ID1) USA
+8930000,AM,Bandpläne: Air Stockholm Radio (Air) S
+8933000,AM,Bandpläne: Air San Francisco R. LDOC USA
+8936000,AM,Bandpläne: Air Aerautical simplex SCHWEIZ SW
+8938000,LSB,Bandpläne: Gov Australian Antarctic Division
+8939000,USB,Bandpläne: Air VOLMET CIS PETERSBURG RUSSIA
+8942000,AM,Bandpläne: Air Shannon HFDL (ID7) IRL
+8945000,AM,Bandpläne: Air Airport Kangerlussuaq GREENLA
+8948000,AM,Bandpläne: Air Canarias HFDL (ID17) CNR
+8951000,AM,Bandpläne: Air San Francisco Radio NP USA
+8954000,AM,Bandpläne: Air Shannon Aeradio IRL
+8957000,AM,Bandpläne: Air Santa Cruz HFDL (ID13) BOL
+8965000,AM,Bandpläne: Mil USAF Thule Air Base GREENLAND
+8968000,LSB,Bandpläne: Gov by SINGAPORE is subject to co
+8971000,LSB,Bandpläne: Mil NATO E-3 AWACS frequency call
+8972000,AM,Bandpläne: Mil France Air Force FRANCE
+8974000,LSB,Bandpläne: Mil NZ NAVY (1900-1000 CONTINUOUS
+8977000,LSB,Bandpläne: Mil ROYAL NAVY Yeovilton Ops (Pri
+8980000,LSB,Bandpläne: Mil NATO E-3 AWACS frequency call
+8982000,LSB,Bandpläne: Mil US Navy Adriatic Taskforce
+8984000,AM,Bandpläne: Air DLH Lufthansa Berlin DEUTSCHL
+8986000,LSB,Bandpläne: Mil NATO STANAG 4481
+8987000,AM,Bandpläne: Mil Royal Air Force GB
+8992000,AM,Bandpläne: Mil US AIRFORCE HFGCS (High Frequ
+8993000,LSB,Bandpläne: Mil ROYAL NAVY Portland ops Great
+8997000,LSB,DARC Inn-Salzach (C15): B 89970 MHz
+8998500,LSB,DARC Inn-Salzach (C15): A 89985 MHz
+9000000,AM,Bandpläne: GB7TH Amateur Radio Repeater (DMR
+9001500,LSB,DARC Inn-Salzach (C15): Pruefungsfragen
+9003000,LSB,DARC Inn-Salzach (C15): D 90030 MHz
+9003500,USB,High Frequency Global Communication System (
+9007000,LSB,Bandpläne: Gov US States Research Facilities
+9013000,LSB,Bandpläne: Mil ROYAL NAVY Prestwick (Primary
+9016000,AM,Bandpläne: Mil USAF Thule Air Base GREENLAND
+9019000,LSB,Bandpläne: Gov by MALAYSIA is subject to coo
+9023000,AM,Bandpläne: Gov Amundsen_Scott South Pole Sta
+9025000,AM,Bandpläne: Mil German Airforce DEUTSCHLAND
+9031000,LSB,Bandpläne: Mil Defence High Frequency Commun
+9032000,USB,Bandpläne: Gov Australian Antarctic Division
+9034000,AM,Bandpläne: Gov US States Research Facilities
+9045000,LSB,Bandpläne: Gov National SAR Agency (secondar
+9047000,LSB,Bandpläne: Gov VCN3 AUSTRALIA
+9050000,LSB,Bandpläne: RADAR SuperDARN (SuperDARN Super 
+9053000,LSB,Bandpläne: Gov Australian Police HF Radio Ne
+9057000,AM,Australian Modernised High Frequency Communi
+9065000,AM,Bandpläne: Gov HM01 (AM) Havanna Cuba
+9071000,LSB,Bandpläne: Gov National Emergency Management
+9077000,USB,Bandpläne: Gov FRO Frewilliga Radioorganisat
+9078400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+9081000,LSB,Bandpläne: PMR VMS-469 Reids Radio Data - Bu
+9088000,LSB,Bandpläne: Mil ARMY NZ MILITARY Tactical Exe
+9110000,LSB,Bandpläne: BC Radio Mayak (FM BC) KRASNOFIMS
+9118000,USB,Bandpläne: Mil NATO Bookshelf Network (USB) 
+9130000,LSB,Bandpläne: Mil Royal Navy Faslane
+9144000,CW,Bandpläne: Mil Air defence CW RUSSIA RUS
+9150000,LSB,Bandpläne: RADAR Ocean backscatter Radar (HF
+9162000,LSB,Bandpläne: PMR National Demonstration Channe
+9170000,LSB,Bandpläne: UNKNOWN 9.170 MHZ - OTHR Over The
+9190000,USB,Bandpläne: Gov FRO Frewilliga Radioorganisat
+9191400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+9198500,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+9200000,AM,Bandpläne: F5ZJV Amateur Radio Repeater (DMR
+9202000,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+9250000,LSB,Zahlensender/Neuer Ordner: Oberwelle 925000 
+9251000,USB,Bandpläne: Gov Secret Service (USB Numbers T
+9260000,USB,Bandpläne: Mil NATO Bookshelf Network (USB) 
+9290000,LSB,Bandpläne: RADAR Ocean backscatter Radar (HF
+9305000,LSB,Bandpläne: Gov Government (9.305 - 9.355 MHz
+9311500,AM,Bandpläne: EMS St John Ambulance Service AUS
+9315500,AM,Bandpläne: EMS St John Ambulance Service AUS
+9323000,LSB,Bandpläne: PMR Austravel HF Safety Network V
+9335000,LSB,Bandpläne: RADAR WERA ocean backscatter rada
+9340000,LSB,Bandpläne: Mil ROYAL NZ ARMY AUCKLAND NEW ZE
+9355000,LSB,Bandpläne: Gov Government (9.305 - 9.355 MHz
+9356400,LSB,Bandpläne: EMS International Committee Red C
+9360000,LSB,Bandpläne: PMR VMS-469 Reids Radio Data - Bu
+9361000,LSB,Bandpläne: Gov Presse-Dienst Deutschland
+9380000,LSB,Bandpläne: Gov USCG USN hurican net USA
+9400000,LSB,Bandpläne: BC 31 Meters Broadcast Band (9.40
+9410000,LSB,Bandpläne: BC BBC Great Britain
+9430000,LSB,Bandpläne: BC EMERGENCY BROADCASTING FRANCE
+9450000,USB,ALE - Automatic Link Establishment: MHz. The
+9455000,LSB,DARC Inn-Salzach (C15): A VFO 4635 MHz CO1 4
+9460000,LSB,DARC Inn-Salzach (C15): schwingen.
+9462000,USB,High Frequency Global Communication System (
+9500000,LSB,Bandpläne: SRD HomePNA (5.500 - 9.500 MHz Ho
+9505000,LSB,Bandpläne: BC BBC Woofferton
+9545000,LSB,DARC Inn-Salzach (C15): C VFO 4635 MHz CO1 4
+9565000,LSB,Bandpläne: BC United Nations Broadcasting UN
+9662500,AM,Bandpläne: F1ZIM Amateur Radio Repeater (FM 
+9700000,LSB,Bandpläne: 10 Channels auto scanning CS 25 k
+9745000,LSB,Bandpläne: BC HCJB Radio QUITIO EQUADOR
+9760000,LSB,Bandpläne: BC VOA USA
+9775000,LSB,Bandpläne: Gov Nur fr Verbindungen innerhalb
+9800000,AM,Airport & Space: ist 98 MHz. Wegen der Nutzu
+9875000,AM,Bandpläne: F1ZXS Amateur Radio Repeater (FM 
+9900000,LSB,Bandpläne: BC 31 Meters Broadcast Band (9.40
+9906000,LSB,Bandpläne: Mil NATO LINK-11 Data NATO
+9914000,USB,Bandpläne: Gov Federal Aviation Administrati
+9915000,USB,Bandpläne: Gov Federal Aviation Administrati
+9918000,LSB,Bandpläne: Gov DOE SECOM Transportation Secu
+9940000,LSB,Bandpläne: Gov Australian Antarctic Division
+9975000,AM,Bandpläne: F1ZFG Amateur Radio Repeater (FM 
+9982500,USB,Bandpläne: Gov Federal Aviation Administrati
+9985000,LSB,Bandpläne: PMR VKE-237 HF Radio Club AUSTRAL
+9995000,LSB,Bandpläne: Gov Government (9.900 - 9.995 MHz
+9996000,LSB,Bandpläne: Gov RWM Zeitsignalsender (8 KW) M
+10000000,USB,Bandpläne: 50 khz max 50W ERP duplex shift 1
+10003000,USB,Bandpläne: SAR operations concerning manned 
+10005000,USB,Bandpläne: 10.003-10.005 MHz Weltraumforschu
+10018000,AM,Bandpläne: Air Kabul Airport AFGHANISTAN
+10020000,USB,Radargrundlagen: 9.980  10.020 MHz (10.000 W
+10021000,AM,Bandpläne: Air Shannon Aeradio IRL
+10024000,AM,Bandpläne: Air COCESNA Cenamer Control HND
+10027000,AM,Bandpläne: Air Molokai HFDL (ID2) HWA
+10036000,AM,Bandpläne: Air Shannon Aeradio H IRL
+10042000,AM,Bandpläne: Air Airport Kangerlussuaq GREENLA
+10048000,AM,Bandpläne: Air San Francisco Radio NP USA
+10051000,USB,Bandpläne: Air Gander Volmet x20x50 CAN
+10057000,AM,Bandpläne: Air San Francisco Radio CEP USA
+10060000,AM,Bandpläne: Air Seoul Muan HFDL (ID10) KOR
+10063000,AM,Bandpläne: Air Albrook HFDL (ID11) PNR
+10066000,AM,Bandpläne: Air Hat Yai HFDL (ID6) THA
+10066400,USB,Bandpläne: EMS International Committee Red C
+10075000,AM,Bandpläne: Air Al Muharraq HFDL (ID15) BHR
+10078000,USB,Bandpläne: Air Deutsche Lufthansa (DLH Haupt
+10081000,AM,Bandpläne: Air USA San Francisco HFDL(ID1) U
+10084000,AM,Bandpläne: Air Air Auckland HFDL (ID5) NZL
+10087000,AM,Bandpläne: Air Krasnoyarsk HFDL (ID14) RUS
+10090000,USB,Bandpläne: Air VOLMET MOSKAU RUS
+10093000,AM,Bandpläne: Air Barrow HFDL (ID9) ALS
+10100000,AM,Bandpläne: Amateur Radio (30 Meter Band 10.0
+10100800,USB,Bandpläne: Met DDK9 RTTY F1B Seewetterdienst
+10106900,USB,Bandpläne: EMS Austrian Red Cross OE
+10115000,USB,Bandpläne: Amateur Radio (WICEN Emergency Co
+10118100,USB,Bandpläne: EMS Austrian Red Cross OE
+10126000,USB,Software Manuals: Racal MSM-1250 (military s
+10130000,USB,Bandpläne: RADAR British OTH-B (BW 40 khz) A
+10135000,USB,Bandpläne: EMS Austrian Red Cross OE
+10136000,AM,Bandpläne: Amateur Radio (FT-8) EUROPA
+10138000,USB,Bandpläne: Amateur Radio (HB9NF Notfunk Zuer
+10138700,USB,Software Manuals: Mein SDR war auf 101387 kH
+10140000,CW,Bandpläne: 1010010140 MHz 200 Hz CW Aktivitä
+10144000,CW,Bandpläne: DK0WCY Amateur Radio Beacon DEUTS
+10145000,AM,Bandpläne: OE3XEC Winlink Amateur Radio Gate
+10145500,USB,Bandpläne: Amateur Radio Ale System Emergenc
+10147300,AM,Bandpläne: Amateur Radio (APRS R300 Robust P
+10149300,AM,Bandpläne: Amateur Radio (APRS 300 Bd 1600 H
+10150000,AM,Bandpläne: Amateur Radio (30 Meter Band 10.0
+10151800,USB,Bandpläne: EMS International Committee Red C
+10153000,USB,Bandpläne: Mil PTR NAU US Navy PTR
+10161400,USB,Bandpläne: EMS REMER Proteccion Civil SPAIN
+10180000,USB,Bandpläne: EMS VKS-737 Channel 7 Royal Flyin
+10190000,USB,Bandpläne: RADAR SuperDARN (SuperDARN Super 
+10199000,AM,Bandpläne: Mil Royal Air Force London
+10200000,USB,Bandpläne: SRD inductive systems (10.200 - 1
+10203000,USB,Bandpläne: PMR Austravel HF Safety Network V
+10230000,AM,Amateurfunksateliten: Frequencies (master cl
+10240000,USB,DARC Inn-Salzach (C15): B Der VFO muss bei 1
+10250000,USB,DARC Inn-Salzach (C15): B 1011025 MHz
+10263000,USB,Bandpläne: Mil Navy RUSSIA
+10273000,USB,Bandpläne: EMS DRK Deutsches Rotes Kreuz
+10281000,USB,Bandpläne: SRD HdO Hrgerte (Near Field Magne
+10284000,USB,Bandpläne: EMS International Committee Red C
+10295000,USB,Bandpläne: Gov Australian Police HF Radio Ne
+10300000,USB,Software Manuals: R  10 Mbps Bn  10.3 MHz 10
+10310000,AM,Bandpläne: Gov SADA hamoniced Frequency (Fix
+10315000,AM,Bandpläne: Mil NATO Naval Air Net also NATO 
+10320000,AM,Bandpläne: Mil American Forces Network Pearl
+10321500,USB,Bandpläne: Weird signal on 10321.5 khz
+10408500,CW,Bandpläne: ITU LA2A propagation experimental
+10410000,USB,Bandpläne: Mil Radar (Typ 29B6 Radar) RUSSIA
+10425000,USB,Bandpläne: Mil Navy RUSSIA
+10426000,USB,Bandpläne: Gov Secret Service (USB Numbers T
+10435000,USB,Bandpläne: Gov Australian Customs Service an
+10436500,USB,Bandpläne: Gov Australian Customs Service an
+10438000,USB,Bandpläne: Gov National Emergency Management
+10440000,AM,Bandpläne: Gov SADA hamoniced Frequency (Fix
+10448000,USB,Bandpläne: Mil NATO LINK-11 Data NATO
+10461000,USB,Bandpläne: Gov Federal Aviation Administrati
+10493000,USB,Bandpläne: Gov FEMA Region 10 (FNARS) WASHIN
+10500000,USB,Bandpläne: SRD periphere Gefe Untersuchung (
+10502000,USB,Bandpläne: Gov Australian Police HF Radio Ne
+10503500,USB,Bandpläne: Gov Australian Police HF Radio Ne
+10505000,USB,Bandpläne: Gov Australian Police HF Radio Ne
+10506000,USB,Bandpläne: Gov VKG (USB) Tx/Rx Broken Hill A
+10506500,USB,Bandpläne: Gov VKG Police Airwing (USB) Tx B
+10515000,USB,Bandpläne: Gov Federal Aviation Administrati
+10535000,USB,Software Manuals: (8 min 28 min and 48 min f
+10543000,USB,Bandpläne: Mil Navy RUSSIA
+10586000,AM,Bandpläne: Gov Civil Air Patrol USA
+10600000,USB,Bandpläne: SRD Phonak ComPilot (induktive be
+10641000,AM,Bandpläne: Gov US States Research Facilities
+10700000,USB,Bandpläne: SRD Zwischenfrequenz (Zwischenfre
+10730000,USB,Bandpläne: 10.730Mhz Uknown Signal . Signal 
+10750000,USB,Radargrundlagen: fZF  1075 MHz
+10760000,USB,Bandpläne: SRD Short Range Devices (10.440 -
+10775000,USB,Bandpläne: Gov FRO Frewilliga Radioorganisat
+10776400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+10780000,USB,Bandpläne: GOV Cape Radio CAPE CANAVERAL USA
+10794000,AM,Australian Modernised High Frequency Communi
+10796000,USB,Bandpläne: Mil Navy RUSSIA
+10830000,USB,Bandpläne: Gov FRO Frewilliga Radioorganisat
+10831400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+10895000,USB,Bandpläne: Mil NATO LINK-11 Data NATO
+10900000,USB,Bandpläne: SAT GOES 16 Satellite (downlink B
+10915000,AM,Bandpläne: Mil NATO/SFOR supply airlift Prim
+10965000,USB,Bandpläne: Gov Australian Customs Service an
+10966500,USB,Bandpläne: Gov Australian Customs Service an
+11000000,USB,Bandpläne: SRD Augen Untersuchung (7.000  11
+11004000,USB,Bandpläne: Gov US States Research Facilities
+11013500,USB,Bandpläne: PMR Australian HF Touring Club AX
+11016000,AM,Bandpläne: Mil Link11 US Naval Air Station M
+11016500,USB,Bandpläne: PMR Australian HF Touring Club AX
+11030000,USB,Bandpläne: Mil OEY-41 Austrian Army STERREIC
+11031000,AM,Bandpläne: Mil Royal Air Force GB
+11039000,USB,Bandpläne: Met DDH 9 RTTY F1B Seewetterberic
+11055000,USB,Bandpläne: Gov Australian Customs Service an
+11056500,USB,Bandpläne: Gov Australian Customs Service an
+11085500,USB,Image Communication on Short Waves: frequenc
+11086500,USB,Seefunk: GYA 11086.5kHz 0600Z-2000Z J3C 10 k
+11090000,USB,Bandpläne: Gov Federal Aviation Administrati
+11112000,USB,Bandpläne: Mil Radar (Typ 29B6 Radar) RUSSIA
+11117000,USB,Bandpläne: Gov National Emergency Management
+11140000,AM,Bandpläne: PMR SADA hamoniced Frequency (Fix
+11143500,AM,Bandpläne: PMR SADA hamoniced Frequency (Fix
+11144000,USB,Bandpläne: Mil Military RUSSIA RUS
+11155000,USB,Bandpläne: Mil Navy RUSSIA
+11160000,USB,Bandpläne: Mil ROYAL NZ ARMY WAIOURU NEW ZEA
+11167000,USB,Bandpläne: Gov Gendarmerie FRANCE
+11168600,USB,Bandpläne: Mil NATO LINK-11 Data NATO
+11172000,USB,Bandpläne: Data Automatic DTC-Mail and voice
+11175000,AM,Bandpläne: Mil US AIRFORCE HFGCS (High Frequ
+11181000,AM,Bandpläne: Mil USAF Thule Air Base GREENLAND
+11190000,USB,DARC Inn-Salzach (C15): C 11190 MHz.
+11192500,USB,High Frequency Global Communication System (
+11193000,AM,Bandpläne: Air Moscow Aero Russia
+11199000,USB,Bandpläne: Gov by SINGAPORE is subject to co
+11202000,AM,Bandpläne: Gov Public Protection and Disaste
+11206000,USB,Bandpläne: Gov by SINGAPORE is subject to co
+11213000,USB,Bandpläne: Mil NATO STANAG 4481 also known a
+11217000,AM,Bandpläne: Gov Public Protection and Disaste
+11220000,AM,Bandpläne: Mil USAF Thule Air Base GREENLAND
+11226000,AM,Bandpläne: Mil Air Force Base MORON SPAIN
+11226700,USB,Zahlensender: ie actual centre frequency of 
+11228000,USB,Bandpläne: Mil NATO E-3 AWACS frequency call
+11229000,USB,Bandpläne: Mil DHN66 GAF Geilenkirchen
+11230000,AM,Bandpläne: Gov Public Protection and Disaste
+11235000,USB,Bandpläne: Mil NZ NAVY (1900-1000 CONTINUOUS
+11237000,AM,Bandpläne: Air ehemalige Interflug Berlin (C
+11237500,AM,Bandpläne: Air DLH Lufthansa Berlin DEUTSCHL
+11243000,AM,Bandpläne: Mil Royal Air ForceGibraltar Flig
+11244000,AM,Bandpläne: Mil USAF Thule Air Base GREENLAND
+11245000,AM,Bandpläne: Mil Air Traffic around Camp Darby
+11247000,USB,Bandpläne: Mil Defence High Frequency Commun
+11253000,USB,Bandpläne: Mil Defence High Frequency Commun
+11256000,AM,Bandpläne: Gov Amundsen_Scott South Pole Sta
+11257500,AM,Bandpläne: Gov US States Research Facilities
+11265000,AM,Bandpläne: Mil German Airforce DEUTSCHLAND
+11270000,USB,Bandpläne: Mil NATO E-3 AWACS frequency call
+11271000,AM,Bandpläne: Mil US Airforce THULE GREENLAND
+11279000,USB,Bandpläne: Gander Radio MWARA USA
+11288000,USB,Bandpläne: Gov Federal Aviation Administrati
+11300000,AM,HFDL: There are seven main clusters of activ
+11306000,AM,Bandpläne: Air Agana Guam HFDL (ID16) GUM
+11309000,AM,Bandpläne: Air New York Radio NAT-E USA
+11312000,AM,Bandpläne: Air Molokai HFDL (ID2) HWA
+11318000,USB,Bandpläne: Air Novosibir Volmet x1040 RUS
+11318500,AM,Bandpläne: Air IBERIA Madrid SPAIN
+11321000,AM,Bandpläne: Air Johannesburg HFDL (ID8) AFS
+11327000,AM,Bandpläne: Air San Francisco HFDL(ID1) USA
+11330000,AM,Bandpläne: Air New York Radio CAR-B USA
+11336000,AM,Bandpläne: Air Shannon Aeradio C IRL
+11342000,AM,Bandpläne: Air San Francisco R. LDOC USA
+11345000,AM,Bandpläne: Air Stockholm Radio (Air) S
+11348000,AM,Bandpläne: Air Canarias HFDL (ID17) CNR
+11354000,AM,Bandpläne: Air Barrow HFDL (ID9) ALS
+11360000,AM,Bandpläne: Air Russia Airforce RUS
+11363000,AM,Bandpläne: Air Shannon Aeradio H IRL
+11369000,USB,Bandpläne: Air Ezeiza Volmet x01 ARG
+11384000,CW,Bandpläne: Air San Francisco Radio CWP USA
+11387000,USB,Bandpläne: Air Singapore Volmet x20x50 SNG
+11396000,AM,Bandpläne: Air New York Radio NAT-A USA
+11405000,USB,Bandpläne: Gov FRO Frewilliga Radioorganisat
+11406400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+11407000,USB,Bandpläne: PMR Australian HF Touring Club AX
+11413000,USB,Bandpläne: PMR National Demonstration Channe
+11421600,USB,Wiki: ARQ-E3 signal 192 Baud 388 Hz 114216 k
+11421700,USB,Wiki: of few stations can still be found on 
+11445000,USB,Bandpläne: Gov National SAR Agency (primary 
+11450000,USB,Bandpläne: PMR Australian HF Touring Club AX
+11462000,AM,Bandpläne: Gov Number Station AM CUBA
+11485700,USB,Bandpläne: Mil ROYAL NZ ARMY AUCKLAND NEW ZE
+11487000,USB,Bandpläne: PMR VKE-237 HF Radio Club AUSTRAL
+11490000,USB,Bandpläne: Gov Australian Antarctic Division
+11491400,CW,Bandpläne: Gov FRO Frewilliga Radioorganisat
+11491500,USB,Bandpläne: Gov Australian Antarctic Division
+11494000,AM,Australian Modernised High Frequency Communi
+11500000,USB,Bandpläne: zwischen 1.6-11.5 MHz wird abgeta
+11512000,USB,Bandpläne: Mil Radar (Typ 29B6 Radar) RUSSIA
+11538000,USB,Bandpläne: Gov ONA20 INTERPOL Bruessel BELGI
+11545000,USB,Bandpläne: Gov Secret Service (USB Numbers T
+11552000,USB,Bandpläne: Gov NGD US NAVY McMurdo Antarctis
+11553000,AM,Bandpläne: Gov Amundsen_Scott South Pole Sta
+11554000,USB,Bandpläne: Gov US States Research Facilities
+11555000,USB,Bandpläne: Gov DOE SECOM Transportation Secu
+11600000,USB,Bandpläne: BC 25 Meters Broadcast Band (11.6
+11607000,USB,Bandpläne: Mil ROYAL NZ ARMY LINTON NEW ZEAL
+11610000,USB,Bandpläne: Mil ROYAL NZ ARMY LINTON NEW ZEAL
+11612000,USB,Bandpläne: EMS VKS-737 Channel 3 Royal Flyin
+11637000,USB,Bandpläne: Gov Federal Aviation Administrati
+11650000,USB,Bandpläne: Gov Nur fr Verbindungen innerhalb
+11700000,USB,Bandpläne: Gov Nur fr Verbindungen innerhalb
+11710000,USB,Bandpläne: BC Shortwave Broadcast NORTH KORE
+11775000,USB,Bandpläne: BC HCJB Radio QUITIO EQUADOR
+11801000,USB,Bandpläne: Gov FEMA Region 10 (FNARS) WASHIN
+11840000,USB,Bandpläne: BC EMERGENCY BROADCASTING FRANCE
+11900000,USB,Radargrundlagen: HF-radars
+11957000,USB,Bandpläne: Gov FEMA Region 10 (FNARS) WASHIN
+11975000,USB,Bandpläne: Gov Nur fr Verbindungen innerhalb
+11990000,USB,Bandpläne: BC Emergency Broadcasts (USB) KUW
+12000000,AM,Bandpläne: SRD VDSL2 (VDSL2 up and downstrea
+12050000,USB,Bandpläne: Gov Nur fr Verbindungen innerhalb
+12060000,USB,Bandpläne: Mil ROYAL NZ ARMY AUCKLAND NEW ZE
+12095000,USB,Bandpläne: BC BBC Great Britain
+12100000,USB,DARC Inn-Salzach (C15): B Der VFO muss bei 1
+12110000,USB,Bandpläne: Gov Press ROMPRES News 50bd/500 B
+12129000,USB,High Frequency Global Communication System (
+12133000,AM,Bandpläne: Mil American Forces Network Key W
+12145000,AM,Bandpläne: Mil Royal Air Force London
+12148200,USB,Bandpläne: Gov Australian Antarctic Division
+12157000,USB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+12160000,USB,GMDSS: Reykjavik Radio 6405.00N 02151.00W No
+12172000,USB,Bandpläne: PMR VCN5 AUSTRALIA
+12190000,USB,Bandpläne: RADAR SuperDARN (SuperDARN Super 
+12197000,USB,Bandpläne: PMR VKE-237 HF Radio Club AUSTRAL
+12199500,USB,Bandpläne: Gov Federal Aviation Administrati
+12200000,USB,Bandpläne: BC 25 Meters Broadcast Band (11.6
+12216000,USB,Bandpläne: Gov FEMA Region 10 (FNARS) WASHIN
+12219000,USB,High Frequency Global Communication System (
+12221000,AM,Bandpläne: Gov US States Research Facilities
+12224500,USB,Bandpläne: Gov OWS3 Interpol Kopenhagen SWED
+12227000,USB,Bandpläne: Gov NGD US NAVY Antarctis Navigat
+12230000,USB,Bandpläne: Maritime (12 MHz Maritime duplex 
+12232000,USB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+12233000,USB,Bandpläne: Maritime (12 MHz Maritime duplex 
+12247000,USB,Bandpläne: Ship 12.230 - 12.247 MHz Step 3 k
+12263000,USB,Bandpläne: Maritime Hamburg Radio (ITU Ch 12
+12270000,USB,Bandpläne: Mil ROYAL NZ ARMY AUCKLAND NEW ZE
+12285000,USB,Bandpläne: Mil NATO LINK-11 Data NATO
+12290000,USB,Bandpläne: Maritime GMDSS distress and safet
+12299000,USB,Bandpläne: Maritime Hamburg Radio (ITU Ch 12
+12333000,USB,Bandpläne: Gov Antarktis Neumayer-Station II
+12345400,USB,Bandpläne: Gov US States Research Facilities
+12347000,USB,Bandpläne: Maritime (12 MHz Maritime duplex 
+12353000,USB,Bandpläne: Maritime Maritim simplex USA
+12356000,USB,Bandpläne: Maritime Maritim simplex USA
+12357400,USB,Bandpläne: Gov US States Research Facilities
+12359000,USB,Bandpläne: Maritime Maritim simplex USA
+12362000,USB,Bandpläne: Maritime Simplex MISSISSIPPI RIVE
+12365000,USB,Bandpläne: Maritime Simplex MISSISSIPPI RIVE
+12369500,USB,Bandpläne: Maritime Datenbertragung im Seefu
+12394000,USB,Bandpläne: Mil NATO LINK-11 Data NATO
+12400000,USB,Bandpläne: RADAR ocean backscatter radar (30
+12410600,USB,Wiki: Assigned frequencies 2054 4298 8459 12
+12412500,USB,Seefunk: ALL BROADCAST TIMES J3C 4 kW
+12414000,USB,Bandpläne: Mil NATO LINK-11 Data NATO
+12417500,USB,Bandpläne: Maritime Datenbertragung im Seefu
+12420300,USB,Bandpläne: Maritime bertragung von ozeanogra
+12421500,USB,Bandpläne: Maritime bertragung von ozeanogra
+12430000,USB,Bandpläne: RADAR CODAR Ocanic Radar (HFR-LIS
+12464000,USB,Bandpläne: Mil Navy RUSSIA
+12469000,USB,Bandpläne: RADAR CODAR Ocanic Radar (BW 99.2
+12470000,AM,Bandpläne: RADAR CODAR (Coastal Ocean Dynami
+12482300,USB,Bandpläne: Met Radio Robot for Meteorologica
+12500000,USB,Bandpläne: RADAR Ocean backscatter Radar (30
+12520000,USB,Bandpläne: Maritime GMDSS distress and safet
+12577000,USB,Bandpläne: Maritime DSC distress and safety 
+12577500,USB,Bandpläne: Maritime GMDSS Maritim Digital se
+12578000,USB,Bandpläne: Maritime GMDSS Maritim Digital se
+12578500,USB,Bandpläne: Maritime GMDSS Maritim Digital se
+12579000,USB,Bandpläne: Maritime GMDSS Maritim safety Inf
+12603000,USB,Bandpläne: Gov Secret Service (USB Numbers T
+12629250,USB,Wiki: XSQ 12629.25 kHz ALL BROADCAST TIMES F
+12630000,USB,Bandpläne: Gov US States Research Facilities
+12657000,USB,Bandpläne: Maritime DCS Maritim Digital sele
+12657500,USB,Bandpläne: Maritime DCS Maritim Digital sele
+12658000,USB,Bandpläne: Maritime DCS Maritim Digital sele
+12663500,AM,Bandpläne: Maritime NAVDAT (NAVDAT Channel C
+12672000,USB,Australian Modernised High Frequency Communi
+12673500,USB,Australian Modernised High Frequency Communi
+12700000,USB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+12745500,USB,Seefunk: JJC 12745.5 kHz ALL BROADCAST TIMES
+12788000,USB,Bandpläne: Gov US Coastguard (Weather Voice 
+12789900,USB,Seefunk: ALL BROADCAST TIMES J3C 4 kW
+12823500,USB,Wiki: recording of the strong signals of NAT
+12900000,USB,Bandpläne: RADAR WERA Ocean backscatter Rada
+12920000,AM,Bandpläne: RADAR CODAR (Coastal Ocean Dynami
+12923000,USB,Bandpläne: RADAR CODAR Ocanic Radar (BW 69.8
+13000000,USB,Software Manuals: 915 MHz  13.0 MHz 245 GHz 
+13072500,USB,Zahlensender/Neuer Ordner: 1255 UTC 12 May 1
+13077000,USB,Bandpläne: Maritime (12 MHz Maritime duplex 
+13078000,USB,Bandpläne: Maritime (12 MHz Maritime duplex 
+13080000,USB,Bandpläne: Maritime (12 MHz Maritime duplex 
+13081000,USB,Bandpläne: Maritime (12 MHz Maritime duplex 
+13089000,USB,Bandpläne: Gov US Coastguard (Weather Voice 
+13110000,USB,Bandpläne: Maritime Hamburg Radio (ITU Ch 12
+13116000,AM,Australian Modernised High Frequency Communi
+13146000,USB,Bandpläne: Maritime Hamburg Radio (ITU Ch 12
+13173000,USB,Bandpläne: Gov TAH Turk Radio Istanbul TUR
+13182000,USB,Bandpläne: Gov XSQ Guangzhou Radio CHINA
+13191000,USB,Bandpläne: Gov TAH Turk Radio Istanbul TUR
+13197000,USB,Bandpläne: Maritime (12 MHz Maritime duplex 
+13200000,AM,Bandpläne: Mil US AIRFORCE HFGCS (High Frequ
+13203000,AM,Bandpläne: Mil German Airforce DEUTSCHLAND
+13205000,AM,Bandpläne: Air Aeronautical simplex SCHWEIZ 
+13206000,USB,Bandpläne: Mil NZ NAVY NEW ZEALAND
+13212000,AM,Bandpläne: Mil US Airforce LAJES
+13215000,AM,Bandpläne: Mil Spanish Air Force Network
+13223000,AM,Bandpläne: Air ehemalige Interflug Berlin (C
+13229000,USB,Bandpläne: Mil NAU US Navy PTR
+13233000,AM,Bandpläne: Mil German Airforce DEUTSCHLAND
+13236000,AM,Bandpläne: Mil France Air Force FRANCE
+13242000,AM,Bandpläne: Mil USAF Thule Air Base GREENLAND
+13245000,AM,Bandpläne: Mil Polish Airforce PL
+13252500,AM,Bandpläne: Gov US States Research Facilities
+13257000,USB,Bandpläne: Mil Defence High Frequency Commun
+13261000,AM,Bandpläne: Air San Francisco Radio USA
+13264000,USB,Bandpläne: Air VOLMET VEUR (tags) SHANNON IR
+13267000,USB,Bandpläne: Air Irkutsk Volmet x25x55 RUS
+13270000,USB,Bandpläne: Air Gander Volmet x20x50 CAN
+13276000,AM,Bandpläne: Air San Francisco HFDL(ID1) USA
+13279000,USB,Bandpläne: Air VOLMET MOSKAU RUS
+13282000,USB,Bandpläne: Air Auckland Volmet x20x50 NZL
+13285000,USB,Bandpläne: Air Guangzhou Volmet x0030 CHN
+13288000,AM,Bandpläne: Air San Francisco Radio CEP USA
+13291000,AM,Bandpläne: Air Shannon Aeradio IRL
+13292000,AM,Bandpläne: Air Airbus Toulouse Technique Fra
+13297000,AM,Bandpläne: Air New York Radio CAR-B USA
+13300000,CW,Bandpläne: Air San Francisco Radio CWP USA
+13303000,AM,Bandpläne: Air Canarias HFDL (ID17) CNR
+13306000,AM,Bandpläne: Air Nordatlantik C-Route (Kurzwel
+13312000,USB,Bandpläne: Gov Federal Aviation Administrati
+13315000,AM,Bandpläne: Air Santa Cruz HFDL (ID13) BOL
+13321000,AM,Bandpläne: Air Johannesburg HFDL (ID8) AFS
+13324000,AM,Bandpläne: Air Molokai HFDL (ID2) HWA
+13327000,AM,Bandpläne: Air DLH Lufthansa Frankfurt DEUTS
+13333000,AM,Bandpläne: Air Speedbird London Great Britai
+13336000,AM,Bandpläne: Air Luftverkehrsgeselsch. KLM Ams
+13339000,AM,Bandpläne: Air San Francisco Radio NP USA
+13342000,AM,Bandpläne: Air Seoul Muan HFDL (ID10) KOR
+13348000,AM,Bandpläne: Air Falcon N716NQ test flight ove
+13351000,AM,Bandpläne: Air Auckland HFDL (ID5) NZL
+13354000,AM,Bandpläne: Air Al Muharraq HFDL (ID15) BHR
+13357000,AM,Bandpläne: Air Dakar Radio SEN
+13360000,USB,Bandpläne: Astro Radioastronomie Sonne und J
+13362000,AM,Bandpläne: Mil American Forces Network Guam
+13375000,USB,Bandpläne: Gov Secret Service (USB Numbers T
+13400000,USB,Bandpläne: RADAR ocean backscatter radar (30
+13410000,USB,Bandpläne: Astro Radioastronomie Sonne und J
+13415000,USB,Bandpläne: Gov Civil Air Patrol (USB) USA
+13417000,USB,Bandpläne: Gov Australian Police HF Radio Ne
+13420000,USB,Radargrundlagen: 13.340  13.420 MHz
+13430000,AM,Bandpläne: Mil Royal Air Force
+13437000,USB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+13443000,USB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+13450000,USB,Bandpläne: Loc Radio Location Service (RLS 1
+13454000,USB,Bandpläne: Mil CFARS Canadian Forces Affilia
+13457000,USB,Bandpläne: Gov Federal Aviation Administrati
+13458000,USB,Bandpläne: Mil RAVEN Ops at Frankfurt/Rhein-
+13460000,USB,Bandpläne: RADAR Ocean backscatter radar ITU
+13469000,USB,Bandpläne: Mil Navy RUSSIA
+13475000,USB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+13480000,USB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+13485300,USB,Zahlensender/Neuer Ordner: 7160//8780 6775.3
+13500000,USB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+13520000,USB,Bandpläne: Gov FSB72 Interpol Paris FRANCE
+13525000,USB,Bandpläne: Mil ROYAL NZ ARMY AUCKLAND NEW ZE
+13527000,CW,Bandpläne: Mil Beacon D Russia
+13537000,USB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+13544000,USB,Bandpläne: RADAR ocean backscatter radar (30
+13547000,USB,Bandpläne: center Frequency 13.547 MHz) Grea
+13550000,USB,Bandpläne: Loc Radio Location Service (RLS 1
+13553000,USB,Bandpläne: EAS Electronic Article Surveillan
+13560000,USB,Bandpläne: Data Lizenzpflichtige Datenbertra
+13566780,USB,Bandpläne: Frequenzteilbereich(e) 1355322 - 
+13567000,USB,Bandpläne: EAS Electronic Article Surveillan
+13570000,USB,Bandpläne: SRD Wireless Card System (13.410 
+13580000,AM,Bandpläne: Mil Royal Air Force London
+13591000,USB,Bandpläne: Gov Australian Customs Service an
+13592500,USB,Bandpläne: Gov Australian Customs Service an
+13597000,USB,Image Communication on Short Waves: Of the t
+13600000,USB,Bandpläne: BC Broadcast Band (13.570 - 13.60
+13620000,USB,Bandpläne: BC EMERGENCY BROADCASTING FRANCE
+13630000,USB,Bandpläne: Gov Federal Aviation Administrati
+13633000,USB,High Frequency Global Communication System (
+13744000,USB,High Frequency Global Communication System (
+13780000,USB,High Frequency Global Communication System (
+13795000,USB,Bandpläne: 13.830Mhz Id like to learn what i
+13800000,USB,Bandpläne: BC Broadcast Band (13.800 - 13.87
+13830000,USB,Bandpläne: 13.830Mhz Id like to learn what i
+13870000,USB,Bandpläne: BC 22 Meters Broadcast Band (13.5
+13882000,USB,Bandpläne: Met DDK6 F1C FAX Deutscher Wetter
+13882500,USB,Image Communication on Short Waves: 3855.0 7
+13905000,USB,Bandpläne: Gov Federal Aviation Administrati
+13910000,USB,Bandpläne: PMR Austravel HF Safety Network V
+13913600,USB,Bandpläne: EMS International Committee Red C
+13915000,AM,Bandpläne: EMS American Red Cross (Sitor-A) 
+13927000,AM,Bandpläne: Mil ROYAL NZ ARMY Burnham NEW ZEA
+13937000,USB,Bandpläne: EMS International Committee Red C
+13950000,AM,Bandpläne: EMS American Red Cross (Sitor-A) 
+13954000,USB,Bandpläne: Mil CFARS Canadian Forces Affilia
+13963600,USB,Bandpläne: EMS International Committee Red C
+13965000,AM,Bandpläne: EMS American Red Cross (Sitor-A) 
+13966400,USB,Bandpläne: EMS International Committee Red C
+13973000,USB,Bandpläne: EMS DRK German Red Cross (DRK USB
+13974400,USB,Bandpläne: EMS International Committee Red C
+13975000,USB,Bandpläne: Mil Navy RUSSIA
+13977000,AM,Bandpläne: Mil US Airforce MARS USA
+13987000,USB,Bandpläne: EMS REMER CH4HF Proteccion Civil 
+13988500,USB,Wiki: JMH4 13988.5 kHz ALL BROADCAST TIMES J
+13990000,USB,Bandpläne: Data Automatic DTC-Mail and voice
+13993000,AM,Bandpläne: Mil US Airforce MARS USA
+13996000,AM,Bandpläne: Mil US Airforce MARS USA
+13998000,USB,Bandpläne: EMS Red Cross NEW ZEALAND
+13998500,USB,Bandpläne: EMS International Committee Red C
+14000000,AM,Bandpläne: Amateur Radio (20 Meter 14.000 - 
+14040000,USB,DARC Inn-Salzach (C15): A 1404 MHz
+14058000,AM,Software Manuals: peak_a( rf14.058e6  14.062
+14060000,CW,Bandpläne: 1400014060 MHz 200 Hz CW bevorzug
+14062000,USB,Software Manuals: _rf) between 14.058 MHz an
+14065000,USB,Software Manuals: might suffice. Adjust the 
+14070000,CW,Bandpläne: 1406014070 MHz 200 Hz CW bevorzug
+14074000,USB,Software Manuals: of the digital band 14.070
+14089000,USB,Bandpläne: 1407014089 MHz 500 Hz
+14095600,USB,Software Manuals: Wählen Sie eine aktive WSP
+14099000,USB,Bandpläne: 1408914099 MHz 500 Hz
+14100000,USB,Software Manuals: Lets make the antenna reso
+14101000,USB,Bandpläne: 1409914101 MHz
+14103000,LSB,Bandpläne: Amateur Radio (APRS 300 Bd 1600 H
+14103300,AM,Bandpläne: Amateur Radio (APRS R300 Robust P
+14104000,USB,Bandpläne: OTH Radar China (50 sps 5sec burs
+14107500,USB,Wiki: on 141075 kHz. Mode
+14108000,CW,Bandpläne: MIL Russia MOSCOCW Area RUSSIA
+14109000,USB,Software Manuals: Set ICOM 746PRO using fact
+14111500,USB,Bandpläne: OE9XRK WinLink (Pactor 3 und 4 FS
+14112000,USB,Bandpläne: 1410114112 MHz 2700 Hz
+14120000,AM,Bandpläne: Amateur Radio (Emergency Frequenc
+14123000,USB,Bandpläne: RADAR OTH Radar China (66.66 sps 
+14125000,USB,Bandpläne: Amateur Radio (WICEN Emergency Co
+14137000,USB,Bandpläne: RADAR OTH Radar China (66.66 sps 
+14141000,USB,Bandpläne: RADAR OTH Radar China (66.66 sps 
+14148000,USB,Bandpläne: RADAR OTH Radar China (66.66 sps 
+14150000,AM,NATO: 20meters 14.025-14.15mhz
+14155000,USB,Bandpläne: RADAR OTH Radar China (66.66 sps 
+14175000,USB,Bandpläne: RADAR OTH Radar China (66.66 sps 
+14180000,USB,Bandpläne: Amateur Radio (HB9NF Notfunk Zuer
+14181000,USB,Bandpläne: RADAR OTH Radar China (66.66 sps 
+14183000,USB,Bandpläne: RADAR OTH Radar China (66.66 sps 
+14185000,USB,Bandpläne: RADAR OTH Radar China (66.66 sps 
+14195000,AM,Bandpläne: Amateur Radio (DX Window) SOUTH K
+14200000,USB,DARC Inn-Salzach (C15): AG101 Eine /2-Dipol-
+14230000,AM,Bandpläne: Amateur Radio (SSTV - 3 khz) SOUT
+14236000,USB,Bandpläne: Amateur Radio (USB FreeDV narrowb
+14240000,USB,DARC Inn-Salzach (C15): eingestellt. Der Lok
+14247000,USB,Bandpläne: RADAR OTH Radar China (66.66 sps 
+14250000,USB,Bandpläne: Fixed fixed service (ITU 5.152 14
+14260000,AM,Bandpläne: Amateur Radio (IOTA Net) SOUTH KO
+14275000,AM,Bandpläne: Gov Public Protection and Disaste
+14286000,AM,Bandpläne: Amateur Radio (AM Modulation call
+14293000,AM,Bandpläne: Gov Public Protection and Disaste
+14300000,USB,Bandpläne: 1412514300 MHz 2700 Hz alle Betri
+14303000,AM,Bandpläne: Gov Public Protection and Disaste
+14309000,USB,Bandpläne: RADAR OTH Radar China (66.66 sps 
+14325000,AM,Bandpläne: Amateur Radio (Florida Hurican Wa
+14330000,USB,Bandpläne: Radar Mil OTH Radar (Britisch For
+14340000,USB,DARC Inn-Salzach (C15): A 1434 MHz
+14345000,USB,Wiki: carried out by exchange of letters or 
+14346000,USB,Bandpläne: Amateur Radio (ALE System Emergen
+14350000,USB,Bandpläne: 1430014350 MHz 2700 Hz alle Betri
+14357000,USB,Bandpläne: Gov Civil Air Patrol (USB) USA
+14373500,USB,Bandpläne: EMS International Committee Red C
+14375000,AM,Bandpläne: EMS American Red Cross (Sitor-A) 
+14390000,USB,Bandpläne: MHz RADAR SuperDARN (SuperDARN Su
+14396500,CW,Bandpläne: ITU LA2A propagation experimental
+14397000,AM,Bandpläne: Gov Civil Air Patrol USA
+14400000,USB,Software Manuals: We know its at or above 14
+14401000,USB,Bandpläne: Mil OEY-51 Austrian Army STERREIC
+14415000,USB,Bandpläne: Gov Australian Antarctic Division
+14424000,USB,Bandpläne: Gov Civil Air Patrol (USB) USA
+14430000,USB,Bandpläne: Gov Civil Air Patrol (USB) USA
+14436300,USB,Software Manuals: are 5345 7593 9085 and 144
+14438000,USB,Bandpläne: Mil OEY-51 Austrian Army STERREIC
+14445000,USB,Bandpläne: Gov Civil Air Patrol (USB) USA
+14446000,USB,Bandpläne: Mil CFARS Canadian Forces Affilia
+14450000,AM,Bandpläne: Mil ROYAL NZ ARMY Burnham NEW ZEA
+14455000,USB,High Frequency Global Communication System (
+14457000,USB,Bandpläne: Gov Civil Air Patrol (USB) USA
+14460000,USB,Bandpläne: Gov FEMA Region 10 (FNARS) WASHIN
+14467000,USB,Bandpläne: Met DDH8 RTTY Seewetterbericht de
+14467300,USB,Seefunk: frequencies 147.3 khz 11039 khz 144
+14468000,AM,Bandpläne: Gov SADA hamoniced Frequency (Fix
+14469000,USB,Bandpläne: Gov unid Number Station EU
+14478000,USB,Bandpläne: ORG UNHCR (USB voice) BOSNIEN
+14487000,USB,Bandpläne: Gov Secret Service (USB Numbers T
+14495500,USB,Software Manuals: 14495.5--for 14495.5 kHz o
+14500000,USB,Radargrundlagen: pulse being actually 2 puls
+14525000,USB,Bandpläne: Gov Australian Customs Service an
+14526500,USB,Bandpläne: Gov Australian Customs Service an
+14556000,USB,Bandpläne: Mil Navy RUSSIA
+14562500,USB,DARC Inn-Salzach (C15): anzeigt beträgt die 
+14570000,USB,Bandpläne: Gov Australian Police HF Radio Ne
+14572000,USB,Bandpläne: Gov Australian Police HF Radio Ne
+14590000,AM,Bandpläne: Gov SADA hamoniced Frequency (Fix
+14593000,AM,Bandpläne: Mil Royal Air Force
+14599000,AM,Bandpläne: Mil Royal Air Force
+14600000,USB,Antennenbau: Beispiel 365 MHz x 2  73 MHz x 
+14601000,USB,Bandpläne: Mil OEY-51 Austrian Army STERREIC
+14613000,USB,Bandpläne: Gov Gendarmerie FRANCE
+14627500,USB,Bandpläne: Gov Federal Aviation Administrati
+14657000,USB,Bandpläne: Gov DOE SECOM Transportation Secu
+14662000,USB,Bandpläne: PMR VKE-237 HF Radio Club AUSTRAL
+14670000,USB,Bandpläne: Gov CHU Time Signal (Call CHU Mod
+14700000,AM,Bandpläne: Gov US States Research Facilities
+14708000,AM,Bandpläne: Mil Royal Air Force
+14720000,USB,Bandpläne: Mil ROYAL NZ ARMY WAIOURU NEW ZEA
+14775000,AM,Australian Modernised High Frequency Communi
+14828500,USB,Bandpläne: PMR HFDVL (or HFDVL experimental 
+14836000,USB,High Frequency Global Communication System (
+14902000,USB,Bandpläne: Gov Civil Air Patrol (USB) USA
+14906000,USB,Bandpläne: Gov Serbian Embassy (USB) MOSCOW 
+14914000,USB,Bandpläne: Gov Civil Air Patrol (USB) USA
+14935000,USB,Bandpläne: Gov Australian Customs Service an
+14936500,USB,Bandpläne: Gov Australian Customs Service an
+14945000,AM,Bandpläne: Gov SADA hamoniced Frequency (Fix
+14960000,USB,Bandpläne: Mil CFARS Canadian Forces Affilia
+14977000,USB,Bandpläne: EMS VKS-737 Channel 4 Royal Flyin
+14989000,USB,High Frequency Global Communication System (
+14993000,USB,Bandpläne: SAR operations concerning manned 
+14996000,USB,Bandpläne: Gov RWM Zeitsignalsender (8 KW) M
+14997000,USB,Bandpläne: Gov OEY-71 Austrian Army STERREIC
+15000000,AM,Software Manuals: Tune in WWV or WWVH on 2.5
+15016000,USB,Bandpläne: Mil USAF Global HF System Primary
+15020000,USB,Radargrundlagen: 14.980  15.020 MHz (15.000 
+15031000,USB,Bandpläne: Mil Canadian Forces CANADA
+15034000,USB,Bandpläne: Mil Trenton Volmet Canadian Airfo
+15038000,AM,Bandpläne: Mil US Airforce SIGONELLA
+15043000,AM,Bandpläne: Mil USAF Thule Air Base GREENLAND
+15046000,AM,Bandpläne: Air ehemalige Interflug Berlin (C
+15048000,AM,Bandpläne: Mil USAF EC-130 Battlestaff BOOKS
+15050000,USB,Bandpläne: Mil NATO E-3 AWACS frequency call
+15062500,USB,High Frequency Global Communication System (
+15073000,AM,Bandpläne: Mil German Airforce DEUTSCHLAND
+15100000,USB,Bandpläne: BC 19 Meters Broadcast Band (15.1
+15155000,USB,Bandpläne: BC HCJB Radio QUITIO EQUADOR
+15386000,USB,Bandpläne: Mil CFARS Canadian Forces Affilia
+15463000,USB,Bandpläne: Mil CFARS Canadian Forces Affilia
+15464000,USB,High Frequency Global Communication System (
+15476000,USB,Bandpläne: BC Antarctica Argentina Bases Rad
+15600000,USB,Bandpläne: BC Broadcast Band (15.600 - 15.80
+15602000,USB,Bandpläne: Gov Civil Air Patrol (USB) USA
+15645000,USB,Bandpläne: Mil ROYAL NZ ARMY AUCKLAND NEW ZE
+15650000,USB,Bandpläne: Mil ROYAL NZ ARMY AUCKLAND NEW ZE
+15682000,USB,Bandpläne: Gov Secret Service (USB Numbers T
+15698000,USB,Bandpläne: Gov Federal Aviation Administrati
+15800000,USB,Bandpläne: BC 19 Meters Broadcast Band (15.1
+15817000,USB,Bandpläne: Gov unid Number Station EU
+15845000,USB,Bandpläne: Gov Australian Antarctic Division
+15851000,USB,Bandpläne: Gov Federal Aviation Administrati
+15859000,USB,Bandpläne: Mil RADAR Military RUSSIA RUS
+15890500,USB,Bandpläne: PMR Australian HF Touring Club AX
+15900000,USB,Software Manuals: (3) Third octave 8.300 to 
+15920000,USB,DARC Inn-Salzach (C15): C 1592 MHz
+15959000,USB,Bandpläne: Mil Meteo US Navy
+15962000,USB,Bandpläne: Gov VCN4 AUSTRALIA
+15968000,USB,Bandpläne: PMR VMS-469 Reids Radio Data - Bu
+15972000,USB,Bandpläne: PMR VKE-237 HF Radio Club AUSTRAL
+16014000,USB,Bandpläne: EMS National Emergency Management
+16050000,USB,Bandpläne: RADAR CODAR Ocean backscatter Rad
+16084000,USB,Bandpläne: Gov Secret Service (USB Numbers T
+16100000,USB,Bandpläne: Loc Radio Location Service (RLS 1
+16104500,USB,Bandpläne: PMR Australian HF Touring Club AX
+16135000,USB,Bandpläne: Gov Federal Aviation Administrati
+16150000,USB,Bandpläne: RADAR CODAR Ocanic Radar (CORDC) 
+16171000,AM,Bandpläne: RADAR WERA Ocean backscatter Rada
+16173000,AM,Bandpläne: RADAR WERA Ocean backscatter Rada
+16175000,USB,Bandpläne: RADAR WERA Ocean backscatter Rada
+16200000,USB,Bandpläne: Loc Radio Location Service (RLS 1
+16201000,USB,High Frequency Global Communication System (
+16223000,USB,Bandpläne: Gov Australian Police HF Radio Ne
+16252000,USB,Bandpläne: Mil OEY-51 Austrian Army
+16300000,USB,Radargrundlagen: HF-radars
+16321000,USB,Bandpläne: Gov US States Research Facilities
+16330000,USB,Bandpläne: Gov Civil Air Patrol (USB) USA
+16333000,USB,Bandpläne: Gov Civil Air Patrol (USB) USA
+16339500,USB,Zahlensender/Neuer Ordner: The regular frequ
+16348000,USB,Bandpläne: Gov Federal Aviation Administrati
+16350000,USB,Bandpläne: MHz RADAR SuperDARN (SuperDARN Su
+16353000,USB,Bandpläne: Gov Civil Air Patrol (USB) USA
+16360000,USB,Bandpläne: Maritime (16 MHz Maritime duplex 
+16400000,USB,Software Manuals: M  4.2 MHz D  4 MHz Bn  16
+16420000,USB,Bandpläne: Maritime GMDSS distress and safet
+16430000,USB,High Frequency Global Communication System (
+16442000,USB,Bandpläne: Mil NATO warships in Adriatic (US
+16444000,USB,Bandpläne: Mil NATO Kosovo
+16449000,USB,Bandpläne: Mil CFARS Canadian Forces Affilia
+16457000,USB,Bandpläne: Gov Secret Service (USB Numbers T
+16525000,USB,Bandpläne: Maritime (16 MHz Maritime duplex 
+16528000,USB,Bandpläne: Maritime Maritim simplex USA
+16531000,USB,Bandpläne: Maritime Maritim simplex USA
+16534000,USB,Bandpläne: Maritime Maritim simplex USA
+16537000,USB,Bandpläne: Maritime Maritim simplex USA
+16540000,USB,Bandpläne: Maritime Maritim simplex USA
+16543000,USB,Bandpläne: Maritime Simplex MISSISSIPPI RIVE
+16546000,USB,Bandpläne: Maritime Simplex MISSISSIPPI RIVE
+16550500,USB,Bandpläne: Maritime Datenbertragung im Seefu
+16559000,USB,Bandpläne: Gov Georg von Neumayer station (D
+16613500,USB,Bandpläne: Maritime Datenbertragung im Seefu
+16617300,USB,Bandpläne: Maritime Data bertragung von ozea
+16618500,USB,Bandpläne: Maritime Data bertragung von ozea
+16695000,USB,Bandpläne: Maritime GMDSS distress and safet
