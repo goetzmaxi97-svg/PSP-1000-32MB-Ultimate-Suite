@@ -1,5 +1,5 @@
 TARGET = psp_ki_accel
-OBJS = main.o exports.o
+OBJS = main.o exports.o kirk_stub.o
 
 USE_KERNEL_LIBC = 1
 USE_KERNEL_LIBS = 1
