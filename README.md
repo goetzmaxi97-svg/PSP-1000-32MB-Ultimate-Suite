@@ -1,8 +1,8 @@
 # PSP-1000 32MB Ultimate Suite (v2026.30)
 
-Komplettpaket mit 15 nativen Modulen fuer die Sony PSP-1000 / 1001 (MIPS R4000, VFPU, GE, 32 MB RAM).
+Komplettpaket mit 21 nativen Modulen fuer die Sony PSP-1000 / 1001 (MIPS R4000, VFPU, GE, 32 MB RAM).
 
-## Module (01 bis 20)
+## Module (01 bis 21)
 1. **01_ARK5_Lite32_CFW** – Angepasste CFW mit 443-MHz-VSH und Flash-Plugins.
 2. **02_PSP_KI_Assistent_DE** – Lokales deutsches Sprachmodell (GPU-feingetuntes Falcon-H1 Q4, selbstgepruefte Wissensbank v30 (1.699 Eintraege inkl. Z:/Amateurfunk & Zahlensender), 6.899 nahtlos polierte 44.1 kHz Neural-HD-Clips Katja & Conrad, Dual-Modelle 90M + Pro-90M, autonomer Hintergrund-Agent (ms0:/INBOX/, QSO-Logger, Timer, To-Do), CW-Morse-WAV-Generator, DX-Peilung, 40-Sprachen Code-Generator -> ms0:/CODE/, Technik-Rechner & 5-Runden-Quiz).
 3. **03_Plugins_32MB_Optimiert** – Copilot-Overlay, App-Switcher (`[L+R+NOTE]`) und Screenshot (`[NOTE+R]`).
@@ -23,4 +23,5 @@ Komplettpaket mit 15 nativen Modulen fuer die Sony PSP-1000 / 1001 (MIPS R4000, 
 18. **18_PSP_USB_DirectX_Stream** – USB-Host-Streaming-Bridge fuer PC-DirectX-Frames auf die PSP-1000.
 19. **19_PSP_3DMark_2026** – Vollstaendige 3DMark-Benchmark-Suite (Fire Strike, Time Spy & Port Royal) mit 1:1-Sektoren, planarer Spiegelung, Synth-Soundtrack & Highscore-Datenbank.
 
+21. **21_PSP_Bitwarden_Vault_2026** – BitVault PSP Passwort-Manager im Bitwarden-Design mit PBKDF2-HMAC-SHA256, AES-256-CTR Tresor, Live-2FA-TOTP-Authenticator & Passwort-Generator.
 20. **20_Sony_PSP_Original_Treiber** – Offizielle Windows-USB-Treiber (Type A/B/C/D, Go!Cam, GPS) & One-Click-Installer.
