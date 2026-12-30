@@ -1,10 +1,10 @@
-# PSP-1000 32MB Ultimate Suite (v2026.25)
+# PSP-1000 32MB Ultimate Suite (v2026.29)
 
 Komplettpaket mit 15 nativen Modulen fuer die Sony PSP-1000 / 1001 (MIPS R4000, VFPU, GE, 32 MB RAM).
 
 ## Module (01 bis 19)
 1. **01_ARK5_Lite32_CFW** – Angepasste CFW mit 443-MHz-VSH und Flash-Plugins.
-2. **02_PSP_KI_Assistent_DE** – Lokales deutsches Sprachmodell (GPU-feingetuntes Falcon-H1 Q4, selbstgepruefte Wissensbank v25, 44.1 kHz Neural-HD-Stimmen Katja & Conrad, 40-Sprachen Code- & Projekt-Generator -> ms0:/CODE/, Technik-Rechner & 5-Runden-Quiz).
+2. **02_PSP_KI_Assistent_DE** – Lokales deutsches Sprachmodell (GPU-feingetuntes Falcon-H1 Q4, selbstgepruefte Wissensbank v25, 6.899 nahtlos polierte 44.1 kHz Neural-HD-Clips Katja & Conrad, Dual-Modelle 90M + Pro-90M, 40-Sprachen Code- & Projekt-Generator -> ms0:/CODE/, Technik-Rechner & 5-Runden-Quiz).
 3. **03_Plugins_32MB_Optimiert** – Copilot-Overlay, App-Switcher (`[L+R+NOTE]`) und Screenshot (`[NOTE+R]`).
 4. **04_Tilefinch_2026_Browser_32MB** – Kompakter TLS-1.3-Webbrowser mit Extra-Speicher.
 5. **05_PSPFlipper_32MB** – IrDA-Fernbedienung, USB-Skripte und WLAN-Scanner.

@@ -1,0 +1,601 @@
+freq_hz,mode,label
+100000,USB,Bandpläne: Data Cave Link (20 bis 140 khz)
+101100,USB,Radargrundlagen: VIEW Ocean View Park-Norf
+101400,USB,Bandpläne: SRD Markierungskugel Orange (mi
+105000,USB,Image Communication on Short Waves: SVJ4 8
+110000,USB,Bandpläne: SRD inductive charging technolo
+112000,USB,Bandpläne: SRD Leitungssucher Leitungsfind
+115000,USB,Bandpläne: SRD Drahtgebundene Trgerfrequen
+116900,USB,Image Communication on Short Waves: BAF4 1
+117600,USB,Bandpläne: Frequenzbereich 115 - 1176 kHz
+119000,USB,Bandpläne: SRD inductive systems (119 - 13
+120000,USB,Bandpläne: SRD Lonwork System (120 and 140
+121500,USB,Notfunk: AM zivil
+121600,USB,Bandpläne: SRD Markierungskugel Grn (mit T
+121800,USB,Notfunk: AM Anruffrequenz
+121900,USB,Image Communication on Short Waves: BAF36 
+122500,USB,Image Communication on Short Waves: CFH 12
+122800,USB,Bandpläne: SRD Car Key Mazda Siemens SDK (
+123000,USB,Bandpläne: SRD SUUNTO Diver tank pod press
+125000,USB,Bandpläne: SRD Car Key Mazda Siemens SDK (
+126700,USB,Bandpläne: SRD Car Key Mazda Siemens SDK (
+127700,USB,Bandpläne: SRD Tesla WC1 Entriegelungssyst
+129100,USB,Bandpläne: Data DCF-49 Funkrundsteuerung (
+130000,USB,Bandpläne: SRD Drahtgebundene Trgerfrequen
+131000,USB,Bandpläne: SRD Leitungssucher Leitungsfind
+134000,USB,Bandpläne: SRD Markierungskugel (Rot/Blau 
+134200,USB,Bandpläne: SRD RFID Chips und Chipkarten (
+135000,USB,Bandpläne: SRD inductive systems (135 - 14
+135600,USB,Wiki: transmitter Lakihegy/Hungary.
+135700,USB,Bandpläne: Amateur Radio 2200M Band (135.7
+137700,USB,Bandpläne: Amateur Radio Very slow telegra
+137800,USB,Bandpläne: Frequenzteilbereich(e) 1357 - 1
+138000,USB,Bandpläne: 0.025875 MHz SRD ADSL Annex A (
+139000,USB,Bandpläne: Data DCF-39 Funkrundsteuerung (
+140000,USB,Bandpläne: SRD CENELEC Band D (140 - 148.5
+140200,USB,Bandpläne: Data DCF-60 (DCF-60 VLF Transmi
+144260,USB,Notfunk: USB Empfehlung im 2m-Band
+144500,USB,Image Communication on Short Waves: callin
+145500,USB,Notfunk: FM Anruffrequenz im 2m-Band
+145700,USB,Bandpläne: SRD Markierungskugel Blau (mit 
+145850,USB,Image Communication on Short Waves: AO-27 
+145900,USB,Image Communication on Short Waves: link i
+145936,USB,Image Communication on Short Waves: VUSat 
+146400,USB,Image Communication on Short Waves: CBV 17
+146600,USB,Image Communication on Short Waves: IMB55 
+147000,USB,Bandpläne: Data DDH-47 Deutscher Wetterdie
+147300,USB,Wiki: 19-01-2018 1358 UTC Baudot 50Bd/82Hz
+148000,USB,Image Communication on Short Waves: 90 576
+148500,USB,Bandpläne: Frequenzbereich 130 - 1485 kHz
+150000,USB,Bandpläne: SRD LandisGyr G3 PLC SmartMeter
+151200,USB,Image Communication on Short Waves: NMC 17
+155000,USB,Bandpläne: SRD SKODA Mobiltelefon drahtlos
+155890,USB,Notfunk: Kanal 3
+155910,USB,Notfunk: Kanal 1
+155930,USB,Notfunk: Kanal 2
+156250,USB,Software Manuals: 156.25 kHz
+160000,USB,Bandpläne: SRD LowFER (LowFER 160 - 190 kh
+161252,USB,Bandpläne: Funksignal Datenbank Unidentifi
+165000,USB,Image Communication on Short Waves: HLL4 9
+169800,USB,Bandpläne: SRD Markierungskugel Rot (mit T
+175000,USB,Bandpläne: SRD Medtronic Medical Inplantat
+180000,USB,Bandpläne: SRD acoustic fish telemetry (13
+185000,USB,Bandpläne: Loc Cave Radiolocation USA
+190000,USB,Bandpläne: Air NDB ICAO non directional Be
+200000,USB,Bandpläne: Railway Induktionschleifen mit 
+228000,USB,Image Communication on Short Waves: CBV 42
+235000,USB,Image Communication on Short Waves: NMF 42
+236900,USB,Image Communication on Short Waves: BAF33 
+238000,USB,Image Communication on Short Waves: ZSJ 18
+239720,USB,Bandpläne: 240NWNDBY13147548.3NDolaZMBafKH
+241000,USB,Bandpläne: MIL Telefonfundspruch alt(Mil A
+243000,USB,Notfunk: AM militärisch
+247400,USB,Image Communication on Short Waves: ZKLF 3
+250000,USB,Bandpläne: Railway Induktionschleifen mit 
+253000,USB,Image Communication on Short Waves: VFF 32
+255000,USB,Bandpläne: BC Broadcasting Tonrundfunk (0.
+261000,USB,Image Communication on Short Waves: GYA 18
+271000,USB,Image Communication on Short Waves: CFH 42
+276000,USB,Bandpläne: 0.025875 MHz SRD ADSL Annex M (
+283500,USB,Bandpläne: Frequenzbereich 255 - 2835 kHz
+284000,USB,Bandpläne: Data DGPS (DGNSS DGPS 284 khz 2
+285000,USB,Bandpläne: Data NDGPS (NDGPS - Nationwide 
+286000,USB,Bandpläne: Air NDB (HFX ETIH) HOHENFELS DE
+287500,USB,Bandpläne: Data DGPS (DGNSS DGPS 287.5 khz
+289500,USB,Bandpläne: Data DGPS HAMMERODDE DANMARK
+290000,USB,Bandpläne: Data DGPS (DGNSS DGPS 290 khz 2
+291500,USB,Bandpläne: 300.5TBNDBY60.0IDx4  toneMys Te
+292500,USB,Bandpläne: Data DGPS (DGNSS DGPS 292.5 khz
+293500,USB,Bandpläne: Data DGPS (DGNSS DGPS 293.5 khz
+295000,USB,Bandpläne: Data DGPS (DGNSS DGPS 295 khz 1
+296000,USB,Bandpläne: Air NDB (MG Ljubljana NDB MG) L
+296500,USB,Bandpläne: Data DGPS (DGNSS DGPS 296.5 khz
+298000,USB,Image Communication on Short Waves: NOJ 42
+298500,USB,Wiki: Helgoland 2985 kHz
+299000,USB,Bandpläne: Data DGPS (DGNSS DGPS 299 khz 2
+300000,USB,Bandpläne: Railway Induktionschleifen mit 
+301500,USB,Bandpläne: Data DGPS (DGNSS DGPS 301.5 khz
+302000,USB,Bandpläne: Data DGPS (DGNSS DGPS 302 khz 1
+302500,USB,Wiki: Koblenz 3025 kHz
+303000,USB,Bandpläne: Air NDB (RTT) RATTENBERG STERRE
+303500,USB,Wiki: Zeven 3035 kHz
+305000,USB,Image Communication on Short Waves: JMH2 7
+305500,USB,Bandpläne: Data DGPS (DGNSS DGPS 305.5 khz
+307000,USB,Bandpläne: Data DGPS (DGNSS DGPS 307 khz 1
+308000,USB,Bandpläne: Data DGPS (DGNSS DGPS 308 khz 1
+311000,USB,Bandpläne: Data DGPS (DGNSS DGPS 311 khz 2
+312000,USB,Bandpläne: Data DGPS (DGNSS DGPS 312 khz 2
+312500,USB,Software Manuals: 312.5 kHz
+313500,USB,Bandpläne: Data DGPS (DGNSS DGPS 313.5 khz
+314500,USB,Bandpläne: Data DGPS (DGNSS DGPS 314.5 khz
+315000,USB,Bandpläne: Gov Government mobile services 
+316000,USB,Image Communication on Short Waves: JJC 43
+317900,USB,Image Communication on Short Waves: NMG 43
+318000,USB,Bandpläne: Air NDB (AUG) AUGSBURG DEUTSCHL
+336000,USB,Image Communication on Short Waves: RBW41 
+338000,USB,Bandpläne: Air NDB (MNW Mnchen MNW EDDM ) 
+340100,USB,Image Communication on Short Waves: ZKLF 1
+340500,USB,Image Communication on Short Waves: NMF 63
+345000,USB,Bandpläne: Air NDB (IGL) INGOLSTADT DEUTSC
+346000,USB,Image Communication on Short Waves: NMC 43
+356000,USB,Bandpläne: Air NDB (SU) SALZBURG STERREICH
+358000,USB,Bandpläne: Air NDB (MSE EDDM) MNCHEN DEUTS
+366900,USB,Image Communication on Short Waves: BAF8 1
+368000,USB,Bandpläne: Air NDB (RK) KOPENHAGEN DNEMARK
+369000,USB,Bandpläne: Air NDB (MNEEDDM) MNCHEN DEUTSC
+375000,USB,Bandpläne: Air NDB (NDG) MORDLINGEN DEUTSC
+382000,USB,Bandpläne: Air NDB (SBG Flugfunk Navigatio
+393000,USB,Bandpläne: Air NDB (EGG EGGENFELDEN DEUTSC
+393500,USB,Bandpläne: Maritime DGPS Betreiber WSV BAD
+396800,USB,Image Communication on Short Waves: HSW64 
+397200,USB,Bandpläne: SRD Netz Obersterreich (Trgerfr
+400000,USB,Bandpläne: Air NDB (MSW EDDM) MNCHEN DEUTS
+401000,USB,Bandpläne: Air NDB (MEG) MENGEN DEUTSCHLAN
+401500,USB,Bandpläne: Air NDB (BET ETHE) RHEINE-BENTL
+404900,USB,Image Communication on Short Waves: ATP57 
+405000,USB,Bandpläne: Air NDB ICAO non directional Be
+407000,USB,Bandpläne: Air NDB (LUP) LAUPENHEIM DEUTSC
+410000,USB,Bandpläne: Air NDB (SI) SALZBURG KLESSHEIM
+412500,USB,Image Communication on Short Waves: NOJ 12
+413000,USB,Bandpläne: Air NDB (KTI) KUHTAI STERREICH
+415000,USB,Bandpläne: Air NDB ICAO non directional Be
+416000,USB,Image Communication on Short Waves: VCO 44
+416700,USB,Bandpläne: SRD JSATS acoustic telemetry (U
+418000,USB,Bandpläne: Air NDB (ZW) ZELTWEG STERREICH
+420000,USB,Bandpläne: Air NDB (INN) INNSBRUCK STERREI
+425000,USB,Bandpläne: SRD Wireless Power Transfer (42
+426000,USB,Bandpläne: Air NDB (GBG) GLEICHENBERG ST S
+429000,USB,Bandpläne: Air NDB (OBI) OBERPAFFENHOFEN D
+430000,USB,Image Communication on Short Waves: 9VF/25
+432500,USB,Image Communication on Short Waves: narrow
+433400,USB,Image Communication on Short Waves: SSTV (
+433500,USB,Image Communication on Short Waves: HLL3 7
+434000,USB,Notfunk: FM Empfehlung für DACH
+435900,USB,Image Communication on Short Waves: CW/USB
+436000,USB,Image Communication on Short Waves: GYA 14
+436795,USB,Image Communication on Short Waves: AO-27 
+442200,USB,Bandpläne: SRD Personenerkennungs- und Kol
+445500,USB,Image Communication on Short Waves: RBW41 
+448000,USB,Bandpläne: Air NDB (LQ) LANDSBERG am LECH 
+450000,USB,Bandpläne: SRD Personenerkennungs- und Kol
+452000,USB,Bandpläne: Air NDB (ANS ETEB) ANSBACH DEUT
+455000,USB,Bandpläne: SRD Lowrance Scanning Sonar (45
+456000,USB,Bandpläne: E) LOM NT FREQ 456.000 KHZ OUT 
+456900,USB,Bandpläne: SRD Emergency detection of buri
+457000,USB,Bandpläne: SRD Lawinenverschttetensuchgert
+457100,USB,Bandpläne: Frequenzteilbereich(e) 4569 - 4
+457800,USB,Image Communication on Short Waves: VFA 84
+459000,USB,Image Communication on Short Waves: NOJ 84
+461900,USB,Image Communication on Short Waves: 3SD 84
+467500,USB,Image Communication on Short Waves: JJC 84
+469000,USB,Image Communication on Short Waves: VMC 20
+472000,USB,Bandpläne: Amateur Radio 630 Meter Band (4
+473000,USB,Bandpläne: Air NDB (FHA FRIEDRICHSHAFEN DE
+480000,USB,Bandpläne: SRD Wireless Power Transfer (48
+481000,USB,Image Communication on Short Waves: SVJ4 4
+488000,USB,Bandpläne: Air NDB (ILM ILLESHEIM DEUTSCHL
+490000,USB,Bandpläne: Maritime NAVTEX (Deutsch Call L
+491000,USB,Bandpläne: SRD Wireless Power Transfer (49
+495000,USB,Bandpläne: Air NDB ICAO non directional Be
+496000,USB,Bandpläne: Mil NATO Joint Civil-Military F
+496400,USB,Image Communication on Short Waves: CFH 64
+500000,USB,Bandpläne: Maritime NAVDAT Kstenfunkstelle
+503900,USB,Image Communication on Short Waves: NMG 85
+505000,USB,Bandpläne: Air NDB ICAO non directional Be
+506000,USB,Bandpläne: SRD Wireless Power Transfer (50
+508000,USB,Image Communication on Short Waves: ZSJ 75
+510000,USB,Bandpläne: SRD MedFER (MedFER 160 - 190 kh
+512500,USB,Software Manuals: Übertragung beispielswei
+513700,USB,Bandpläne: 514WMNDBY29941413.66UNIDXUUxxCa
+515788,USB,Software Manuals: gut beispielsweise bei 1
+516000,USB,Bandpläne: Railway EUROLOOP Zugsicherungss
+518000,USB,Bandpläne: Maritime NAVTEX (English Call S
+526500,USB,Bandpläne: Frequenzbereich 505 - 5265 kHz
+526900,USB,Image Communication on Short Waves: BAF6 5
+527000,USB,Image Communication on Short Waves: NMC 22
+530000,USB,Bandpläne: BC TIS and HAR Stations (Traffi
+535000,USB,Image Communication on Short Waves: VMW 75
+536000,USB,Image Communication on Short Waves: CFH 10
+538000,USB,Image Communication on Short Waves: ZSJ 13
+542000,USB,Image Communication on Short Waves: JJC 22
+550500,USB,Image Communication on Short Waves: ZKLF 1
+555000,USB,Image Communication on Short Waves: VMW 10
+556820,USB,Wiki: Copy of the weak ALE signal on 55682
+560000,USB,Image Communication on Short Waves: BMF 18
+570000,USB,Image Communication on Short Waves: HLL5 1
+585000,USB,Image Communication on Short Waves: HLL1 3
+597000,USB,Image Communication on Short Waves: JMH4 1
+597400,USB,Image Communication on Short Waves: IMB56 
+600000,USB,Wiki: 145.17500 0.6 MHz FM
+610000,USB,Image Communication on Short Waves: GYA 46
+615000,USB,Image Communication on Short Waves: VMW 15
+616000,USB,Image Communication on Short Waves: BMF 46
+617000,USB,Image Communication on Short Waves: RDD78 
+618500,USB,Image Communication on Short Waves: GYA 26
+620000,USB,Bandpläne: BC Border Crossing (Traffic Inf
+622500,USB,Image Communication on Short Waves: JMH 36
+625000,USB,Zahlensender/Neuer Ordner: Frequenzen 4.62
+628000,USB,Image Communication on Short Waves: VMC 26
+664500,USB,Wiki: frequency namely 12.6645 kHz as show
+665000,USB,Image Communication on Short Waves: PWZ-33
+677000,USB,Image Communication on Short Waves: CBV 86
+682000,USB,Image Communication on Short Waves: NMC 86
+695000,USB,Image Communication on Short Waves: 7695.0
+710000,USB,Image Communication on Short Waves: VFF 77
+745500,USB,Image Communication on Short Waves: JJC 12
+750000,USB,Image Communication on Short Waves: NMF 12
+755000,USB,Image Communication on Short Waves: VMW 57
+777500,USB,Image Communication on Short Waves: IMB51 
+786000,USB,Image Communication on Short Waves: NMC 12
+789900,USB,Image Communication on Short Waves: NMG 12
+800000,USB,Bandpläne: SRD Lowrance Scanning Sonar (80
+801000,USB,Bandpläne: BC Museumsradio WERTINGHEIM DEU
+807000,USB,Image Communication on Short Waves: ZKLF 5
+810000,USB,Bandpläne: BC Welle370 Radio FUNKERBERG 20
+823500,USB,Bandpläne: Railway Induktionschleifen (mit
+830000,USB,Image Communication on Short Waves: 3830.0
+831900,USB,Image Communication on Short Waves: 3SD 12
+834000,USB,Image Communication on Short Waves: GYA 68
+842000,USB,Image Communication on Short Waves: ATP65 
+850000,USB,Bandpläne: Railway Punktfoermige Zugbeeinf
+855000,USB,Image Communication on Short Waves: DDH3 3
+857500,USB,Image Communication on Short Waves: HLL2 5
+875000,USB,Bandpläne: Railway Induktionschleifen mit 
+880000,USB,Image Communication on Short Waves: DDK3 7
+882500,USB,Image Communication on Short Waves: 3855.0
+900000,USB,Bandpläne: BC KEC-701 (Traffic Information
+903900,USB,Image Communication on Short Waves: 3SD 16
+908800,USB,Image Communication on Short Waves: RBW41 
+915000,USB,Image Communication on Short Waves: VCO 69
+920000,USB,Image Communication on Short Waves: VMC 13
+936000,USB,Bandpläne: BC IRL BC (inductive loops) Gre
+940000,USB,Image Communication on Short Waves: BDG 18
+945000,USB,Bandpläne: BC ILR BC (ILR-2 inductive loop
+954000,USB,Bandpläne: BC IRL BC (inductive loops) Gre
+963000,USB,Bandpläne: BC ILR BC (ILR-2 inductive loop
+965985,USB,Wiki: von 5 kw-Stationen auf Frequenzen wi
+971000,USB,Image Communication on Short Waves: JJC 16
+978000,USB,Image Communication on Short Waves: PWZ-33
+980000,USB,Image Communication on Short Waves: RCC76 
+982500,USB,Image Communication on Short Waves: KVM70 
+984000,USB,Bandpläne: Railway EUROBALISE Zugsicherung
+987000,USB,Image Communication on Short Waves: 6987.0
+996000,USB,Image Communication on Short Waves: 9996.0
+999000,USB,Bandpläne: BC ILR BC (inductive loops) Uni
+1000000,USB,Bandpläne: SRD Gymmna Medizinische Ultrasc
+1134000,USB,Bandpläne: BC BFBS Gurkha Bramcote Catteri
+1200000,USB,Radargrundlagen: VIPIR (every 2 minutes) s
+1250000,USB,Software Manuals: 1.25 MHz
+1251000,USB,Bandpläne: BC BFBS Gurkha York
+1258500,USB,Wiki: WLO Mobile Radio AL/USA on 12585 kHz
+1287000,USB,Bandpläne: BC BFBS Gurkha Aldershot Blandf
+1333200,USB,Bandpläne: Meteosat-4 EUMETSAT 1989-03-06 
+1360000,USB,Bandpläne: 2.1.360 MHz USB Notruf
+1476000,USB,Bandpläne: BC Museumsradio (Pirnis Platten
+1485000,USB,Bandpläne: BC Radio JOE (150W Dauer 600 W 
+1500000,USB,ALE - Automatic Link Establishment: below 
+1600000,USB,Wiki: 434.60000 -1.6 MHz D023 KIEV Solomya
+1606500,USB,Bandpläne: Frequenzbereich 5265 - 16065 kH
+1610000,USB,Bandpläne: BC TIS and HAR Stations (Traffi
+1612000,USB,Bandpläne: Air Aeronautical Non-Directiona
+1620000,USB,Bandpläne: BC Highway advisory Radio JAPAN
+1622200,USB,Bandpläne: Mil German Navy Gluecksburg Ger
+1624500,USB,Bandpläne: Lyngby Radio (working frequency
+1627500,USB,Bandpläne: Gov Kustwacht (USB voice) NIEDE
+1629000,USB,Bandpläne: BC Roadside Radio Stations JAPA
+1630000,USB,Bandpläne: BC TIS and HAR Stations (Traffi
+1640000,USB,Bandpläne: BC TIS and HAR Stations (Traffi
+1642000,USB,Bandpläne: SRD CT-1 (Channel-1 base transm
+1650000,USB,Bandpläne: BC TIS and HAR Stations (Traffi
+1655000,USB,Bandpläne: EMS DGzRS (DGzRS SARCOM Schiff-
+1660000,USB,Bandpläne: BC TIS and HAR Stations (Traffi
+1662000,USB,Bandpläne: SRD CT-1 (Channel-2 base transm
+1662500,USB,Bandpläne: EMS DGzRS (DGzRS SARCOM Schiff-
+1665000,USB,Bandpläne: EMS DGzRS (DGzRS SARCOM Peilfre
+1670000,USB,Bandpläne: BC TIS and HAR Stations (Traffi
+1674000,USB,Bandpläne: Maritime Stockholm Radio (Tings
+1675000,USB,Bandpläne: SRD Cordless Phones (remote Sta
+1682000,USB,Bandpläne: SRD CT-1 (Channel-3 base transm
+1690000,USB,Bandpläne: Air Aeronautical Non-Directiona
+1700000,USB,Bandpläne: BC Audio Broadcasting (Channell
+1702000,USB,Bandpläne: SRD CT-1 (Channel-4 base transm
+1710000,USB,Bandpläne: BC TIS and HAR Stations (Traffi
+1712500,USB,Bandpläne: SRD CT-1 Cordless Phones (1.712
+1715000,USB,Bandpläne: Maritime radio buoys for radiol
+1720000,USB,Bandpläne: SRD Medizinische Sendekapseln (
+1720400,USB,Bandpläne: Maritime Montenegro Radio (Mitt
+1722000,USB,Bandpläne: Gov Public Safety Pool Frequenc
+1730000,USB,Bandpläne: Gov Public Safety Pool Frequenc
+1734000,USB,Bandpläne: Maritime Lyngby Radio (TRX Loca
+1735000,USB,Bandpläne: Maritime radio buoys for radiol
+1742000,USB,Bandpläne: SRD CT-1 (Channel-6 base transm
+1755000,USB,Bandpläne: Maritime radio buoys for radiol
+1758000,USB,Bandpläne: Maritime Lyngby Radio (TRX Loca
+1762000,USB,Bandpläne: MHz CT-1 (paared 47.53125 or 47
+1767000,USB,Bandpläne: Maritime Lyngby Radio (TRX Loca
+1775000,USB,Bandpläne: Maritime radio buoys for radiol
+1782000,USB,Bandpläne: SRD CT-1 (Channel-8 base transm
+1785000,USB,Bandpläne: Maritime Fixed links for Mariti
+1789000,USB,Bandpläne: SRD Cordless Phones (CT-0 1.6/4
+1797000,USB,Bandpläne: Maritime Stockholm Radio (Gislv
+1797500,USB,Bandpläne: SRD CT-1 Cordless Phones (1.712
+1800000,USB,Bandpläne: Air NDB ICAO non directional Be
+1801100,USB,Bandpläne: Loc Radiolocation BRAZIL
+1810000,USB,Bandpläne: Amateur Radio 160 Meter Band (1
+1825000,USB,Bandpläne: Amateur Radio 160 Meter Band (1
+1838000,USB,Bandpläne: 18101838 MHz 200 Hz CW Aktivitä
+1840000,USB,Bandpläne: 18381840 MHz 500 Hz
+1843000,USB,Bandpläne: 18401843 MHz 2700 Hz
+1850000,USB,Bandpläne: 18431850 MHz 750 100 - alle Bet
+1873000,USB,Bandpläne: Amateur Radio (HB9NF Notfunk Zu
+1875000,USB,Bandpläne: Loc LORAN-A Navigationssystem (
+1890000,USB,Bandpläne: 18501890 MHz 75 75 - alle Betri
+1894500,USB,Bandpläne: Mil German Navy (DHO-26 Stanag 
+1900000,USB,Bandpläne: Amateur Radio 160 Meter Band (1
+1905000,USB,Bandpläne: Amateur Radio RAYNET-UK (Emerge
+1915000,USB,Bandpläne: Gov Coast Guard GERMANY KSTENWA
+1925000,USB,Bandpläne: Loc LORAN-A Navigationssystem (
+1940000,USB,Bandpläne: RADAR DAVIS MFSA Radar DAVIS ST
+1950000,USB,Bandpläne: Loc LORAN-A Navigationssystem (
+1975000,USB,Bandpläne: Loc LORAN-A Navigationssystem (
+1980000,USB,Bandpläne: RADAR Andenes MF Radar (50 KW) 
+1981000,USB,Bandpläne: Maritime radio buoys for radiol
+1982000,USB,Bandpläne: Maritime radio buoys for radiol
+1983000,USB,Bandpläne: Maritime radio buoys for radiol
+1984000,USB,Bandpläne: Maritime radio buoys for radiol
+1985000,USB,Bandpläne: Maritime radio buoys for radiol
+1986000,USB,Bandpläne: Maritime radio buoys for radiol
+1987000,USB,Bandpläne: Maritime radio buoys for radiol
+1988000,USB,Bandpläne: Maritime radio buoys for radiol
+1989000,USB,Bandpläne: Maritime radio buoys for radiol
+1995000,USB,Bandpläne: Maritime Lyngby Radio (TRX Loca
+1997000,USB,Bandpläne: Amateur Radio Cave Radio Net (U
+1998000,USB,Bandpläne: Amateur Radio Cave Radio (dedic
+1999000,USB,Bandpläne: Amateur Radio Cave Radio (dedic
+2000000,USB,ALE - Automatic Link Establishment: perfor
+2003000,USB,Bandpläne: Maritime Canadian Inter-Ship Lo
+2009000,USB,Bandpläne: PMR National Demonstration Chan
+2010000,USB,Australian Modernised High Frequency Commu
+2020000,USB,Bandpläne: EMS Royal Flying Doctor Service
+2021000,USB,Bandpläne: Gov NZ Civil Defense HF ZKST Ch
+2024000,USB,Bandpläne: Gov NZ Civil Defense HF ZKST Ch
+2025000,USB,Bandpläne: Met Meteoroglogical Aids (2.025
+2026400,USB,Bandpläne: Gov US States Research Faciliti
+2027000,USB,Bandpläne: NZ Civil Defense HF ZKNT Auckla
+2030000,USB,Bandpläne: NZ Civil Defense HF ZKST Christ
+2045000,USB,Bandpläne: Met Meteoroglogical Aids (2.025
+2046000,USB,Bandpläne: Maritime Ship to Ship communica
+2048000,USB,Bandpläne: Maritime Ship to Ship communica
+2049000,USB,Bandpläne: Maritime Ship to Ship communica
+2053000,USB,Bandpläne: Maritime Ship to Ship communica
+2056000,USB,Bandpläne: Maritime Ship to Ship communica
+2065000,USB,Bandpläne: Maritime (Intership Business) U
+2068000,USB,Bandpläne: Maritime Ship to Ship communica
+2068500,USB,Bandpläne: maritime Maritime mobile and Ma
+2070000,USB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAN
+2075500,USB,Bandpläne: maritime Maritime mobile and Ma
+2078000,USB,Bandpläne: Maritime Lyngby Radio (TRX Loca
+2079000,USB,Bandpläne: Maritime (Intership Business) U
+2080000,USB,Bandpläne: SRD Medizinische Sendekapseln (
+2082000,USB,Bandpläne: maritime Maritime mobile and Ma
+2082500,USB,Bandpläne: Maritime ITU (2 MHz maritime si
+2086000,USB,Bandpläne: Maritime ITU (2 MHz maritime si
+2093000,USB,Bandpläne: Maritime ITU (2 MHz maritime si
+2096000,USB,Bandpläne: maritime Maritime mobile and Ma
+2096500,USB,Bandpläne: Maritime (Intership Business) U
+2100000,USB,Bandpläne: maritime Maritime mobile and Ma
+2102000,USB,Bandpläne: Maritime Lyngby Radio (TRX Loca
+2103000,USB,Bandpläne: maritime Maritime mobile and Ma
+2103500,USB,Bandpläne: Gov US Coast Guard WASHINGTON U
+2111000,USB,Bandpläne: Maritime Lyngby Radio (TRX Loca
+2112000,USB,Bandpläne: Gov Police Marine New South Wal
+2116000,USB,Australian Modernised High Frequency Commu
+2129000,USB,Bandpläne: Maritime Lyngby Radio (TRX Loca
+2130000,USB,Bandpläne: Railway Russian Railways (FM HF
+2142000,USB,Australian Modernised High Frequency Commu
+2142500,USB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAN
+2145000,USB,Australian Modernised High Frequency Commu
+2148000,USB,Bandpläne: Gov Australian Customs Service 
+2149500,USB,Bandpläne: Gov Australian Customs Service 
+2150000,USB,Bandpläne: Railway Russian Railways (FM HF
+2159500,USB,Bandpläne: Lyngby Radio (working frequency
+2167000,USB,Bandpläne: Mil Swiss Airforce SCHWEIZ CH
+2173500,USB,NATO: 2170 kHz - 2173.5 kHz Maritime milit
+2174500,USB,Bandpläne: Maritime GMDSS International Gl
+2177000,USB,Bandpläne: Maritime DCS (DCS simplex Ship 
+2182000,USB,GMDSS Seenot & Anruf
+2187500,USB,Bandpläne: Maritime GMDSS Bremen Rescue Ra
+2189500,USB,Bandpläne: Maritime DCS Lyngby Radio (DCS 
+2190500,USB,NATO: 2194 kHz Maritime military systems
+2203000,USB,Bandpläne: Maritime Gulf of Mexico (inters
+2204000,USB,Bandpläne: Gov Water Police Marine Area Co
+2212000,USB,Bandpläne: Gov Public Safety Pool Frequenc
+2214000,USB,Bandpläne: Maritime ITU (2 MHz maritime si
+2221000,USB,Bandpläne: Gov FRO Frewilliga Radioorganis
+2222400,USB,Bandpläne: Gov FRO Frewilliga Radioorganis
+2224000,USB,Bandpläne: Gov Coast Guard (USB voice) GRE
+2226000,USB,Bandpläne: Gov Public Safety Pool Frequenc
+2236000,USB,Bandpläne: Gov Public Safety Pool Frequenc
+2244000,USB,Bandpläne: Gov Public Safety Pool Frequenc
+2256400,USB,Bandpläne: Gov FRO Frewilliga Radioorganis
+2260000,USB,Bandpläne: EMS Royal Flying Doctor Service
+2261000,USB,Bandpläne: Mil RAF Flight Watch Center Gre
+2264000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
+2266000,USB,Bandpläne: Mil RAF Flight Watch Center Gre
+2274000,USB,Bandpläne: Mil RAF Flight Watch Center Gre
+2280000,USB,Bandpläne: EMS Royal Flying Doctor Service
+2284000,USB,Bandpläne: Gov Australian Police HF Radio 
+2285000,USB,Bandpläne: Gov Water Police Marine Area Co
+2295000,USB,Bandpläne: Maritime Ship to Ship communica
+2296000,USB,Bandpläne: SAR RCC (Rescue Coordination Ce
+2300000,USB,Bandpläne: BC 120 Meters Tropical Broadcas
+2301000,USB,Bandpläne: Gov National Communication Syst
+2309000,USB,Bandpläne: Mil US ARMY National Guard (USB
+2316000,USB,Bandpläne: Gov Australian Police HF Radio 
+2318000,USB,Bandpläne: PMR New Zealand 4WD Radio Netwo
+2320000,USB,Bandpläne: Gov FEMA Region 10 (FNARS) WASH
+2326000,USB,Bandpläne: EMS American Red Cross USA
+2348000,USB,Bandpläne: PMR Mountain Radio Service Club
+2350000,USB,Bandpläne: Mil RAF Flight Watch Center Gre
+2355000,USB,Bandpläne: Gov FRO Frewilliga Radioorganis
+2360000,USB,Bandpläne: Mil US ARMY National Guard (USB
+2366000,USB,Bandpläne: Gov Public Safety Pool Frequenc
+2382000,USB,Bandpläne: Gov Public Safety Pool Frequenc
+2390000,USB,Bandpläne: Gov Public Safety Pool Frequenc
+2396000,USB,Bandpläne: Mil RAF Flight Watch Center Gre
+2400000,USB,Software Manuals: AirSpy Mini 3 MSPS (von 
+2404000,USB,Bandpläne: Mil RAF Flight Watch Center Gre
+2405000,USB,Bandpläne: Mil German Navy (DHO-26 Stanag 
+2406000,USB,Bandpläne: Gov Public Safety Pool Frequenc
+2411000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
+2414000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
+2419000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
+2422000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
+2430000,USB,Bandpläne: Gov Public Safety Pool Frequenc
+2439000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
+2442000,USB,Bandpläne: Gov Public Safety Pool Frequenc
+2444000,USB,Bandpläne: Railway Russian Subway (FM HF v
+2450000,USB,Bandpläne: Gov Public Safety Pool Frequenc
+2458000,USB,Bandpläne: Gov Public Safety Pool Frequenc
+2463000,USB,Bandpläne: EMS American Red Cross USA
+2464000,USB,Bandpläne: Railway Russian Subway (FM HF v
+2466000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
+2471000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
+2474000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
+2482000,USB,Bandpläne: Gov Public Safety Pool Frequenc
+2487000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
+2490000,USB,Bandpläne: Gov Public Safety Pool Frequenc
+2495000,USB,Bandpläne: BC 120 Meters Tropical Broadcas
+2500000,USB,Bandpläne: Gov Time/Frequency Standard Sta
+2505000,USB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAN
+2511000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
+2513000,USB,Bandpläne: Gov McMMurdo Station (HF Freque
+2520000,USB,Bandpläne: Mil US ARMY National Guard (USB
+2524000,USB,Bandpläne: EMS Pleasure boat safety volunt
+2535000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
+2538000,USB,Bandpläne: SAR MRCC Bremen (SARCOM Grenzwe
+2569000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
+2580000,USB,Bandpläne: EMS Red Cross NEW ZEALAND
+2583000,USB,Bandpläne: Maritime Schiffsfunkstellen (Do
+2584000,USB,Bandpläne: Mil Swiss Airforce SCHWEIZ CH
+2586000,USB,Bandpläne: Maritime Lungby Radio (TX Rnne)
+2587000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
+2591000,USB,Bandpläne: Mil RAF Architect Great Britain
+2596000,USB,Bandpläne: EMS Used in the UK for SAR purp
+2606500,USB,Bandpläne: EMS Austrian Red Cross OE
+2618500,USB,Wiki: GYA 2618.5kHz 2200Z-0500Z J3C 10 kw
+2621500,USB,Bandpläne: Gov Australian Police HF Radio 
+2624000,USB,Bandpläne: Maritime Wetterberichte auf Gre
+2627000,USB,Bandpläne: Mil US ARMY National Guard (USB
+2630500,USB,Bandpläne: Gov Australian Police HF Radio 
+2632000,USB,Bandpläne: Gov Australian Police HF Radio 
+2635000,USB,Bandpläne: Maritime (Intership ITU RR 4193
+2638000,USB,Bandpläne: Maritime (Intership) USA
+2640000,USB,Bandpläne: Met St.Peterburg Wx Fax RUS
+2642000,USB,Bandpläne: Gov Romaradio IAR I
+2650000,USB,Bandpläne: Gov US States Research Faciliti
+2651000,USB,Bandpläne: Mil German Navy (DHO-26 Stanag 
+2655000,USB,Bandpläne: Air Astrakhan Aero Serioshka RU
+2656000,USB,Bandpläne: EMS Royal Flying Doctor Service
+2670000,USB,Bandpläne: Gov US Coast Guard (Storm warni
+2673000,USB,Bandpläne: Gov BP Bundespolizei DEUTSCHLAN
+2676000,USB,Bandpläne: EMS Royal Volunteer Coast Patro
+2677000,USB,Bandpläne: Gov Water Police Marine Area Co
+2700000,USB,Satelites Signals: Frequenzbänder untertei
+2709500,USB,Bandpläne: EMS St John Ambulance Service A
+2714000,USB,Bandpläne: Maritime Polish Rescue Radio (O
+2717400,USB,Bandpläne: Gov US States Research Faciliti
+2720000,USB,Bandpläne: Gov Australian Antarctic Divisi
+2722100,USB,Bandpläne: 0133 Punta del Este (CWC-34) 27
+2726000,USB,Bandpläne: EMS American Red Cross USA
+2730000,USB,Bandpläne: Maritime Wetterberichte auf Gre
+2738000,USB,Bandpläne: Maritime (Intership except Grea
+2768500,USB,Bandpläne: 0000 Punta Carretas (CWF) 2768.
+2775000,USB,Bandpläne: Maritime Kiel Radio (Ostsee USB
+2782000,USB,Bandpläne: Maritime ITU (2 MHz maritime si
+2792000,USB,Bandpläne: EMS Royal Flying Doctor Service
+2799000,USB,Bandpläne: Maritime Wetterberichte auf Gre
+2801000,USB,Bandpläne: EMS American Red Cross USA
+2802000,USB,Bandpläne: EMS US Red Cross USA
+2804000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
+2812000,USB,Bandpläne: Gov SECURE (Sate Emergency Capa
+2815000,USB,Bandpläne: Mil NATO STANAG 4481 (also know
+2830000,USB,Bandpläne: Maritime (Intership Gulf of Mex
+2839000,USB,Bandpläne: Maritime Seewarndienst Cuxhaven
+2840000,USB,Bandpläne: Gov FSB51 Interpol Paris FRANCE
+2850000,USB,Bandpläne: Air Flugfunk (2.850 - 3.025 MHz
+2851000,USB,Bandpläne: Air Flighttests USA
+2860000,USB,Bandpläne: Air MWARA NAT-I Shanwick IRL
+2863000,USB,Bandpläne: Air Hongkong Volmet x15x45 HKG
+2869000,USB,Bandpläne: Air MWARA CEP-2 San Francisco C
+2872000,USB,Bandpläne: Air Gander Radio C CAN
+2881000,USB,Bandpläne: Air Ezeiza Volmet x01 ARG
+2887000,USB,Bandpläne: Air MWARA CAR-A New York NY
+2890000,USB,Bandpläne: Air MWARA NAT-I Shanwick IRL
+2899000,USB,Bandpläne: Air Com.Rivadavia Volmet x30 AR
+2941000,USB,Bandpläne: Air Rostov Volmet x2555 RUS
+2944000,USB,Bandpläne: Air Barrow HFDL (ID9) ALS
+2950000,USB,Bandpläne: Air Kangerlussuaq Airport GREEN
+2962000,USB,Bandpläne: Air MWARA NAT-E Canaries (AFI s
+2965000,USB,Bandpläne: Air Bangkok Volmet x10x40 THA
+2971000,USB,Bandpläne: Air MWARA NAT-D Bod NOR Gander 
+2980000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
+2983000,USB,Bandpläne: Air RDARA 1C Bod NOR
+2989000,USB,Bandpläne: Air RDARA 1D Greek Aero Net (17
+2992000,USB,Bandpläne: Air Barrow HFDL (ID9) ALS
+2998000,USB,Bandpläne: Air HFDL Shannon IRL
+3000000,USB,Bandpläne: SRD Ultraschall Untersuchung am
+3004000,USB,Bandpläne: Air RDARA 11B US Flight Test
+3005000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
+3007000,USB,Bandpläne: Air Barrow HFDL (ID9) ALS
+3010000,USB,Bandpläne: Data Automatic DTS-Mail and Voi
+3016000,USB,Bandpläne: Air Gander Radio A CAN
+3017000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
+3023000,USB,Bandpläne: Air SAR Search and Rescue (Aero
+3025000,USB,Bandpläne: Air Flugfunk (2.850 - 3.025 MHz
+3026000,USB,Bandpläne: Air Flugfunk (3.026 - 3.155 MHz
+3028000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
+3032000,USB,Bandpläne: Mil NZ NAVY NEW ZEALAND
+3035000,USB,Bandpläne: Mil Norway Navy LBJ Harstad NOR
+3038000,USB,Bandpläne: Mil US Navy HF CWC Net ANDVT/US
+3044000,USB,Bandpläne: Mil FUE French Navy USB/FSK F
+3046000,USB,Bandpläne: Mil NATO STANAG 4481 (also know
+3047000,USB,Bandpläne: Mil CanForce MACS Trenton ON/Ed
+3050000,USB,Bandpläne: Mil US Navy HF CWC Net USA
+3053000,USB,Bandpläne: SAR RCC (Rescue Coordination Ce
+3059000,USB,Bandpläne: Mil US Airforce USA
+3062000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
+3068000,USB,Bandpläne: Mil USAF HFGCS NIPRNet Network 
+3069000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
+3074000,USB,Bandpläne: Gov by SINGAPORE is subject to 
+3079000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
+3080000,USB,Bandpläne: Gov by MALAYSIA is subject to c
+3081000,USB,Bandpläne: Mil NATO E-3 AWACS frequency ca
+3086000,USB,Bandpläne: Mil UK DHFCS TASCOMM ALE Networ
+3089000,USB,Bandpläne: Mil US DoD Link-11 (TADIL-A/Mil
+3089500,USB,High Frequency Global Communication System
+3092000,USB,Bandpläne: Mil CanForce MACS Trenton ON/Ed
+3093000,USB,Bandpläne: Mil ROYAL NAVY Rescue Ops Cente
+3095000,USB,Bandpläne: Gov by SINGAPORE is subject to 
+3098000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
+3100000,AM,German Airforce: 5-W.S. 09 - 31 MHz 5 Watt
+3101000,USB,Bandpläne: Gov by SINGAPORE is subject to 
+3103000,USB,Bandpläne: Gov US States Research Faciliti
+3107000,USB,Bandpläne: Mil Armor French Ny USB/FSK F
+3109000,USB,Bandpläne: Mil ITA AF 46th Aerial Brigade 
+3110000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
+3113000,USB,Bandpläne: USAF HFGCS SIPRNet Network Stat
+3116000,USB,Bandpläne: Air Irkutsk Volmet x25x55 RUS
+3121000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
+3122000,USB,Bandpläne: Gov Public Protection and Disas
+3125000,USB,Bandpläne: Maritime Maritim Broadcast (OYS
+3131000,USB,Bandpläne: Mil US Navy HF CWC Net Air Warf
+3133000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
+3137000,USB,Bandpläne: Mil USAF HFGCS Scope Command AL
+3143000,USB,Bandpläne: Mil German Air Force Air Transp
+3146000,USB,Bandpläne: Mil Defence High Frequency Comm
+3155000,USB,Bandpläne: Air Flugfunk (3.026 - 3.155 MHz
+3160000,USB,Bandpläne: Mil USAF 352 SO Bosnia
+3170000,USB,Bandpläne: EMS American Red Cross USA
+3171000,USB,Bandpläne: EMS US Red Cross USA
+3173000,USB,Bandpläne: PMR Russia Arctic Thundra Peopl
