@@ -32,7 +32,7 @@
 #include <string.h>
 
 #define PF_CHUNK (256u * 1024u)
-#define PF_BUFFERS 3
+#define PF_BUFFERS 4
 /* Largest request served: one Q4 tile group (4 rows; 1728 bytes at 768
  * columns). Served pointers are 16-byte aligned because the buffers are
  * 64-aligned and every buffer offset and group offset is 16-aligned
