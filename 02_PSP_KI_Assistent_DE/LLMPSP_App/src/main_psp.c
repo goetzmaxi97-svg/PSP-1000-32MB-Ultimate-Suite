@@ -1008,11 +1008,15 @@ static int try_instant_hardware_tool(const char *prompt, char *out_buf, size_t m
         snprintf(out_buf, max_len, "Die Muenze zeigt: %s!", (rand() % 2) ? "Kopf" : "Zahl");
         return 1;
     }
+    if (strstr(low, "was kannst du") || strstr(low, "wer bist du") || strstr(low, "hilfe")) {
+        snprintf(out_buf, max_len, "Ich bin dein offline PSP-KI-Assistent! Ich beantworte Wissensfragen, rechne Technik- und Funkwerte, generiere Code, morse live und spreche alles auf Deutsch aus.");
+        return 1;
+    }
     if (psp_knowledge_lookup(prompt, out_buf, max_len)) {
         return 1;
     }
-    snprintf(out_buf, max_len, "Dazu liegt noch kein Eintrag in wissen.bin vor. Frag nach einem Thema (z.B. Vulkan, Licht, PSP, CPU) oder nutze 'Hilfe'.");
-    return 1;
+    /* Nicht in wissen.bin -> direkt an das lokale Falcon-H1 Sprachmodell uebergeben! */
+    return 0;
 }
 
 
