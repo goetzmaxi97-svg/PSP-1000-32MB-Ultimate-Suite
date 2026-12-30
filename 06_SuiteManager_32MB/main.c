@@ -253,11 +253,11 @@ int main(void) {
             ui_bar(168, 129, 292, 9, (int)((ms_free * 100) / ms_tot), 0xFFF8B48Au);
 
             const char *mods[5][2] = {
-                {"ARK-5 Core", "ms0:/PSP/SAVEDATA/ARK_01234/FLASH0.ARK"},
-                {"Display-Boost", "ms0:/seplugins/color_led_pulse.prx"},
-                {"Live-Debugger", "ms0:/seplugins/psp_live_debugger.prx"},
-                {"Earth Android", "ms0:/PSP/GAME/15_PSP_Earth_Android_M3/EBOOT.PBP"},
-                {"KI-Assistent", "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/EBOOT.PBP"}
+                {"KI-Wissen v29", "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/wissen.bin"},
+                {"Pro-90M Modell", "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/model_pro_90m.fhq4"},
+                {"HD-Stimmen 44k", "ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/voice_edge.bin"},
+                {"SDR Funk-Wiki", "ms0:/SDR/freq_lists.csv"},
+                {"Earth 3D Pro", "ms0:/PSP/GAME/12_PSP_Earth_Pro_3D/EBOOT.PBP"}
             };
             for (int m = 0; m < 5; ++m) {
                 int my = 148 + m * 17;
@@ -282,6 +282,10 @@ int main(void) {
         } else if (tab == 2) {
             ui_txt(168, 47, "OFFLINE-KI SPRACHMODELL (.FHQ4)", 0xFFF8B48Au);
             ui_txt(168, 62, "Waehle Modell ([Oben/Unten], [X]=Aktivieren):", 0xFFA89890u);
+            ui_card(168, 184, 292, 48, 0xFF251D19u, 0xFF4A382Eu);
+            ui_txt(176, 192, "Wissensbank: 1.699 Fakten (v29 + Funk-Wiki)", 0xFF66E094u);
+            ui_txt(176, 206, "Audio-Studio: 6.899 Clips @ 44.1 kHz (Katja/Conrad)", 0xFF88E8FFu);
+            ui_txt(176, 220, "SDR & Agent: 2.500 Frequenzen + ms0:/INBOX Daemon", 0xFFF8B48Au);
             if (g_model_cnt == 0) ui_txt(168, 90, "Keine .fhq4 Dateien in KI-Ordner gefunden.", 0xFFFF8888u);
             for (int i = 0; i < g_model_cnt; ++i) {
                 int my = 82 + i * 22;
