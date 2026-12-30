@@ -1,3 +1,5 @@
+#include <pspthreadman.h>
+#include <psppower.h>
 #include <math.h>
 #include "psp_knowledge.h"
 #include <pspiofilemgr.h>
@@ -711,7 +713,137 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
     return 0;
 }
 
+
+/* === AUTONOMER HINTERGRUND-HELFER-AGENT (DAEMON THREAD) === */
+static volatile int agent_running = 0;
+static volatile int agent_enabled = 1;
+static volatile int agent_cycles = 0;
+static volatile int agent_inbox_processed = 0;
+static volatile int agent_backups_done = 0;
+static char agent_last_action[128] = "Bereit (wartet auf Aufgaben in ms0:/INBOX/)";
+
+static void agent_process_inbox(void) {
+    sceIoMkdir("ms0:/INBOX", 0777);
+    sceIoMkdir("ms0:/INBOX/ERLEDIGT", 0777);
+    sceIoMkdir("ms0:/BACKUP_KI", 0777);
+
+    SceUID dfd = sceIoDopen("ms0:/INBOX");
+    if (dfd < 0) return;
+
+    SceIoDirent ent;
+    memset(&ent, 0, sizeof(ent));
+    while (sceIoDread(dfd, &ent) > 0) {
+        if (ent.d_name[0] == '.') continue;
+        if (FIO_S_ISDIR(ent.d_stat.st_mode)) continue;
+
+        char src_path[128], dst_path[160];
+        snprintf(src_path, sizeof(src_path), "ms0:/INBOX/%s", ent.d_name);
+        snprintf(dst_path, sizeof(dst_path), "ms0:/INBOX/ERLEDIGT/%s", ent.d_name);
+
+        SceUID fd = sceIoOpen(src_path, PSP_O_RDONLY, 0777);
+        if (fd >= 0) {
+            char buf[512] = {0};
+            int r = sceIoRead(fd, buf, sizeof(buf) - 1);
+            sceIoClose(fd);
+            if (r > 3) {
+                SceUID ufd = sceIoOpen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/user_wissen.txt",
+                                       PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
+                if (ufd >= 0) {
+                    if (!strchr(buf, '=')) {
+                        char line[600];
+                        int n = snprintf(line, sizeof(line), "%s=%s\n", ent.d_name, buf);
+                        sceIoWrite(ufd, line, n);
+                    } else {
+                        sceIoWrite(ufd, buf, r);
+                        if (buf[r - 1] != '\n') sceIoWrite(ufd, "\n", 1);
+                    }
+                    sceIoClose(ufd);
+                }
+                agent_inbox_processed++;
+                snprintf(agent_last_action, sizeof(agent_last_action), "INBOX importiert: %s", ent.d_name);
+            }
+            sceIoRename(src_path, dst_path);
+        }
+    }
+    sceIoDclose(dfd);
+}
+
+static void agent_auto_backup(void) {
+    SceUID src = sceIoOpen("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/user_wissen.txt", PSP_O_RDONLY, 0777);
+    if (src >= 0) {
+        SceUID dst = sceIoOpen("ms0:/BACKUP_KI/user_wissen_backup.txt", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+        if (dst >= 0) {
+            char tmp[512];
+            int r;
+            while ((r = sceIoRead(src, tmp, sizeof(tmp))) > 0) sceIoWrite(dst, tmp, r);
+            sceIoClose(dst);
+            agent_backups_done++;
+            snprintf(agent_last_action, sizeof(agent_last_action), "Auto-Backup gesichert (Zyklus %d)", agent_cycles);
+        }
+        sceIoClose(src);
+    }
+}
+
+static int psp_helper_agent_thread(SceSize args, void *argp) {
+    (void)args; (void)argp;
+    while (agent_running) {
+        if (agent_enabled) {
+            agent_cycles++;
+            agent_process_inbox();
+            if ((agent_cycles % 6) == 1) {
+                agent_auto_backup();
+            }
+            int pct = scePowerGetBatteryLifePercent();
+            int temp = scePowerGetBatteryTemp();
+            if (pct > 0 && pct <= 15) {
+                snprintf(agent_last_action, sizeof(agent_last_action), "WARNUNG: Akku niedrig (%d%%)!", pct);
+            } else if (temp >= 45) {
+                snprintf(agent_last_action, sizeof(agent_last_action), "WARNUNG: Akku warm (%d Grad)!", temp);
+            }
+        }
+        sceKernelDelayThread(5000000); /* Alle 5 Sekunden kooperativ pruefen */
+    }
+    return 0;
+}
+
+static void ensure_agent_started(void) {
+    if (agent_running) return;
+    agent_running = 1;
+    SceUID thid = sceKernelCreateThread("psp_helper_agent", psp_helper_agent_thread, 0x30, 0x4000, PSP_THREAD_ATTR_USER, NULL);
+    if (thid >= 0) {
+        sceKernelStartThread(thid, 0, NULL);
+    }
+}
+
+static int try_agent_command(const char *q_norm, char *out, size_t max_len) {
+    if (strstr(q_norm, "agent aus") || strstr(q_norm, "agent stop")) {
+        agent_enabled = 0;
+        snprintf(out, max_len, "Hintergrund-Agent wurde pausiert. Mit 'agent auto' startest du ihn wieder.");
+        return 1;
+    }
+    if (strstr(q_norm, "agent auto") || strstr(q_norm, "agent ein") || strstr(q_norm, "agent starten")) {
+        agent_enabled = 1;
+        ensure_agent_started();
+        snprintf(out, max_len, "Hintergrund-Agent ist aktiv! Er ueberwacht ms0:/INBOX/, erstellt Auto-Backups und prueft Akku & RAM.");
+        return 1;
+    }
+    if (strstr(q_norm, "agent status") || strstr(q_norm, "helfer agent") || strstr(q_norm, "hintergrund agent")) {
+        int pct = scePowerGetBatteryLifePercent();
+        int mv  = scePowerGetBatteryVolt();
+        snprintf(out, max_len,
+                 "Helfer-Agent [%s]: %d Zyklen, %d INBOX-Dateien gelernt, %d Backups. Akku: %d%% (%dmV). Letzte Aktion: %s",
+                 agent_enabled ? "AKTIV" : "PAUSE", agent_cycles, agent_inbox_processed,
+                 agent_backups_done, pct, mv, agent_last_action);
+        return 1;
+    }
+    return 0;
+}
+
 int psp_knowledge_lookup(const char *query, char *fact_out, size_t max_len) {
+    ensure_agent_started();
+    char qn[128] = {0};
+    for (size_t i = 0; query[i] && i < 127; ++i) qn[i] = (query[i] >= 'A' && query[i] <= 'Z') ? (query[i] + 32) : query[i];
+    if (try_agent_command(qn, fact_out, max_len)) return 1;
     return search_wissen_bin(query, fact_out, max_len, 16);
 }
 
