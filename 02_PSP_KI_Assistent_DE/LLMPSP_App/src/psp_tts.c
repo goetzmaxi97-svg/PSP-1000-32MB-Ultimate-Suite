@@ -163,6 +163,20 @@ static void init_edge_banks(void) {
     load_one_bank(voice_idx, voice_idx == 0 ? "voice_edge.bin" : "voice_edge_m.bin");
 }
 
+static int g_prosody_rate = 160;
+
+static int is_short_func_word(const char *w) {
+    static const char *FW[] = {
+        "ich","du","er","sie","es","wir","ihr","bin","bist","ist","sind","hat","haben",
+        "der","die","das","den","dem","des","ein","eine","einen","einem","einer",
+        "und","oder","aber","auch","noch","nur","schon","sehr","so","wie","was","wer",
+        "in","im","an","am","auf","aus","bei","mit","nach","von","vom","zu","zum","zur","fuer"
+    };
+    for (size_t i = 0; i < sizeof(FW)/sizeof(FW[0]); ++i)
+        if (strcmp(w, FW[i]) == 0) return 1;
+    return 0;
+}
+
 static int play_edge_token(int slot, const char *tok) {
     if (edge_fd[slot] < 0 || edge_count[slot] == 0) return 0;
     int lo = 0, hi = (int)edge_count[slot] - 1;
@@ -197,10 +211,13 @@ static int play_edge_token(int slot, const char *tok) {
                         tmp[idx] = (short)((tmp[idx] * k) / fade);
                     }
                 }
+                int saved_rate = tts_rate;
+                tts_rate = is_short_func_word(tok) ? (g_prosody_rate - 9) : g_prosody_rate;
                 play_pcm_hd(tmp, ns, edge_is_44k[slot]);
+                tts_rate = saved_rate;
                 rem -= (unsigned int)r;
             }
-            for (int p = 0; p < 45; p++) push_pcm(0);
+            /* fluessiger Wortuebergang ohne Pause */
             return 1;
         }
         if (cmp < 0) hi = mid - 1;
@@ -390,8 +407,9 @@ void psp_tts_speak(const char *raw_text) {
                 }
                 ti = 0;
             }
-            if (c == '.' || c == '!' || c == '?') { for (int p = 0; p < 1200; p++) push_pcm(0); }
-            else if (c == ',') { for (int p = 0; p < 480; p++) push_pcm(0); }
+            if (c == '?') { g_prosody_rate = tts_rate - 8; for (int p = 0; p < 9500; p++) push_pcm(0); g_prosody_rate = tts_rate; }
+            else if (c == '.' || c == '!') { g_prosody_rate = tts_rate + 7; for (int p = 0; p < 11500; p++) push_pcm(0); g_prosody_rate = tts_rate; }
+            else if (c == ',') { for (int p = 0; p < 4800; p++) push_pcm(0); }
             if (c == '\0') break;
         }
     }
