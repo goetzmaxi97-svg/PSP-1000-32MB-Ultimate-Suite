@@ -784,11 +784,61 @@ static void agent_auto_backup(void) {
     }
 }
 
+
+static char agent_afu_tip[220] = "Tipp: 145.825 MHz NFM (ISS APRS Packet) oder 4625 kHz USB (UVB-76 Buzzer) im SDR testen!";
+static int agent_qso_count = 0;
+
+static void agent_afu_background_tasks(void) {
+    /* 1. Zufallstipp aus SDR/freq_lists.csv im Hintergrund aktualisieren */
+    SceUID ffd = sceIoOpen("ms0:/SDR/freq_lists.csv", PSP_O_RDONLY, 0777);
+    if (ffd >= 0) {
+        SceOff sz = sceIoLseek(ffd, 0, PSP_SEEK_END);
+        if (sz > 64) {
+            SceOff pos = (SceOff)((agent_cycles * 137) % (int)(sz - 60));
+            sceIoLseek(ffd, pos, PSP_SEEK_SET);
+            char chunk[160] = {0};
+            int r = sceIoRead(ffd, chunk, sizeof(chunk) - 1);
+            if (r > 10) {
+                char *nl = strchr(chunk, '\n');
+                if (nl && nl[1]) {
+                    char *line = nl + 1;
+                    char *nl2 = strchr(line, '\n');
+                    if (nl2) *nl2 = '\0';
+                    if (strlen(line) > 8) {
+                        snprintf(agent_afu_tip, sizeof(agent_afu_tip), "Funk-Tipp aus deiner Liste: %s", line);
+                    }
+                }
+            }
+        }
+        sceIoClose(ffd);
+    }
+
+    /* 2. QSO-Notizen aus ms0:/INBOX/qso*.txt automatisch ins Logbuch ms0:/SDR/qso_log.csv uebernehmen */
+    SceUID qfd = sceIoOpen("ms0:/INBOX/qso.txt", PSP_O_RDONLY, 0777);
+    if (qfd >= 0) {
+        char qbuf[256] = {0};
+        int r = sceIoRead(qfd, qbuf, sizeof(qbuf) - 1);
+        sceIoClose(qfd);
+        if (r > 3) {
+            SceUID logf = sceIoOpen("ms0:/SDR/qso_log.csv", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
+            if (logf >= 0) {
+                sceIoWrite(logf, qbuf, r);
+                if (qbuf[r - 1] != '\n') sceIoWrite(logf, "\n", 1);
+                sceIoClose(logf);
+            }
+            agent_qso_count++;
+            snprintf(agent_last_action, sizeof(agent_last_action), "QSO geloggt (%d gesamt)", agent_qso_count);
+            sceIoRename("ms0:/INBOX/qso.txt", "ms0:/INBOX/ERLEDIGT/qso_logged.txt");
+        }
+    }
+}
+
 static int psp_helper_agent_thread(SceSize args, void *argp) {
     (void)args; (void)argp;
     while (agent_running) {
         if (agent_enabled) {
             agent_cycles++;
+            agent_afu_background_tasks();
             agent_process_inbox();
             if ((agent_cycles % 6) == 1) {
                 agent_auto_backup();
@@ -825,6 +875,10 @@ static int try_agent_command(const char *q_norm, char *out, size_t max_len) {
         agent_enabled = 1;
         ensure_agent_started();
         snprintf(out, max_len, "Hintergrund-Agent ist aktiv! Er ueberwacht ms0:/INBOX/, erstellt Auto-Backups und prueft Akku & RAM.");
+        return 1;
+    }
+        if (strstr(q_norm, "funk tipp") || strstr(q_norm, "agent tipp") || strstr(q_norm, "qso log")) {
+        snprintf(out, max_len, "%s (Geloggte QSOs: %d)", agent_afu_tip, agent_qso_count);
         return 1;
     }
     if (strstr(q_norm, "agent status") || strstr(q_norm, "helfer agent") || strstr(q_norm, "hintergrund agent")) {
