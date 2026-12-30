@@ -1,3 +1,4 @@
+#include "psp_ki_accel.h"
 extern volatile int g_llmpst_infer_busy;
 #include <pspthreadman.h>
 #include <psppower.h>
