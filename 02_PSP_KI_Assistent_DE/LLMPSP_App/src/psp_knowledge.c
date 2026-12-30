@@ -490,6 +490,7 @@ static int try_code_generator(const char *q_norm, char *out, size_t max_len) {
     return 0;
 }
 
+static const CodeTemplate CODE_TEMPLATES[40];
 static int try_code_file_viewer(const char *q_norm, char *out, size_t max_len) {
     if (strstr(q_norm, "meine scripts") || strstr(q_norm, "meine skripte") || strstr(q_norm, "code ordner")) {
         SceUID dfd = sceIoDopen("ms0:/CODE");
