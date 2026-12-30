@@ -1008,10 +1008,7 @@ static int try_instant_hardware_tool(const char *prompt, char *out_buf, size_t m
         snprintf(out_buf, max_len, "Die Muenze zeigt: %s!", (rand() % 2) ? "Kopf" : "Zahl");
         return 1;
     }
-    if (strstr(low, "was kannst du") || strstr(low, "wer bist du") || strstr(low, "hilfe")) {
-        snprintf(out_buf, max_len, "Ich bin dein offline PSP-KI-Assistent! Ich beantworte Wissensfragen, rechne Technik- und Funkwerte, generiere Code, morse live und spreche alles auf Deutsch aus.");
-        return 1;
-    }
+
     if (psp_knowledge_lookup(prompt, out_buf, max_len)) {
         return 1;
     }
@@ -2072,9 +2069,13 @@ int main(int argc, char **argv) {
                 static char grounded_prompt[1024];
                 static char rag_hint[320];
                 if (psp_knowledge_get_context(prompt, rag_hint, sizeof(rag_hint))) {
-                    snprintf(grounded_prompt, sizeof(grounded_prompt), "Fakt: %.65s | DE: %.90s", rag_hint, prompt);
+                    snprintf(grounded_prompt, sizeof(grounded_prompt),
+                             "Wissen: %.220s\nFrage: %.180s\nAntworte auf Deutsch logisch, klar und in vollstaendigen Saetzen:",
+                             rag_hint, prompt);
                 } else {
-                    snprintf(grounded_prompt, sizeof(grounded_prompt), "DE kurz: %.110s", prompt);
+                    snprintf(grounded_prompt, sizeof(grounded_prompt),
+                             "Du bist ein hilfreicher deutscher KI-Assistent auf der PSP. Antworte logisch, klar und in vollstaendigen Saetzen auf die Frage: %.200s",
+                             prompt);
                 }
                 turn_tokens = falcon_build_chat_prompt(&model, grounded_prompt,
                                                        tokens, TOKEN_CAPACITY);
@@ -2145,9 +2146,9 @@ int main(int argc, char **argv) {
             runtime.matvec_us = 0;
             runtime.streamed_bytes = 0;
             falcon_prefetch_stats_reset();
-            falcon_sampler_init(&sampler, config.temperature, config.top_p,
-                                config.top_k, config.repetition_penalty,
-                                (uint64_t)time(NULL));
+            float logic_temp = (config.temperature > 0.45f) ? 0.35f : config.temperature;
+            float logic_rep  = (config.repetition_penalty < 1.15f) ? 1.15f : config.repetition_penalty;
+            falcon_sampler_init(&sampler, logic_temp, 0.88f, 32, logic_rep, (uint64_t)time(NULL));
             if (cfg_cpu_powersave == 1) scePowerSetClockFrequency(333, 333, 166);
             ok = falcon_generate_turn(&model, &runtime, &sampler, tokens,
                                       turn_tokens, conv_position, max_new,
