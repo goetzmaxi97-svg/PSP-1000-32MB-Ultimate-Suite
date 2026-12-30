@@ -2001,12 +2001,6 @@ int main(int argc, char **argv) {
                 const char *alarm_msg = "Achtung! Dein Timer ist abgelaufen!";
                 falcon_ui_append(alarm_msg, strlen(alarm_msg));
                 falcon_ui_end_turn();
-            if (tts_enabled && reply_speech_len > spoken_offset) {
-                set_status("Spreche Antwort...");
-                ui_refresh();
-                psp_tts_speak(reply_speech_buf + spoken_offset);
-                spoken_offset = reply_speech_len;
-            }
                 set_status("TIMER ABGELAUFEN!");
                 ui_refresh();
                 psp_tts_beep(880, 250);
@@ -2166,6 +2160,12 @@ int main(int argc, char **argv) {
                 falcon_ui_reset();
             }
             falcon_ui_end_turn();
+            if (tts_enabled && reply_speech_len > spoken_offset) {
+                set_status("Spreche Antwort...");
+                ui_refresh();
+                psp_tts_speak(reply_speech_buf + spoken_offset);
+                spoken_offset = reply_speech_len;
+            }
             falcon_ui_set_draft(prompt);
             ui_state.busy = 0;
             ui_state.context_used = conv_position;
