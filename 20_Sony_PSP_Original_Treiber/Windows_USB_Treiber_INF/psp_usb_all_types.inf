@@ -1,0 +1,50 @@
+; Sony PSP (PlayStation Portable) USB Drivers (Type A, Type B, Type C, Type D)
+; Compatible with Windows 7 / 8 / 10 / 11 (x86 & x64)
+[Version]
+Signature   = "$Windows NT$"
+Class       = USB
+ClassGuid   = {36FC9E60-C465-11CF-8056-444553540000}
+Provider    = %Sony%
+DriverVer   = 06/21/2026,6.6.1.0
+
+[Manufacturer]
+%Sony% = SonyPSP, NTx86, NTamd64
+
+[SonyPSP.NTx86]
+%PSP_TYPE_A% = PSP_WinUSB, USB\VID_054C&PID_01C8
+%PSP_TYPE_B% = PSP_WinUSB, USB\VID_054C&PID_01C9
+%PSP_TYPE_C% = PSP_WinUSB, USB\VID_054C&PID_01CA
+%PSP_TYPE_D% = PSP_WinUSB, USB\VID_054C&PID_01CB
+%PSP_CAM%    = PSP_WinUSB, USB\VID_054C&PID_02D2
+%PSP_GPS%    = PSP_WinUSB, USB\VID_054C&PID_02D3
+
+[SonyPSP.NTamd64]
+%PSP_TYPE_A% = PSP_WinUSB, USB\VID_054C&PID_01C8
+%PSP_TYPE_B% = PSP_WinUSB, USB\VID_054C&PID_01C9
+%PSP_TYPE_C% = PSP_WinUSB, USB\VID_054C&PID_01CA
+%PSP_TYPE_D% = PSP_WinUSB, USB\VID_054C&PID_01CB
+%PSP_CAM%    = PSP_WinUSB, USB\VID_054C&PID_02D2
+%PSP_GPS%    = PSP_WinUSB, USB\VID_054C&PID_02D3
+
+[PSP_WinUSB.NT]
+Include = winusb.inf
+Needs   = WINUSB.NT
+
+[PSP_WinUSB.NT.Services]
+Include = winusb.inf
+Needs   = WINUSB.NT.Services
+
+[PSP_WinUSB.NT.HW]
+AddReg = PSP_WinUSB_AddReg
+
+[PSP_WinUSB_AddReg]
+HKR,,DeviceInterfaceGUIDs,0x10000,"{95328312-9072-4634-8966-637269737469}"
+
+[Strings]
+Sony       = "Sony Computer Entertainment Inc."
+PSP_TYPE_A = "Sony PSP Type A (Mass Storage / Standard USB)"
+PSP_TYPE_B = "Sony PSP Type B (RemoteJoy / USB Host Bridge)"
+PSP_TYPE_C = "Sony PSP Type C (Media Go / MTP Sync)"
+PSP_TYPE_D = "Sony PSP Type D (Debug / DevKit Interface)"
+PSP_CAM    = "Sony PSP Go!Cam (Chotto Shot)"
+PSP_GPS    = "Sony PSP-290 GPS Receiver"
