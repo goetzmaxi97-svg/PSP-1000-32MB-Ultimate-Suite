@@ -1,3 +1,5 @@
+#include <kubridge.h>
+#include "psp_ki_accel.h"
 #include "psp_calc_ui.h"
 #include "psp_imggen.h"
 #include "psp_knowledge.h"
@@ -140,6 +142,7 @@ static void setup_fpu(void) {
 static const char *ensure_min_clock(void) {
     if (scePowerGetCpuClockFrequency() >= 333) return "left as set";
     scePowerSetClockFrequency(333, 333, 166);
+    { int kmod = kuKernelLoadModule("ms0:/PSP/GAME/02_PSP_KI_Assistent_DE/psp_ki_accel.prx", 0, NULL); if (kmod >= 0) { int st = 0; sceKernelStartModule(kmod, 0, NULL, &st, NULL); pspKiAccelInit(); } }
     return "raised to the 333 minimum";
 }
 

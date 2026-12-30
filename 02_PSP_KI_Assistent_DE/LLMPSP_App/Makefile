@@ -1,5 +1,5 @@
 ﻿TARGET = LLMPSP
-OBJS = src/main_psp.o src/falcon_ui.o src/falcon_h1.o src/falcon_q4_psp.o src/falcon_prefetch_psp.o src/falcon_tokenizer.o src/falcon_sampler.o src/psp_tts.o src/psp_audio_drv.o src/psp_ms_io_drv.o src/psp_power_gov_drv.o src/gboard_ui.o src/psp_mic.o src/psp_ge_ui.o src/psp_hw_ext.o src/psp_explorer.o src/psp_rlhf.o src/psp_settings.o src/psp_knowledge.o src/psp_imggen.o src/psp_calc_ui.o
+OBJS = src/main_psp.o src/falcon_ui.o src/falcon_h1.o src/falcon_q4_psp.o src/falcon_prefetch_psp.o src/falcon_tokenizer.o src/falcon_sampler.o src/psp_tts.o src/psp_audio_drv.o src/psp_ms_io_drv.o src/psp_ki_accel_stubs.o src/psp_power_gov_drv.o src/gboard_ui.o src/psp_mic.o src/psp_ge_ui.o src/psp_hw_ext.o src/psp_explorer.o src/psp_rlhf.o src/psp_settings.o src/psp_knowledge.o src/psp_imggen.o src/psp_calc_ui.o
 
 INCDIR = include
 # -fno-math-errno lets GCC inline sqrtf as a bare sqrt.s instruction; it
@@ -15,7 +15,7 @@ ASFLAGS = $(CFLAGS)
 # memset, strlen, strrchr, snprintf and the user thread/exit syscalls.
 # A user-mode PRX cannot import kernel libraries, so those calls become
 # garbage no-ops or kernel faults on real hardware (hard power-off).
-LIBS = -lstdc++ -lpspaudio -lpsppower -lpspgu -lpspusb -lpspusbstor -lpspumd -lpspsircs -lpspwlan -lpspnet_inet -lpspnet_resolver -lm
+LIBS = -lstdc++ -lpspaudio -lpsppower -lpspkubridge -lpspgu -lpspusb -lpspusbstor -lpspumd -lpspsircs -lpspwlan -lpspnet_inet -lpspnet_resolver -lm
 
 BUILD_PRX = 1
 PSP_FW_VERSION = 660
