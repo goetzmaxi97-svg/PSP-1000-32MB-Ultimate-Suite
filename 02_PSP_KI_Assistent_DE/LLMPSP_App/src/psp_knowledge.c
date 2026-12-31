@@ -719,7 +719,7 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
             score += 25;
             for (int w = 0; w < q_count; ++w) {
                 if (strcmp(q_words[w], "amateurfunk") != 0 && strcmp(q_words[w], "lichttechnik") != 0 &&
-                    strcmp(q_words[w], "heimnetzwerk") != 0 && strcmp(q_words[w], "studio") != 0) {
+                    strcmp(q_words[w], "heimnetzwerk") != 0 && strcmp(q_words[w], "studio") != 0 && strcmp(q_words[w], "elektronik") != 0 && strcmp(q_words[w], "technik") != 0) {
                     const char *thit = strstr(wdb_cache[idx].keys, q_words[w]);
                     if (thit && !isalnum((unsigned char)thit[strlen(q_words[w])])) score += 45;
                 }
