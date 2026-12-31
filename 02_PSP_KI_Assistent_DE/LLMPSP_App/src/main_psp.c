@@ -1,3 +1,4 @@
+extern void psp_draw_char_de(int x, int y, u32 fg, u32 bg, unsigned char ch);
 #include <kubridge.h>
 #include "psp_ki_accel.h"
 #include "psp_calc_ui.h"
@@ -608,7 +609,7 @@ static void ui_refresh(void) {
             psp_ge_fill_rect(bx + bw - 3, y - 1, 2, row_h_step - 2, gem_acc);
             pspDebugScreenSetBackColor(gem_card);
             for (int ci = 0; ci < tlen; ++ci) {
-                pspDebugScreenPutChar(bx + 8 + ci * 7, y + 1, 0xFFFFFFFFu, (unsigned char)line_clean[ci]);
+                psp_draw_char_de(bx + 8 + ci * 7, y + 1, 0xFFFFFFFFu, gem_card, (unsigned char)line_clean[ci]);
             }
             memcpy(ui_shadow[row], ui_grid[row], UI_COLS + 1);
             continue;

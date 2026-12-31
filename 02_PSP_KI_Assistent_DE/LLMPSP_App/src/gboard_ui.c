@@ -580,6 +580,26 @@ void gboard_render(const char *current_prompt) {
     }
 }
 
+
+static const unsigned char DE_UMLAUT_GLYPHS[7][8] = {
+    { 0x28, 0x00, 0x38, 0x44, 0x7C, 0x44, 0x44, 0x00 }, /* 0x80: Ae */
+    { 0x28, 0x00, 0x38, 0x44, 0x44, 0x44, 0x38, 0x00 }, /* 0x81: Oe */
+    { 0x28, 0x00, 0x44, 0x44, 0x44, 0x44, 0x38, 0x00 }, /* 0x82: Ue */
+    { 0x00, 0x28, 0x00, 0x38, 0x04, 0x3C, 0x44, 0x3C }, /* 0x83: ae */
+    { 0x00, 0x28, 0x00, 0x38, 0x44, 0x44, 0x38, 0x00 }, /* 0x84: oe */
+    { 0x00, 0x28, 0x00, 0x44, 0x44, 0x44, 0x3C, 0x00 }, /* 0x85: ue */
+    { 0x00, 0x38, 0x44, 0x58, 0x44, 0x58, 0x40, 0x40 }  /* 0x86: ss */
+};
+
+void psp_draw_char_de(int x, int y, u32 fg, u32 bg, unsigned char ch) {
+    if (ch >= 0x80 && ch <= 0x86) {
+        gb_draw_bmp(x, y, DE_UMLAUT_GLYPHS[ch - 0x80], fg, bg);
+    } else {
+        pspDebugScreenSetBackColor(bg);
+        pspDebugScreenPutChar(x, y, fg, ch);
+    }
+}
+
 void gboard_render_emojis_in_text(int x, int y, const char *line, u32 fg, u32 bg) {
     int cx = x; size_t len = strlen(line);
     pspDebugScreenSetBackColor(bg);
@@ -592,7 +612,7 @@ void gboard_render_emojis_in_text(int x, int y, const char *line, u32 fg, u32 bg
                 cx += 8; i += tl - 1; matched = 1; break;
             }
         }
-        if (!matched) { pspDebugScreenPutChar(cx, y, fg, (unsigned char)line[i]); cx += 7; }
+        if (!matched) { psp_draw_char_de(cx, y, fg, bg, (unsigned char)line[i]); cx += 7; }
     }
 }
 

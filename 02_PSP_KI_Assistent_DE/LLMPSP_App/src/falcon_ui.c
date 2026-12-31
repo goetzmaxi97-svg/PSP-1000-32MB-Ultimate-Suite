@@ -138,9 +138,36 @@ static void raw_append(const char *text, size_t length) {
     make_room(length + 1);
     for (i = 0; i < length; ++i) {
         unsigned char c = (unsigned char)text[i];
-        /* Keep newlines; fold every other control byte to a space so the
-         * wrapper and the debug font never see anything unprintable. */
-        if (c != '\n' && (c < 32 || c >= 127)) c = ' ';
+        unsigned char n = (i + 1 < length) ? (unsigned char)text[i + 1] : 0;
+        /* UTF-8 deutsche Umlaute & Eszett -> 0x80..0x86 */
+        if (c == 0xC3 && n) {
+            if (n == 0x84) { transcript[transcript_length++] = (char)0x80; i++; continue; } /* Ae */
+            if (n == 0x96) { transcript[transcript_length++] = (char)0x81; i++; continue; } /* Oe */
+            if (n == 0x9C) { transcript[transcript_length++] = (char)0x82; i++; continue; } /* Ue */
+            if (n == 0xA4) { transcript[transcript_length++] = (char)0x83; i++; continue; } /* ae */
+            if (n == 0xB6) { transcript[transcript_length++] = (char)0x84; i++; continue; } /* oe */
+            if (n == 0xBC) { transcript[transcript_length++] = (char)0x85; i++; continue; } /* ue */
+            if (n == 0x9F) { transcript[transcript_length++] = (char)0x86; i++; continue; } /* ss */
+        }
+        /* ASCII ae/oe/ue -> echte Umlaute (ausser bei bekannten Nicht-Umlaut-Woertern wie aktuell/duell/neuer/euer/zuerst) */
+        int prev_alpha = (i > 0 && ((text[i-1]>='A'&&text[i-1]<='Z')||(text[i-1]>='a'&&text[i-1]<='z')));
+        if ((c == 'a' || c == 'o' || c == 'u' || c == 'A' || c == 'O' || c == 'U') && (n == 'e' || n == 'E')) {
+            int skip_digraph = 0;
+            if ((c == 'u' || c == 'U') && i >= 2 && (text[i-2]=='q'||text[i-2]=='Q'||text[i-2]=='e'||text[i-2]=='E'||text[i-2]=='a'||text[i-2]=='A')) skip_digraph = 1;
+            if ((c == 'u' || c == 'U') && i + 2 < length && (text[i+2]=='r'||text[i+2]=='l'||text[i+2]=='n')) skip_digraph = 1;
+            if ((c == 'a' || c == 'A') && prev_alpha && i >= 2 && (text[i-1]=='r'||text[i-1]=='R') && (text[i-2]=='e'||text[i-2]=='E')) skip_digraph = 1;
+            if (!skip_digraph) {
+                if (c == 'A') transcript[transcript_length++] = (char)0x80;
+                else if (c == 'O') transcript[transcript_length++] = (char)0x81;
+                else if (c == 'U') transcript[transcript_length++] = (char)0x82;
+                else if (c == 'a') transcript[transcript_length++] = (char)0x83;
+                else if (c == 'o') transcript[transcript_length++] = (char)0x84;
+                else if (c == 'u') transcript[transcript_length++] = (char)0x85;
+                i++;
+                continue;
+            }
+        }
+        if (c != '\n' && (c < 32 || (c >= 127 && (c < 0x80 || c > 0x86)))) c = ' ';
         transcript[transcript_length++] = (char)c;
     }
     transcript[transcript_length] = '\0';
