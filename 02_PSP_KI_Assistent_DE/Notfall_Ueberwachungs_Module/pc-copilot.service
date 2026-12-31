@@ -1,0 +1,13 @@
+[Unit]
+Description=Autonomous PC Co-Pilot & Dual-RTL-SDR Emergency Watchdog
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/pc_copilot
+ExecStart=/usr/bin/python3 /opt/pc_copilot/10_master_copilot_orchestrator.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
