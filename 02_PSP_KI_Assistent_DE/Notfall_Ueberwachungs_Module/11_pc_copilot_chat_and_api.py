@@ -32,7 +32,7 @@ ENTRIES = load_wdb()
 
 def query_copilot(question: str) -> dict:
     q_low = question.lower().strip()
-    if any(k in q_low for k in ("lage", "status", "alarm", "blackbox", "ereignis")):
+    if any(k in q_low for k in ("lage", "status", "alarm", "blackbox", "ereignis")) and len(q_low.split()) <= 5:
         if os.path.exists(DB_PATH):
             con = sqlite3.connect(DB_PATH)
             rows = con.execute("SELECT ts, sensor, prio, msg FROM events ORDER BY rowid DESC LIMIT 5").fetchall()
@@ -42,29 +42,53 @@ def query_copilot(question: str) -> dict:
                 return {"source": "BLACKBOX-LIVE", "answer": f"Aktuelle System- und Einsatzlage: {summary}"}
 
     words = [w for w in re.findall(r"[a-z0-9]+", q_low) if w not in STOPWORDS and (w.isdigit() or len(w) >= 3)]
+    if not words:
+        return {"source": "GUARDRAIL", "answer": "Dazu habe ich aktuell keinen geprueften Fakt in meiner Offline-Wissensbank gespeichert."}
+
     q_counts = Counter(words)
+    n_uniq = len(q_counts)
     best_sc, best_a = 0, ""
+
     for q, a in ENTRIES:
         ql, al = q.lower(), a.lower()
         sc, m = 0, 0
         for w, cw in q_counts.items():
             if w.isdigit():
                 hq = len(re.findall(rf"\b{w}\b", ql))
-                if hq > 0: sc += 36 * min(cw, hq); m += 1
+                if hq > 0:
+                    sc += 42 * min(cw, hq)
+                    m += 1
             else:
                 hq = len(re.findall(rf"\b{re.escape(w)}", ql))
-                if hq > 0: sc += (len(w) * 3 + 18) * min(cw, hq); m += 1
-                elif len(w) >= 6 and w[:5] in ql: sc += len(w) + 8; m += 1
-                elif w in al: sc += len(w) * 2; m += 1
-        if len(words) >= 3 and m < 2: continue
-        if m >= 2: sc += m * 18
-        if sc > best_sc: best_sc, best_a = sc, a
+                if hq > 0:
+                    sc += (len(w) * 3 + 20) * min(cw, hq)
+                    m += 1
+                elif len(w) >= 6 and w[:5] in ql:
+                    sc += len(w) + 8
+                    m += 1
+                elif w in al:
+                    sc += len(w) * 2
+                    m += 1
 
-    if best_sc >= 72:
+        if n_uniq == 1 and m == 1 and len(words[0]) >= 6:
+            sc += 35
+        elif n_uniq >= 3 and (m / n_uniq) < 0.60:
+            continue
+        elif n_uniq == 2 and m < 2:
+            continue
+
+        if m >= 2:
+            sc += m * 20
+        if sc > best_sc:
+            best_sc, best_a = sc, a
+
+    if best_sc >= 85:
         return {"source": f"WDB1 ({len(ENTRIES)} Fakten)", "answer": best_a}
     return {"source": "GUARDRAIL", "answer": "Dazu habe ich aktuell keinen geprueften Fakt in meiner Offline-Wissensbank gespeichert."}
 
 class CopilotApiHandler(BaseHTTPRequestHandler):
+    def log_message(self, format, *args):
+        pass
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         params = urllib.parse.parse_qs(parsed.query)
@@ -75,7 +99,7 @@ class CopilotApiHandler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps(res, ensure_ascii=False).encode("utf-8"))
             return
         ans_html = f"<div style='padding:12px;background:#1e293b;border-radius:6px;margin-top:12px'><b>Antwort:</b> {query_copilot(q)['answer']}</div>" if q else ""
-        page = f"<html><body style='background:#0f172a;color:#f8fafc;font-family:sans-serif;padding:20px'><h2>PC-CO-PILOT TERMINAL (HAIMING JN68KF | {len(ENTRIES)} Fakten)</h2><form method='GET'><input name='q' style='width:70%;padding:8px' placeholder='Frage an Co-Pilot (z.B. Lage, Squawk 7700, QRH Blackout)...' value='{q}'/><button style='padding:8px 16px'>Fragen</button></form>{ans_html}</body></html>"
+        page = f"<html><body style='background:#0f172a;color:#f8fafc;font-family:sans-serif;padding:20px'><h2>PC-CO-PILOT TERMINAL (JULBACH / HAIMING JN68KF | {len(ENTRIES)} Fakten)</h2><form method='GET'><input name='q' style='width:70%;padding:8px' placeholder='Frage an Co-Pilot...' value='{q}'/><button style='padding:8px 16px'>Fragen</button></form>{ans_html}</body></html>"
         self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers()
         self.wfile.write(page.encode("utf-8"))
 
