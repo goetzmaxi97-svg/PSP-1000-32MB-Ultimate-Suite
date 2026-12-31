@@ -663,6 +663,8 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
                     strcmp(q_words[q_count], "braucht") != 0 &&
                     strcmp(q_words[q_count], "macht") != 0 &&
                     strcmp(q_words[q_count], "bedeutet") != 0 &&
+                    strcmp(q_words[q_count], "dient") != 0 &&
+                    strcmp(q_words[q_count], "programmieren") != 0 &&
                     strcmp(q_words[q_count], "nutzt") != 0 &&
                     strcmp(q_words[q_count], "fuer") != 0 &&
                     strcmp(q_words[q_count], "ueber") != 0 &&
@@ -712,7 +714,8 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
         }
         if (matched_words * 2 < q_count) continue;
         if (matched_words >= 2) score += matched_words * 5;
-        if (strncmp(wdb_cache[idx].keys, "was ist ", 8) == 0 || strncmp(wdb_cache[idx].keys, "was bedeutet ", 13) == 0) {
+        if (matched_words >= 2) score += matched_words * 18;
+        if (strncmp(wdb_cache[idx].keys, "was ist ", 8) == 0 || strncmp(wdb_cache[idx].keys, "was bedeutet ", 13) == 0 || strncmp(wdb_cache[idx].keys, "wo ", 3) == 0) {
             score += 25;
             for (int w = 0; w < q_count; ++w) {
                 if (strcmp(q_words[w], "amateurfunk") != 0 && strcmp(q_words[w], "lichttechnik") != 0 &&
