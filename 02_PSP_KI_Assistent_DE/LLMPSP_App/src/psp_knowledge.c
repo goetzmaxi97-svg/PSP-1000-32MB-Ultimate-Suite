@@ -713,6 +713,16 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
             }
         }
         if (matched_words * 2 < q_count) continue;
+        int specific_hits = 0;
+        for (int w = 0; w < q_count; ++w) {
+            if (strcmp(q_words[w], "amateurfunk") != 0 && strcmp(q_words[w], "lichttechnik") != 0 &&
+                strcmp(q_words[w], "heimnetzwerk") != 0 && strcmp(q_words[w], "studio") != 0 &&
+                strcmp(q_words[w], "elektronik") != 0 && strcmp(q_words[w], "technik") != 0 &&
+                strcmp(q_words[w], "natur") != 0 && strstr(wdb_cache[idx].keys, q_words[w]) != NULL) {
+                specific_hits++;
+            }
+        }
+        if (specific_hits == 0) continue;
         if (matched_words >= 2) score += matched_words * 5;
         if (matched_words >= 2) score += matched_words * 18;
         if (strncmp(wdb_cache[idx].keys, "was ist ", 8) == 0 || strncmp(wdb_cache[idx].keys, "was bedeutet ", 13) == 0 || strncmp(wdb_cache[idx].keys, "wo ", 3) == 0) {
