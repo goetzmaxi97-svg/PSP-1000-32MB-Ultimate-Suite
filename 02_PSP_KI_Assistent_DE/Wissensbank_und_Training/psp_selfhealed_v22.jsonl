@@ -428,7 +428,7 @@
 {"messages": [{"role": "user", "content": "Schreibe PSP C-Code fuer die X-Taste"}, {"role": "assistant", "content": "SceCtrlData pad; sceCtrlReadBufferPositive(&pad, 1); if (pad.Buttons & PSP_CTRL_CROSS) { /* gedrueckt */ }"}]}
 {"messages": [{"role": "user", "content": "Schreibe PSP C-Code um den Bildschirm zu loeschen"}, {"role": "assistant", "content": "pspDebugScreenInit(); pspDebugScreenSetBackColor(0xFF000000); pspDebugScreenClear();"}]}
 {"messages": [{"role": "user", "content": "Schreibe eine while-Schleife in C bis 5"}, {"role": "assistant", "content": "int i = 1; while (i <= 5) { printf(\"%d \", i); i++; }"}]}
-{"messages": [{"role": "user", "content": "Schreibe ein Python-Skript das eine Liste sortiert"}, {"role": "assistant", "content": "zahlen =; zahlen.sort(); print(zahlen)"}]}
+{"messages": [{"role": "user", "content": "Schreibe ein Python-Skript das eine Liste sortiert"}, {"role": "assistant", "content": "zahlen = [4, 1, 9, 2]; zahlen.sort(); print(zahlen)"}]}
 {"messages": [{"role": "user", "content": "Schreibe Python-Code zum Speichern einer Textdatei"}, {"role": "assistant", "content": "with open('notiz.txt', 'w', encoding='utf-8') as f: f.write('Hallo Welt')"}]}
 {"messages": [{"role": "user", "content": "Schreibe Python-Code fuer einen einfachen Countdown"}, {"role": "assistant", "content": "import time\nfor i in range(5, 0, -1): print(i); time.sleep(1)"}]}
 {"messages": [{"role": "user", "content": "Schreibe JavaScript-Code fuer einen Klick-Zaehler"}, {"role": "assistant", "content": "let count = 0; btn.onclick = () => { count++; console.log(count); };"}]}

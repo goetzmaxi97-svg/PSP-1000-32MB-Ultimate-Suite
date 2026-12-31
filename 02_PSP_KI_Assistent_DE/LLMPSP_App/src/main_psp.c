@@ -1139,6 +1139,14 @@ static int output_token(int token, const uint8_t *piece,
         const char *tail = reply_speech_buf + reply_speech_len - 18;
         if (strstr(tail, "Funktions Funktions") || strstr(tail, " zu zu ") || strstr(tail, " und und ")) stop_requested = 1;
     }
+    if (reply_tokens >= 6 && reply_speech_len > 10) {
+        if (strstr(reply_speech_buf, " — ") || strstr(reply_speech_buf, " - Schreib")) {
+            char *cut = strstr(reply_speech_buf, " — ");
+            if (!cut) cut = strstr(reply_speech_buf, " - Schreib");
+            if (cut) { *cut = '\0'; reply_speech_len = (size_t)(cut - reply_speech_buf); }
+            stop_requested = 1;
+        }
+    }
     return !stop_requested && !exiting;
 }
 
