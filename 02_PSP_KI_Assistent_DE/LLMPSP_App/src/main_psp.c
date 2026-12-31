@@ -2128,9 +2128,9 @@ int main(int argc, char **argv) {
                     } else {
                         {
                 const char *honest = "Dazu habe ich noch keinen geprueften Eintrag in meiner Offline-Wissensbank. Mit 'merke: Thema -> Erklaerung' kannst du es mir sofort beibringen.";
-                falcon_ui_append_ai(honest, strlen(honest));
-                falcon_ui_end_ai();
-                if (speech_on) psp_tts_speak_async(honest);
+                falcon_ui_append_str(honest);
+                falcon_ui_end_turn();
+                psp_tts_speak(honest);
                 continue;
             }
                     }
