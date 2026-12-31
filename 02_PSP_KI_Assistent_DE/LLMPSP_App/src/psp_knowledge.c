@@ -718,7 +718,7 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
             if (strcmp(q_words[w], "amateurfunk") != 0 && strcmp(q_words[w], "lichttechnik") != 0 &&
                 strcmp(q_words[w], "heimnetzwerk") != 0 && strcmp(q_words[w], "studio") != 0 &&
                 strcmp(q_words[w], "elektronik") != 0 && strcmp(q_words[w], "technik") != 0 &&
-                strcmp(q_words[w], "natur") != 0 && strstr(wdb_cache[idx].keys, q_words[w]) != NULL) {
+                strcmp(q_words[w], "natur") != 0 && strstr(wdb_cache[idx].keys, q_words[w]) != NULL && (strstr(wdb_cache[idx].keys, q_words[w]) == wdb_cache[idx].keys || !isalnum((unsigned char)strstr(wdb_cache[idx].keys, q_words[w])[-1]))) {
                 specific_hits++;
             }
         }
