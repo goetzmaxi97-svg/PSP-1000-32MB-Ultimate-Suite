@@ -712,7 +712,16 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
         }
         if (matched_words * 2 < q_count) continue;
         if (matched_words >= 2) score += matched_words * 5;
-        if (strncmp(wdb_cache[idx].keys, "was ist ", 8) == 0 || strncmp(wdb_cache[idx].keys, "was bedeutet ", 13) == 0) score += 25;
+        if (strncmp(wdb_cache[idx].keys, "was ist ", 8) == 0 || strncmp(wdb_cache[idx].keys, "was bedeutet ", 13) == 0) {
+            score += 25;
+            for (int w = 0; w < q_count; ++w) {
+                if (strcmp(q_words[w], "amateurfunk") != 0 && strcmp(q_words[w], "lichttechnik") != 0 &&
+                    strcmp(q_words[w], "heimnetzwerk") != 0 && strcmp(q_words[w], "studio") != 0) {
+                    const char *thit = strstr(wdb_cache[idx].keys, q_words[w]);
+                    if (thit && !isalnum((unsigned char)thit[strlen(q_words[w])])) score += 45;
+                }
+            }
+        }
         if (q_count == 2 && matched_words == 2) score += 6;
         if (score > best_score) {
             best_score = score;
