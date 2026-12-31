@@ -154,7 +154,8 @@ static void raw_append(const char *text, size_t length) {
         if ((c == 'a' || c == 'o' || c == 'u' || c == 'A' || c == 'O' || c == 'U') && (n == 'e' || n == 'E')) {
             int skip_digraph = 0;
             if ((c == 'u' || c == 'U') && i >= 2 && (text[i-2]=='q'||text[i-2]=='Q'||text[i-2]=='e'||text[i-2]=='E'||text[i-2]=='a'||text[i-2]=='A')) skip_digraph = 1;
-            if ((c == 'u' || c == 'U') && i + 2 < length && (text[i+2]=='r'||text[i+2]=='l'||text[i+2]=='n')) skip_digraph = 1;
+            if ((c == 'u' || c == 'U') && i + 2 < length && (text[i+2]=='r'||text[i+2]=='l'||text[i+2]=='n'||text[i+2]=='d'||text[i+2]=='s')) skip_digraph = 1;
+            if ((c == 'u' || c == 'U') && i >= 1 && (text[i-1]=='r'||text[i-1]=='R'||text[i-1]=='l'||text[i-1]=='L'||text[i-1]=='s'||text[i-1]=='S'||text[i-1]=='g'||text[i-1]=='G')) skip_digraph = 1;
             if ((c == 'a' || c == 'A') && prev_alpha && i >= 2 && (text[i-1]=='r'||text[i-1]=='R') && (text[i-2]=='e'||text[i-2]=='E')) skip_digraph = 1;
             if (!skip_digraph) {
                 if (c == 'A') transcript[transcript_length++] = (char)0x80;
