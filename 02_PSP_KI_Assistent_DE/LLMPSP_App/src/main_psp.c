@@ -1133,6 +1133,11 @@ static int output_token(int token, const uint8_t *piece,
         char last_c = reply_speech_buf[reply_speech_len - 1];
         if (last_c == '.' || last_c == '!' || last_c == '?' || last_c == '\n') stop_requested = 1;
     }
+    /* Direct-Repeat-Guard */
+    if (reply_tokens >= 8 && reply_speech_len > 18) {
+        const char *tail = reply_speech_buf + reply_speech_len - 18;
+        if (strstr(tail, "Funktions Funktions") || strstr(tail, " zu zu ") || strstr(tail, " und und ")) stop_requested = 1;
+    }
     return !stop_requested && !exiting;
 }
 
@@ -2108,10 +2113,23 @@ int main(int argc, char **argv) {
                 {
                 static char grounded_prompt[1024];
                 static char rag_hint[320];
-                if (psp_knowledge_get_context(prompt, rag_hint, sizeof(rag_hint))) {
-                    snprintf(grounded_prompt, sizeof(grounded_prompt), "Fakt: %.55s | DE kurz: %.80s", rag_hint, prompt);
-                } else {
-                    snprintf(grounded_prompt, sizeof(grounded_prompt), "DE kurz: %.95s", prompt);
+                {
+                    char low_p[128] = {0};
+                    for (size_t k = 0; prompt[k] && k < 127; ++k)
+                        low_p[k] = (prompt[k] >= 'A' && prompt[k] <= 'Z') ? (char)(prompt[k] + 32) : prompt[k];
+                    if (strstr(low_p, "was kannst du") || strstr(low_p, "wer bist du") || strstr(low_p, "deine funktionen")) {
+                        snprintf(grounded_prompt, sizeof(grounded_prompt),
+                                 "Kontext: Ich bin ein deutscher Offline-KI-Assistent auf der Sony PSP-1000 mit Wissensbank, Funk- und Technikrechner, Morse-Generator, Code-Editor und Sprachausgabe.\nFrage: %.90s\nAntwort:",
+                                 prompt);
+                    } else if (psp_knowledge_get_context(prompt, rag_hint, sizeof(rag_hint))) {
+                        snprintf(grounded_prompt, sizeof(grounded_prompt),
+                                 "Kontext: %.110s\nFrage: %.95s\nAntwort:",
+                                 rag_hint, prompt);
+                    } else {
+                        snprintf(grounded_prompt, sizeof(grounded_prompt),
+                                 "Frage: %.120s\nAntwort:",
+                                 prompt);
+                    }
                 }
                 turn_tokens = falcon_build_chat_prompt(&model, grounded_prompt,
                                                        tokens, TOKEN_CAPACITY);
@@ -2182,9 +2200,9 @@ int main(int argc, char **argv) {
             runtime.matvec_us = 0;
             runtime.streamed_bytes = 0;
             falcon_prefetch_stats_reset();
-            float logic_temp = (config.temperature > 0.45f) ? 0.35f : config.temperature;
-            float logic_rep  = (config.repetition_penalty < 1.15f) ? 1.15f : config.repetition_penalty;
-            falcon_sampler_init(&sampler, logic_temp, 0.88f, 32, logic_rep, (uint64_t)time(NULL));
+            float logic_temp = (config.temperature > 0.35f) ? 0.28f : config.temperature;
+            float logic_rep  = (config.repetition_penalty < 1.28f) ? 1.28f : config.repetition_penalty;
+            falcon_sampler_init(&sampler, logic_temp, 0.85f, 24, logic_rep, (uint64_t)time(NULL));
             if (cfg_cpu_powersave == 1) scePowerSetClockFrequency(333, 333, 166);
             ok = falcon_generate_turn(&model, &runtime, &sampler, tokens,
                                       turn_tokens, conv_position, max_new,
