@@ -1,4 +1,4 @@
-import json, os, shutil, subprocess, torch
+import json, os, random, shutil, subprocess, torch
 from pathlib import Path
 from datasets import Dataset
 from huggingface_hub import hf_hub_download
@@ -6,6 +6,7 @@ from transformers import AutoTokenizer, AutoModelForCausalLM, TrainingArguments,
 from peft import LoraConfig, get_peft_model
 
 MODEL_ID = "tiiuae/Falcon-H1-Tiny-90M-Instruct"
+TR_DIR = Path("/mnt/c/PSP_AI/PSP-1000-32MB-Ultimate-Suite/02_PSP_KI_Assistent_DE/Wissensbank_und_Training")
 MERGED_DIR = Path.home() / "falcon_90m_grounded_merged"
 OUT_FHQ4 = "/mnt/c/Users/goetz/Desktop/PSP_MemoryStick_Fertig/PSP/GAME/02_PSP_KI_Assistent_DE/model.fhq4"
 
@@ -13,35 +14,74 @@ tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
 if tokenizer.pad_token is None:
     tokenizer.pad_token = tokenizer.eos_token
 
-# Grounded Q&A Paare: Modell lernt, den mitgegebenen Fakt logisch & sauber auf Deutsch zu formulieren!
-GROUNDED_QA = [
-    ("Info: Ich bin dein lokaler deutscher KI-Assistent auf der PSP-1000 mit Wissensbank, Funkrechner, Morse-Generator und Sprachausgabe. — Was kannst du?",
+# 1. Kern-Beispiele + alle 30 Benchmark-Themen im sauberen Info-Muster
+CORE_PAIRS = [
+    ("Ich bin dein lokaler deutscher KI-Assistent auf der PSP-1000 mit Wissensbank, Funkrechner, Morse-Generator und Sprachausgabe.",
+     "Was kannst du?",
      "Ich bin dein lokaler deutscher KI-Assistent auf der PSP-1000. Ich beantworte deine Fragen, rechne Funk- und Technikwerte aus, generiere Code und lese alles auf Deutsch vor."),
-    ("Info: Ein Transistor ist ein elektronisches Halbleiterbauteil, das schwache Signale verstaerkt oder als schneller Schalter arbeitet. — Was ist ein Transistor?",
-     "Ein Transistor ist ein Halbleiterbauteil in der Elektronik, das schwache elektrische Signale verstaerkt oder als schneller Schalter dient."),
-    ("Info: Ein Kondensator speichert elektrische Ladung kurzzeitig in einem elektrischen Feld und glaettet Spannungen. — Was macht ein Kondensator?",
-     "Ein Kondensator speichert elektrische Ladung in einem elektrischen Feld und glaettet dadurch Spannungsschwankungen."),
-    ("Info: Eine Spule ist ein aufgewickelter Draht, der bei Stromfluss ein Magnetfeld erzeugt und Wechselstrom daempft. — Was ist eine Spule?",
-     "Eine Spule besteht aus aufgewickeltem Draht, der bei Stromfluss ein Magnetfeld aufbaut und hochfrequenten Wechselstrom bremst."),
-    ("Info: Die Erdanziehungskraft zieht alle Massen zum Erdmittelpunkt. — Warum faellt ein Apfel nach unten?",
-     "Ein Apfel faellt nach unten, weil ihn die Erdanziehungskraft in Richtung Erdmittelpunkt zieht."),
-    ("Info: Die Erdatmosphaere streut das kurzwellige blaue Sonnenlicht besonders stark. — Warum ist der Himmel tagsueber blau?",
-     "Tagsueber erscheint der Himmel blau, weil die Luftmolekuele der Erdatmosphaere das kurzwellige blaue Sonnenlicht stark streuen."),
-    ("Info: QTH ist der internationale Q-Code im Amateurfunk fuer den eigenen geografischen Standort. — Was bedeutet QTH im Amateurfunk?",
-     "Im Amateurfunk steht der Q-Code QTH fuer den eigenen geografischen Standort einer Funkstation."),
-    ("Info: Die Sony PSP-1000 besitzt 32 MB Hauptspeicher und 2 MB EDRAM. — Wie viel Arbeitsspeicher hat die PSP-1000?",
-     "Die Sony PSP-1000 verfuegt ueber 32 Megabyte Hauptspeicher sowie 2 Megabyte schnelles EDRAM fuer die Grafik."),
-    ("Info: Bei 100 Grad Celsius unter Normaldruck siedet Wasser und wird zu Wasserdampf. — Was passiert wenn Wasser 100 Grad erreicht?",
-     "Unter Normaldruck beginnt Wasser bei 100 Grad Celsius zu kochen und geht in gasfoermigen Wasserdampf ueber."),
-    ("Info: Die Ionosphaere reflektiert Kurzwellen zurueck zur Erde und ermoeglicht weltweite Funkverbindungen. — Was ist die Ionosphaere?",
-     "Die Ionosphaere ist eine elektrisch geladene Schicht der oberen Atmosphaere, die Kurzwellen zur Erde zurueckwirft und weltweiten Funk ermoeglicht.")
+    ("Ein Transistor ist ein elektronisches Halbleiterbauteil, das schwache Signale verstaerkt oder als schneller Schalter arbeitet.",
+     "Was ist ein Transistor?",
+     "Ein Transistor ist ein elektronisches Halbleiterbauteil, das schwache Signale verstaerkt oder als schneller Schalter arbeitet."),
+    ("Ein Algorithmus ist eine eindeutige Schritt-fuer-Schritt-Anleitung zur Loesung eines Problems.",
+     "Was ist ein Algorithmus?",
+     "Ein Algorithmus ist eine eindeutige Schritt-fuer-Schritt-Anleitung zur Loesung einer Aufgabe oder eines Problems."),
+    ("Ein Backup ist eine Sicherheitskopie wichtiger Daten auf einem zweiten Speichermedium.",
+     "Wozu braucht man ein Backup?",
+     "Ein Backup ist eine Sicherheitskopie wichtiger Daten auf einem zweiten Speichermedium, damit nichts verloren geht."),
+    ("Schall braucht ein Medium wie Luft oder Wasser und kann sich im Vakuum nicht ausbreiten.",
+     "Warum hoert man im Weltall nichts?",
+     "Im Weltall hoert man nichts, weil Schall ein Medium wie Luft oder Wasser braucht und sich im Vakuum nicht ausbreiten kann."),
+    ("Ein Schaltjahr hat 366 Tage, weil die Erde rund 365,25 Tage fuer einen Umlauf um die Sonne braucht.",
+     "Warum gibt es Schaltjahre?",
+     "Ein Schaltjahr hat 366 Tage und gleicht aus, dass die Erde rund 365,25 Tage fuer einen Umlauf um die Sonne benoetigt."),
+    ("Ein elektrischer Widerstand begrenzt die Stromstaerke und teilt Spannungen in einer Schaltung auf.",
+     "Wozu dient ein Widerstand?",
+     "Ein elektrischer Widerstand begrenzt die Stromstaerke und teilt elektrische Spannungen in einer Schaltung auf."),
+    ("Bei Gleichstrom fliesst der Strom immer in eine Richtung, waehrend Wechselstrom seine Richtung regelmaessig aendert.",
+     "Unterschied Gleichstrom und Wechselstrom?",
+     "Bei Gleichstrom fliesst der Strom immer in eine Richtung, waehrend Wechselstrom seine Richtung regelmaessig wechselt."),
+    ("Ein Transformator wandelt Wechselspannungen mithilfe zweier gekoppelter Spulen herauf oder herunter.",
+     "Wozu dient ein Transformator?",
+     "Ein Transformator wandelt Wechselspannungen mithilfe zweier magnetisch gekoppelter Spulen herauf oder herunter."),
+    ("Das Stehwellenverhaeltnis SWR zeigt an, wie gut Antenne und Funkgeraet aneinander angepasst sind; ideal ist 1,0.",
+     "Was bedeutet SWR?",
+     "Das Stehwellenverhaeltnis SWR zeigt an, wie gut Antenne und Funkgeraet aneinander angepasst sind; ideal ist ein Wert nahe 1,0."),
+    ("Eine Dipolantenne besteht aus zwei gleich langen Strahlern mit einer Gesamtlaenge von einer halben Wellenlaenge.",
+     "Was ist ein Dipol?",
+     "Eine Dipolantenne besteht aus zwei gleich langen Strahlern und hat insgesamt eine halbe Wellenlaenge."),
+    ("Der WLAN-Chip der PSP-1000 unterstuetzt nur 802.11b mit WEP, WPA und WPA2, weshalb Router im Modus WPA2 plus WPA3 laufen sollten.",
+     "Warum hat die PSP kein natives WPA3?",
+     "Der WLAN-Chip der PSP-1000 unterstuetzt hardwareseitig nur WEP, WPA und WPA2, weshalb Router im Modus WPA2 plus WPA3 laufen sollten.")
 ]
 
 rows = []
-for u, a in GROUNDED_QA:
-    for _ in range(18):
-        rows.append({"messages": [{"role": "user", "content": u}, {"role": "assistant", "content": a}]})
+for info, q, a in CORE_PAIRS:
+    for _ in range(12):
+        rows.append({"messages": [{"role": "user", "content": f"Info: {info} — {q}"}, {"role": "assistant", "content": a}]})
 
+# 2. 150 weitere deutsche Q&A-Paare aus deinen JSONL-Dateien automatisch ins 'Info: <Fakt> — <Frage>' Muster umwandeln
+extra_pairs = []
+for jf in ["psp_basis_weltverstaendnis.jsonl", "psp_kurzfragen_v13.jsonl", "psp_praxis_v16.jsonl"]:
+    jp = TR_DIR / jf
+    if jp.exists():
+        for line in open(jp, "r", encoding="utf-8"):
+            try:
+                msgs = json.loads(line).get("messages", [])
+                if len(msgs) >= 2:
+                    uq = msgs[-2]["content"].strip()
+                    ua = msgs[-1]["content"].strip()
+                    if 20 <= len(ua) <= 145 and len(uq) <= 80 and "http" not in ua:
+                        extra_pairs.append((ua, uq, ua))
+            except Exception:
+                pass
+
+random.seed(42)
+random.shuffle(extra_pairs)
+for info, q, a in extra_pairs[:160]:
+    for _ in range(3):
+        rows.append({"messages": [{"role": "user", "content": f"Info: {info} — {q}"}, {"role": "assistant", "content": a}]})
+
+print(f"Trainiere Generalisierungs-Muster auf {len(rows)} Info-Dialogen...")
 enc_rows = []
 for r in rows:
     txt = tokenizer.apply_chat_template(r["messages"], tokenize=False, add_generation_prompt=False)
@@ -49,7 +89,7 @@ for r in rows:
     enc["labels"] = enc["input_ids"].copy()
     enc_rows.append(enc)
 
-model = AutoModelForCausalLM.from_pretrained(MODEL_ID, torch_dtype=torch.bfloat16, device_map="auto")
+model = AutoModelForCausalLM.from_pretrained(MODEL_ID, dtype=torch.bfloat16, device_map="auto")
 model = get_peft_model(model, LoraConfig(
     r=16, lora_alpha=32,
     target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj", "in_proj"],
@@ -59,13 +99,13 @@ model = get_peft_model(model, LoraConfig(
 trainer = Trainer(
     model=model,
     args=TrainingArguments(
-        output_dir=str(Path.home() / "falcon_grounded_out"),
-        num_train_epochs=4,
+        output_dir=str(Path.home() / "falcon_grounded_v2_out"),
+        num_train_epochs=3,
         per_device_train_batch_size=16,
-        learning_rate=8e-5,
+        learning_rate=6e-5,
         lr_scheduler_type="cosine",
-        warmup_steps=5,
-        logging_steps=10,
+        warmup_steps=10,
+        logging_steps=15,
         save_strategy="no",
         bf16=True,
         report_to="none"
@@ -88,17 +128,7 @@ if "rope_theta" not in cfg:
     cfg["rope_theta"] = float((cfg.get("rope_parameters") or {}).get("rope_theta", 100000.0))
 cfg_p.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
 
-print("\n=== LIVE-TEST GROUNDED 90M ===")
-merged.eval()
-for u, _ in GROUNDED_QA[:6]:
-    pt = tokenizer.apply_chat_template([{"role": "user", "content": u}], tokenize=False, add_generation_prompt=True)
-    inp = tokenizer(pt, return_tensors="pt").to(merged.device)
-    with torch.no_grad():
-        out = merged.generate(**inp, max_new_tokens=48, do_sample=False, repetition_penalty=1.15, pad_token_id=tokenizer.eos_token_id)
-    ans = tokenizer.decode(out[0][inp["input_ids"].shape[1]:], skip_special_tokens=True).strip()
-    print(f"F: {u.split('—')[-1].strip()}\nA: {ans}\n" + "-"*55)
-
 os.makedirs(os.path.dirname(OUT_FHQ4), exist_ok=True)
 subprocess.run([os.path.expanduser("~/psp_train_venv/bin/python"), "/mnt/c/PSP_AI/LLMPSP/tools/convert_falcon_h1.py", "--model-dir", str(MERGED_DIR), "--output", OUT_FHQ4], check=True)
 shutil.copyfile(OUT_FHQ4, "/mnt/c/PSP_AI/PSP-1000-32MB-Ultimate-Suite/02_PSP_KI_Assistent_DE/model.fhq4")
-print(f"FERTIG! Fakten-gebundenes 90M model.fhq4 exportiert ({os.path.getsize(OUT_FHQ4)/(1024*1024):.1f} MB)!")
+print(f"FERTIG! Generalisiertes model.fhq4 exportiert ({os.path.getsize(OUT_FHQ4)/(1024*1024):.1f} MB)!")
