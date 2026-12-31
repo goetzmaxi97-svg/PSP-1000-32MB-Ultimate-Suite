@@ -108,6 +108,6 @@ shutil.copyfile(hf_hub_download(repo_id=MODEL_ID, filename="tokenizer.json"), ME
 
 out_fhq4 = "/mnt/c/Users/goetz/Desktop/PSP_MemoryStick_Fertig/PSP/GAME/02_PSP_KI_Assistent_DE/model.fhq4"
 os.makedirs(os.path.dirname(out_fhq4), exist_ok=True)
-subprocess.run([os.path.expanduser("~/psp_train_venv/bin/python"), "/mnt/c/PSP_AI/LLMPSP/tools/convert_falcon_h1.py", "--source", str(MERGED_DIR), "--output", out_fhq4], check=True)
+subprocess.run([os.path.expanduser("~/psp_train_venv/bin/python"), "/mnt/c/PSP_AI/LLMPSP/tools/convert_falcon_h1.py", "--model-dir", str(MERGED_DIR), "--output", out_fhq4], check=True)
 shutil.copyfile(out_fhq4, "/mnt/c/PSP_AI/PSP-1000-32MB-Ultimate-Suite/02_PSP_KI_Assistent_DE/model.fhq4")
 print(f"\nFERTIG! Geheiltes model.fhq4 exportiert ({os.path.getsize(out_fhq4)/(1024*1024):.1f} MB)!")
