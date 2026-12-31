@@ -25,7 +25,7 @@ seen_clean, clean_entries = set(), list()
 
 for fp in sorted(glob.glob(os.path.join(tr_dir, "psp_*.jsonl"))):
     bn = os.path.basename(fp)
-    if "babylm" in bn or "master" in bn or "100k_healed" in bn:
+    if "babylm" in bn or "master" in bn or "100k_healed" in bn or "100k_healed" in bn:
         continue
     is_external = bn in skip_repo
     with open(fp, "r", encoding="utf-8") as f:
