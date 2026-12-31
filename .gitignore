@@ -4,3 +4,8 @@ voice_edge*.bin
 *.elf
 12_PSP_Earth_Pro_3D/assets/offline_world.pak
 15_PSP_Earth_Android_M3/assets/
+
+# Lokale externe Wissens-Dumps (nur privat auf der eigenen SD-Karte genutzt)
+02_PSP_KI_Assistent_DE/Wissensbank_und_Training/psp_wiki_18k_60_40.jsonl
+02_PSP_KI_Assistent_DE/Wissensbank_und_Training/psp_funk_wiki_z_v29.jsonl
+02_PSP_KI_Assistent_DE/Wissensbank_und_Training/psp_ifixit_reparaturen_de.jsonl
