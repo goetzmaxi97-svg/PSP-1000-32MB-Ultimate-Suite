@@ -1,0 +1,23 @@
+# Diesen Block in /opt/homepage/config/services.yaml auf deinem .100-Server einfuegen:
+- JARVIS Co-Pilot & Taktik:
+    - JARVIS Bridge & Qwen 3.5:
+        icon: mdi-radar
+        href: http://192.168.178.101:8099
+        description: Sektor EDMM/LOWS | Dual-Server Co-Pilot
+        widget:
+          type: customapi
+          url: http://192.168.178.101:8095/api/jarvis
+          refreshInterval: 10000
+          mappings:
+            - field: adsb_aircraft_count
+              label: Flugzeuge Sektor
+              format: number
+            - field: facts_loaded
+              label: Offline-Fakten
+              format: number
+            - field: zigbee_power_w
+              label: Steckdose (W)
+              format: float
+            - field: last_alert
+              label: Lage / Alarm
+              format: text

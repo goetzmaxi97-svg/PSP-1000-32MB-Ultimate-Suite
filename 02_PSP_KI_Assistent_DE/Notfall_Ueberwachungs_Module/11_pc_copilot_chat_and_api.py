@@ -65,7 +65,7 @@ def query_copilot(question: str) -> dict:
 
         if n_uniq == 1 and m == 1 and (len(words[0]) >= 6 or words[0] in exact_codes):
             sc += 40
-        elif n_uniq >= 3 and (m / n_uniq) < 0.60:
+        elif n_uniq >= 3 and (m / n_uniq) < 0.50:
             continue
         elif n_uniq == 2 and m < 2:
             continue
@@ -73,7 +73,7 @@ def query_copilot(question: str) -> dict:
         if m >= 2: sc += m * 20
         if sc > best_sc: best_sc, best_a = sc, a
 
-    if best_sc >= 85:
+    if best_sc >= 78:
         return {"source": f"WDB1 ({len(ENTRIES)} Fakten)", "answer": best_a}
     return {"source": "GUARDRAIL", "answer": "Dazu habe ich aktuell keinen geprueften Fakt in meiner Offline-Wissensbank gespeichert."}
 
