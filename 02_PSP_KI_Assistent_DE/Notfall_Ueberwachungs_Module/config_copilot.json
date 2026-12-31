@@ -3,26 +3,44 @@
     "callsign": "DEIN_RUFZEICHEN",
     "qth_name": "Julbach / Kirchdorf am Inn / Haiming",
     "maidenhead": "JN68KF",
-    "lat": 48.2135,
-    "lon": 12.8915
+    "lat": 48.25,
+    "lon": 12.96,
+    "atc_sectors": [
+      "EDMM",
+      "LOWS"
+    ]
   },
-  "sdr": {
-    "stick1_adsb_serial": "00001090",
-    "stick2_scanner_serial": "00000100",
-    "adsb_sbs_host": "127.0.0.1",
-    "adsb_sbs_port": 30003
+  "server_100_sdr_node": {
+    "ip": "192.168.178.100",
+    "ultrafeeder_json_url": "http://192.168.178.100:8078/data/aircraft.json",
+    "graphs1090_url": "http://192.168.178.100:8078/graphs1090/?timeframe=24h",
+    "adsb_flightlogger_url": "http://192.168.178.100:8079/",
+    "openwebrx_url": "http://192.168.178.100:8073/",
+    "orbitron_url": "http://192.168.178.100:8074/",
+    "kiwix_wiki_url": "http://192.168.178.100:8090/",
+    "offline_maps_url": "http://192.168.178.100:8091/",
+    "ntfy_alert_url": "http://192.168.178.100:8092/jarvis_notfall",
+    "libretranslate_url": "http://192.168.178.100:8098/",
+    "homeassistant_url": "http://192.168.178.100:8123",
+    "ha_long_lived_token": "HIER_DEIN_HA_TOKEN_EINTRAGEN"
+  },
+  "server_101_ai_node": {
+    "ip": "192.168.178.101",
+    "ollama_url": "http://192.168.178.101:11434",
+    "ollama_model": "qwen3.5:latest",
+    "openwebui_url": "http://192.168.178.101:3000",
+    "paperless_ai_url": "http://192.168.178.101:3002",
+    "jarvis_hud_url": "http://192.168.178.101:8099",
+    "jarvis_atc_url": "http://192.168.178.101:8099/atc",
+    "bridge_api_port": 8095
   },
   "thresholds": {
-    "inn_flood_cm": 450.0,
-    "lightning_warn_km": 15.0,
-    "battery_low_volt": 12.0,
-    "gpu_max_temp_c": 88,
-    "disk_min_free_pct": 5.0
-  },
-  "ports": {
-    "gps_serial": "/dev/ttyUSB0",
-    "coax_relay_serial": null,
-    "hardware_wdt": "/dev/watchdog",
-    "command_center_port": 8090
+    "max_socket_watt": 1800.0,
+    "emergency_squawks": [
+      "7700",
+      "7600",
+      "7500"
+    ],
+    "rapid_descent_fpm": -3500
   }
 }
