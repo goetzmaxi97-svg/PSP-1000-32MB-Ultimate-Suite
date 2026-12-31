@@ -2190,7 +2190,7 @@ int main(int argc, char **argv) {
             runtime.streamed_bytes = 0;
             falcon_prefetch_stats_reset();
             float logic_temp = (config.temperature > 0.35f) ? 0.28f : config.temperature;
-            float logic_rep  = (config.repetition_penalty < 1.28f) ? 1.28f : config.repetition_penalty;
+            float logic_rep = 1.03f;
             falcon_sampler_init(&sampler, logic_temp, 0.85f, 24, logic_rep, (uint64_t)time(NULL));
             if (cfg_cpu_powersave == 1) scePowerSetClockFrequency(333, 333, 166);
             ok = falcon_generate_turn(&model, &runtime, &sampler, tokens,

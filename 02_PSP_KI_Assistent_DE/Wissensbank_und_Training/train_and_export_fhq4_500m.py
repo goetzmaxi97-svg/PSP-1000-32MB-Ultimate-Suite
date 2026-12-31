@@ -14,7 +14,7 @@ MERGED_DIR = Path.home() / "falcon_500m_de_merged"
 # 1. Alle v2..v25 Datensaetze zusammenfuehren
 seen, raw_lines = set(), []
 for fp in sorted(glob.glob(os.path.join(TRAIN_DIR, "psp_*.jsonl"))):
-    if "babylm" in fp or "master" in fp: continue
+    if "babylm" in fp or "master" in fp or "funk_wiki" in fp: continue
     for line in open(fp, encoding="utf-8"):
         obj = json.loads(line)
         msgs = obj.get("messages", [])
@@ -67,7 +67,7 @@ args = TrainingArguments(
     per_device_train_batch_size=4,
     gradient_accumulation_steps=8,
     gradient_checkpointing=True,
-    learning_rate=1.5e-4,
+    learning_rate=6e-5,
     lr_scheduler_type="cosine",
     warmup_steps=10,
     logging_steps=15,
@@ -103,6 +103,17 @@ if "rope_theta" not in cfg:
     rp = cfg.get("rope_parameters") or cfg.get("rope_scaling") or {}
     cfg["rope_theta"] = rp.get("rope_theta", 100000.0)
 cfg_p.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+
+
+print("\n=== LIVE-VERIFIKATION FALCON-H1-0.5B (500M) ===")
+merged.eval()
+for q in ["Was kannst du?", "Was ist ein Transistor?", "Warum faellt ein Apfel nach unten?", "Warum ist der Himmel tagsueber blau?", "Was bedeutet QTH im Amateurfunk?", "Wie viel Arbeitsspeicher hat die PSP-1000?"]:
+    pt = tokenizer.apply_chat_template([{"role": "user", "content": q}], tokenize=False, add_generation_prompt=True)
+    inp = tokenizer(pt, return_tensors="pt").to(merged.device)
+    with torch.no_grad():
+        out = merged.generate(**inp, max_new_tokens=48, do_sample=False, repetition_penalty=1.15, pad_token_id=tokenizer.eos_token_id)
+    ans = tokenizer.decode(out[0][inp["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+    print(f"F: {q}\nA: {ans}\n" + "-"*55)
 
 os.makedirs(os.path.dirname(OUT_FHQ4), exist_ok=True)
 conv_script = "/mnt/c/PSP_AI/LLMPSP/tools/convert_falcon_h1.py"
