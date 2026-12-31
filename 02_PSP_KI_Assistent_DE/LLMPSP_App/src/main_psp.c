@@ -2126,7 +2126,13 @@ int main(int argc, char **argv) {
                     if (psp_knowledge_get_context(prompt, rag_hint, sizeof(rag_hint))) {
                         snprintf(grounded_prompt, sizeof(grounded_prompt), "Info: %.120s — %s", rag_hint, prompt);
                     } else {
-                        snprintf(grounded_prompt, sizeof(grounded_prompt), "%s", prompt);
+                        {
+                const char *honest = "Dazu habe ich noch keinen geprueften Eintrag in meiner Offline-Wissensbank. Mit 'merke: Thema -> Erklaerung' kannst du es mir sofort beibringen.";
+                falcon_ui_append_ai(honest, strlen(honest));
+                falcon_ui_end_ai();
+                if (speech_on) psp_tts_speak_async(honest);
+                continue;
+            }
                     }
                 }
                 turn_tokens = falcon_build_chat_prompt(&model, grounded_prompt,

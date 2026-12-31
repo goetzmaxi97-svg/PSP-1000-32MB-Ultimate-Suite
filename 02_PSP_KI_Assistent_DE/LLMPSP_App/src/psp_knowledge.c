@@ -1198,5 +1198,5 @@ int psp_knowledge_lookup(const char *query, char *fact_out, size_t max_len) {
 }
 
 int psp_knowledge_get_context(const char *query, char *ctx_out, size_t max_len) {
-    return search_wissen_bin(query, ctx_out, max_len, 14);
+    return search_wissen_bin(query, ctx_out, max_len, 35);
 }
