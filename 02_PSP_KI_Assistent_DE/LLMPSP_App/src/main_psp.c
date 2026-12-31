@@ -2114,21 +2114,10 @@ int main(int argc, char **argv) {
                 static char grounded_prompt[1024];
                 static char rag_hint[320];
                 {
-                    char low_p[128] = {0};
-                    for (size_t k = 0; prompt[k] && k < 127; ++k)
-                        low_p[k] = (prompt[k] >= 'A' && prompt[k] <= 'Z') ? (char)(prompt[k] + 32) : prompt[k];
-                    if (strstr(low_p, "was kannst du") || strstr(low_p, "wer bist du") || strstr(low_p, "deine funktionen")) {
-                        snprintf(grounded_prompt, sizeof(grounded_prompt),
-                                 "Kontext: Ich bin ein deutscher Offline-KI-Assistent auf der Sony PSP-1000 mit Wissensbank, Funk- und Technikrechner, Morse-Generator, Code-Editor und Sprachausgabe.\nFrage: %.90s\nAntwort:",
-                                 prompt);
-                    } else if (psp_knowledge_get_context(prompt, rag_hint, sizeof(rag_hint))) {
-                        snprintf(grounded_prompt, sizeof(grounded_prompt),
-                                 "Kontext: %.110s\nFrage: %.95s\nAntwort:",
-                                 rag_hint, prompt);
+                    if (psp_knowledge_get_context(prompt, rag_hint, sizeof(rag_hint))) {
+                        snprintf(grounded_prompt, sizeof(grounded_prompt), "Info: %.120s — %s", rag_hint, prompt);
                     } else {
-                        snprintf(grounded_prompt, sizeof(grounded_prompt),
-                                 "Frage: %.120s\nAntwort:",
-                                 prompt);
+                        snprintf(grounded_prompt, sizeof(grounded_prompt), "%s", prompt);
                     }
                 }
                 turn_tokens = falcon_build_chat_prompt(&model, grounded_prompt,
