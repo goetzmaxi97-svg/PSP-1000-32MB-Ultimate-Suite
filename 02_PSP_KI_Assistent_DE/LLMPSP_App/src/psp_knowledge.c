@@ -651,8 +651,25 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
                     strcmp(q_words[q_count], "und") != 0 &&
                     strcmp(q_words[q_count], "ein") != 0 &&
                     strcmp(q_words[q_count], "eine") != 0 &&
+                    strcmp(q_words[q_count], "einen") != 0 &&
+                    strcmp(q_words[q_count], "einem") != 0 &&
+                    strcmp(q_words[q_count], "einer") != 0 &&
                     strcmp(q_words[q_count], "warum") != 0 &&
-                    strcmp(q_words[q_count], "erklaere") != 0) {
+                    strcmp(q_words[q_count], "wozu") != 0 &&
+                    strcmp(q_words[q_count], "erklaer") != 0 &&
+                    strcmp(q_words[q_count], "erklaere") != 0 &&
+                    strcmp(q_words[q_count], "funktioniert") != 0 &&
+                    strcmp(q_words[q_count], "funktionieren") != 0 &&
+                    strcmp(q_words[q_count], "braucht") != 0 &&
+                    strcmp(q_words[q_count], "macht") != 0 &&
+                    strcmp(q_words[q_count], "bedeutet") != 0 &&
+                    strcmp(q_words[q_count], "nutzt") != 0 &&
+                    strcmp(q_words[q_count], "fuer") != 0 &&
+                    strcmp(q_words[q_count], "ueber") != 0 &&
+                    strcmp(q_words[q_count], "durch") != 0 &&
+                    strcmp(q_words[q_count], "beim") != 0 &&
+                    strcmp(q_words[q_count], "sind") != 0 &&
+                    strcmp(q_words[q_count], "wird") != 0) {
                     const char *syn = map_synonym(q_words[q_count]);
                     if (syn != q_words[q_count]) snprintf(q_words[q_count], 24, "%s", syn);
                     q_count++;
@@ -678,7 +695,7 @@ static int search_wissen_bin(const char *query, char *out, size_t max_len, int m
             if (hit != NULL) {
                 int left_ok = (hit == wdb_cache[idx].keys) || !isalnum((unsigned char)hit[-1]);
                 int right_ok = !isalnum((unsigned char)hit[wl]);
-                if (left_ok && right_ok) score += (int)wl + 5;
+                if (left_ok && right_ok) score += (int)wl * 3 + 12;
                 else if (wl >= 4) score += (int)wl + 2;
                 matched_words++;
             } else if (wl >= 6) {
