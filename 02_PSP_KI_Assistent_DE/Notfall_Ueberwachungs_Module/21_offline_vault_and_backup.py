@@ -28,7 +28,7 @@ def run_multi_target_backup() -> dict:
         if src.exists():
             digest = sha256_file(src)
             for tgt in targets:
-                shutil.copy2(src, tgt / fname)
+                shutil.copyfile(src, tgt / fname)
             copied.append(f"{fname} (sha256:{digest})")
     return {"timestamp": ts, "targets": [str(t) for t in targets], "backed_up": copied}
 
