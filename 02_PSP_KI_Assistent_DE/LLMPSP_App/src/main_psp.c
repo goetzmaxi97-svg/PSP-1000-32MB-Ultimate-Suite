@@ -1,4 +1,4 @@
-extern void psp_draw_char_de(int x, int y, u32 fg, u32 bg, unsigned char ch);
+extern void psp_draw_char_de(int x, int y, unsigned int fg, unsigned int bg, unsigned char ch);
 #include <kubridge.h>
 #include "psp_ki_accel.h"
 #include "psp_calc_ui.h"
