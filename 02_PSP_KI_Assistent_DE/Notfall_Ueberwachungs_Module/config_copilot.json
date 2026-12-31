@@ -1,0 +1,28 @@
+{
+  "station": {
+    "callsign": "DEIN_RUFZEICHEN",
+    "qth_name": "Julbach / Kirchdorf am Inn / Haiming",
+    "maidenhead": "JN68KF",
+    "lat": 48.2135,
+    "lon": 12.8915
+  },
+  "sdr": {
+    "stick1_adsb_serial": "00001090",
+    "stick2_scanner_serial": "00000100",
+    "adsb_sbs_host": "127.0.0.1",
+    "adsb_sbs_port": 30003
+  },
+  "thresholds": {
+    "inn_flood_cm": 450.0,
+    "lightning_warn_km": 15.0,
+    "battery_low_volt": 12.0,
+    "gpu_max_temp_c": 88,
+    "disk_min_free_pct": 5.0
+  },
+  "ports": {
+    "gps_serial": "/dev/ttyUSB0",
+    "coax_relay_serial": null,
+    "hardware_wdt": "/dev/watchdog",
+    "command_center_port": 8090
+  }
+}
