@@ -30,7 +30,8 @@ Wants=network-online.target
 Type=simple
 User=$USER
 WorkingDirectory=$INSTALL_DIR
-ExecStart=/usr/bin/python3 $INSTALL_DIR/33_jarvis_dual_server_bridge.py
+ExecStart=/usr/bin/python3 $INSTALL_DIR/33_jarvis_dual_server_bridge.py &
+ExecStartPre=/usr/bin/python3 /opt/jarvis_copilot/34_jarvis_tactical_hud_addon.py &
 Restart=always
 RestartSec=5
 
